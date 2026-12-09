@@ -32,7 +32,7 @@ it('client mock IPC flow creates unpaid order, settles only server reply, draws 
  expect(actions()).toEqual([{ action: 'order', sku: 'test-pack', key: expect.any(String), method:'mock_wechat' }]); expect(state.credits.available).toBe(0)
  fireEvent.click(screen.getByRole('button', { name: '执行测试支付' })); await screen.findByText('测试支付已入账'); expect(actions()[1]).toEqual({ action: 'pay', id: 'order-1' })
  fireEvent.click(screen.getByRole('button', { name: '钱包' })); expect(await screen.findByText('120.0')).toBeInTheDocument()
- fireEvent.click(screen.getByRole('button', { name: '抽奖活动' })); expect(screen.getByText(/100%/)).toBeInTheDocument(); fireEvent.click(screen.getByRole('button', { name: '抽奖' })); await screen.findByText(/10 Credits · 10.0 Credits/, {}, {timeout:4000})
+ fireEvent.click(screen.getByRole('button', { name: '抽奖活动' })); expect(within(screen.getByRole('table')).getByText('100%')).toBeInTheDocument(); fireEvent.click(screen.getByRole('button', { name: '抽奖' })); await screen.findByText(/10 Credits · 10.0 Credits/, {}, {timeout:4000})
  expect(actions()[2]).toEqual({ action: 'draw', key: expect.any(String) }); expect(actions()[2]).not.toHaveProperty('prize')
  fireEvent.click(screen.getByRole('button', { name: 'AI 测试任务' })); expect(screen.getByText(/预计冻结 10 Credits · 成功结算 8/)).toBeInTheDocument()
  fireEvent.change(screen.getByLabelText('模拟任务结果'), { target: { value: 'unknown' } }); fireEvent.click(screen.getByRole('button', { name: '创建 Mock AI 任务' })); await screen.findByText('待核对（额度仍冻结）')
