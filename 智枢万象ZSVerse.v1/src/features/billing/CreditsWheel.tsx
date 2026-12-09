@@ -72,8 +72,11 @@ export function CreditsWheel({lottery, history = [], draw, busy, rotation = 0, s
       <section><h3><CircleHelp size={18}/>奖池与概率</h3>
         {weighted.length > 0 ? <div className="zv-wheel-table"><table>
           <thead><tr><th>奖项</th><th>Credits</th><th>概率</th><th>剩余</th></tr></thead>
-          <tbody>{prizes.map((prize,index)=><tr key={prize.code}><td><i style={{background:palette[index % palette.length]}}/>{prize.name}</td>
-            <td>{creditsLabel(prize.credits)}</td><td>{weighted[index].percent.toLocaleString('zh-CN',{maximumFractionDigits:4})}%</td><td>{prize.remaining ?? '—'}</td></tr>)}</tbody>
+          <tbody>{weighted.map(({percent},index)=>{
+            const prize=prizes[index]!
+            return <tr key={prize.code}><td><i style={{background:palette[index % palette.length]}}/>{prize.name}</td>
+              <td>{creditsLabel(prize.credits)}</td><td>{percent.toLocaleString('zh-CN',{maximumFractionDigits:4})}%</td><td>{prize.remaining ?? '—'}</td></tr>
+          })}</tbody>
         </table></div> : <><p>活动开启后公布奖项与概率。</p><div className="zv-wheel-tiers">
           {ticketTiers.slice(1).map(([amount, tickets])=><span key={amount}>¥{amount}<b>{tickets} 张</b></span>)}
         </div></>}
