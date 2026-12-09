@@ -3,6 +3,13 @@ use crate::error::AppError;
 use std::path::{Component, Path, PathBuf};
 
 pub fn root() -> Result<Option<PathBuf>, AppError> {
+    if option_env!("XIANYU_PAYATHON_BUILD") == Some("1") {
+        let local = std::env::var_os("LOCALAPPDATA")
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+            .ok_or_else(|| AppError::invalid_input("LOCALAPPDATA is required"))?;
+        return validate_path(&local.join("ZSVerse").join("Payathon")).map(Some);
+    }
     resolve_root(
         option_env!("XIANYU_FRESH_ACCEPTANCE_ROOT"),
         std::env::var_os("XIANYU_RC_DATA_ROOT").map(PathBuf::from),
@@ -23,6 +30,7 @@ fn resolve_root(
 
 pub fn active() -> bool {
     option_env!("XIANYU_FRESH_ACCEPTANCE_ROOT").is_some()
+        || option_env!("XIANYU_PAYATHON_BUILD") == Some("1")
         || std::env::var_os("XIANYU_RC_DATA_ROOT").is_some()
 }
 
@@ -40,10 +48,17 @@ fn validate_root(path: &Path) -> Result<PathBuf, AppError> {
         Path::new(r"D:\咸鱼AI运营助手数据\temp\0.9-ux-reorg"),
         Path::new(r"D:\咸鱼AI运营助手数据\temp\v1.10.0-commercial-closed-loop-candidate"),
     ];
-    if !path.is_absolute()
-        || !allowed_roots
+    if !allowed_roots
             .iter()
             .any(|allowed| path.starts_with(allowed))
+    {
+        return Err(AppError::invalid_input("RC data root must stay inside the isolated rehearsal directory"));
+    }
+    validate_path(path)
+}
+
+fn validate_path(path: &Path) -> Result<PathBuf, AppError> {
+    if !path.is_absolute()
         || path
             .components()
             .any(|part| matches!(part, Component::ParentDir))
