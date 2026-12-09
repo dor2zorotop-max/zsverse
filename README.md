@@ -49,6 +49,10 @@ npm run web:dev
 
 Web 生产构建使用 `npm run web:build`。Windows 开发需要 Visual Studio C++ Build Tools、Windows SDK 和 WebView2，使用 `npm run desktop:dev`，可通过 `npm run desktop:build` 生成自建候选。生产供应商、短信与支付配置由部署方自行管理。 [环境变量示例](backend/.env.example) · [安全说明](SECURITY.md)
 
+如需体验聊天、生图和钱包，请在本地注册一个 `@example.test` 测试账户。在载入示例环境变量的 API 终端另行运行 `cargo run --locked --bin xianyu-commercial-backend -- --authorize-tester demo@example.test`，将地址替换为刚注册的测试账户，再重新登录。测试积分可通过隔离 API 的 `GET /v1/catalog`、`POST /v1/orders` 和 `POST /v1/orders/{id}/mock-pay` 注入。订单请求包含从目录取得的 `skuVersion`、自建的唯一 `idempotencyKey` 和 `paymentMethod: "mock"`，确认请求提交空 JSON。所有请求都使用本地测试账户认证。
+
+赛事安装包由仓库中的 `Build-PayathonWindows.ps1` 构建。它的本机数据目录为当前用户的 `%LOCALAPPDATA%/ZSVerse/Payathon`，在本机环境中通过安装和启动验证。正式登录的可达性取决于当前域名准入。 [Windows 预发行](https://github.com/dor2zorotop-max/zsverse/releases/tag/v4.0.0-rc.27)
+
 ## 源码授权
 
 仓库提供赛事源码查阅。项目开源许可证待权利方确认。 [授权状态](LICENSE-STATUS.md)
