@@ -20,6 +20,9 @@ interface Release {
   candidate?: boolean
 }
 
+const officialReleases = 'https://github.com/dor2zorotop-max/zsverse/releases'
+const userManual = 'https://raw.githubusercontent.com/dor2zorotop-max/zsverse/main/docs/downloads/ZSVerse-User-Manual-v1.1.docx'
+
 function parseRelease(value: unknown): Release {
   const release = value as Release
   if (!release || typeof release.version !== 'string' ||
@@ -46,7 +49,7 @@ function DownloadPage() {
         setRelease(item)
       })
       .catch(() => {
-        if (!controller.signal.aborted) setStatus('Windows 公开下载尚未发布。')
+        if (!controller.signal.aborted) setStatus('可在官方发布页下载 Windows 评审预览。')
       })
     return () => controller.abort()
   }, [])
@@ -61,6 +64,10 @@ function DownloadPage() {
         <dt>安装方式</dt><dd>退出正在运行的 ZSVerse，打开下载的安装程序。</dd>
         <dt>SHA-256</dt><dd><code>{release.sha256}</code></dd></dl>
     </section> : <p role="status">{status}</p>}
+    <nav className="zv-toolbar" aria-label="下载与文档">
+      <a href={officialReleases}>官方发布页</a>
+      <a href={userManual}>下载用户手册（Word）</a>
+    </nav>
   </main>
 }
 

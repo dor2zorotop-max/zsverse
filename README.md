@@ -2,6 +2,8 @@
 
 **AI-Powered Business Workspace**
 
+[下载 1.0.0 评审预览](https://github.com/dor2zorotop-max/zsverse/releases) · [版本与体验条件](docs/submission-baseline-2026-12-09.md) · [用户手册](docs/downloads/README.md)
+
 给闲鱼和小红书创作者使用的 AI 运营工作台。用对话整理商品亮点、生成文案和分析参考图片，在 Image Studio 处理配图，并把选定内容保存到素材库或导出为发布材料。
 
 ![智枢 AI 助手](智枢万象ZSVerse.v1/public/product/assistant.webp)
@@ -23,7 +25,7 @@
 ## 体验
 
 - 官网域名为 `zhishuverse.cn`。公网工作台受备案门控，评委可以使用下面的本地演示或赛事平台内的演示材料。 [官网](https://zhishuverse.cn/)
-- Windows 需要 Windows 10 或 11 x64 和 Edge WebView2 Runtime。下载页中的受控验收包需在经营方已有受控环境中登录正式 API。普通网络可以检查安装、品牌和启动界面，完整交互可运行下方本地 Web。 [Windows Releases](https://github.com/dor2zorotop-max/zsverse/releases)
+- Windows 需要 Windows 10 或 11 x64 和 Edge WebView2 Runtime。评审预览已公开下载。公开网络上的正式工作台尚未通过可用性验收，可按下方说明运行本地 Web。 [Windows Releases](https://github.com/dor2zorotop-max/zsverse/releases)
 
 ## 技术架构
 
@@ -65,7 +67,7 @@ Web 生产构建使用 `npm run web:build`。Windows 开发需要 Visual Studio 
 
 如需体验聊天、生图和钱包，请在本地注册一个 `@example.test` 测试账户。在载入示例环境变量的 API 终端另行运行 `cargo run --locked --bin xianyu-commercial-backend -- --authorize-tester demo@example.test`，将地址替换为刚注册的测试账户，再重新登录。测试积分可通过隔离 API 的 `GET /v1/catalog`、`POST /v1/orders` 和 `POST /v1/orders/{id}/mock-pay` 注入。订单请求包含从目录取得的 `skuVersion`、自建的唯一 `idempotencyKey` 和 `paymentMethod: "mock"`，确认请求提交空 JSON。所有请求都使用本地测试账户认证。
 
-使用 `./Build-ZSVerseWindows.ps1 -OutputDirectory <新目录>` 构建 1.0.0 Windows 安装包和 SHA256 清单。本机数据位于当前用户的 `%LOCALAPPDATA%/ZSVerse/Payathon`。已安装 rc.27 的用户可查阅安装说明后再安装正式版。 [Windows 安装说明](docs/windows-installation.md) · [Windows 预发行](https://github.com/dor2zorotop-max/zsverse/releases/tag/v4.0.0-rc.27)
+使用 `./Build-ZSVerseWindows.ps1 -OutputDirectory <新目录>` 构建 1.0.0 Windows 安装包和 SHA256 清单。本机数据位于当前用户的 `%LOCALAPPDATA%/ZSVerse/Payathon`。已安装 rc.27 的用户可查阅安装说明后再安装 1.0.0 评审预览。 [Windows 安装说明](docs/windows-installation.md) · [参赛提交版本](https://github.com/dor2zorotop-max/zsverse/releases/tag/v1.0.0) · [rc.27 历史版本](https://github.com/dor2zorotop-max/zsverse/releases/tag/v4.0.0-rc.27)
 
 ## 源码授权
 
