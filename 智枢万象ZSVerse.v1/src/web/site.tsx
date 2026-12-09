@@ -21,7 +21,7 @@ interface Release {
 }
 
 const officialReleases = 'https://github.com/dor2zorotop-max/zsverse/releases'
-const userManual = 'https://raw.githubusercontent.com/dor2zorotop-max/zsverse/main/docs/downloads/ZSVerse-User-Manual-v1.1.docx'
+const userManual = `${officialReleases}/download/v1.0.0/ZSVerse-User-Manual-v1.1.docx`
 
 function parseRelease(value: unknown): Release {
   const release = value as Release
