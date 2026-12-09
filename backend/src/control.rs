@@ -126,7 +126,7 @@ pub fn router(
             get(|| async {
                 (
                     [(header::CONTENT_TYPE, "text/css; charset=utf-8")],
-                    include_str!("../../咸鱼AI运营助手.v1/public/brand/tokens.css"),
+                    include_str!("../../智枢万象ZSVerse.v1/public/brand/tokens.css"),
                 )
             }),
         )
@@ -135,7 +135,7 @@ pub fn router(
             get(|| async {
                 (
                     [(header::CONTENT_TYPE, "image/png")],
-                    include_bytes!("../../咸鱼AI运营助手.v1/public/brand/logo/mark.png").as_slice(),
+                    include_bytes!("../../智枢万象ZSVerse.v1/public/brand/logo/mark.png").as_slice(),
                 )
             }),
         )
@@ -144,7 +144,7 @@ pub fn router(
             get(|| async {
                 (
                     [(header::CONTENT_TYPE, "image/x-icon")],
-                    include_bytes!("../../咸鱼AI运营助手.v1/public/brand/favicon/favicon.ico").as_slice(),
+                    include_bytes!("../../智枢万象ZSVerse.v1/public/brand/favicon/favicon.ico").as_slice(),
                 )
             }),
         )

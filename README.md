@@ -1,10 +1,24 @@
 # 智枢万象 ZSVerse
 
+**AI-Powered Business Workspace**
+
 给闲鱼和小红书创作者使用的 AI 运营工作台。用对话整理商品亮点、生成文案和分析参考图片，在 Image Studio 处理配图，并把选定内容保存到素材库或导出为发布材料。
 
-![智枢 AI 助手](咸鱼AI运营助手.v1/public/product/assistant.webp)
+![智枢 AI 助手](智枢万象ZSVerse.v1/public/product/assistant.webp)
 
-[市场研究截图](咸鱼AI运营助手.v1/public/product/research.webp) · [内容创作截图](咸鱼AI运营助手.v1/public/product/copywriting.webp) · [Windows 登录](docs/windows-login.png)
+[市场研究截图](智枢万象ZSVerse.v1/public/product/research.webp) · [内容创作截图](智枢万象ZSVerse.v1/public/product/copywriting.webp) · [Windows 登录](docs/windows-login.png)
+
+## 产品功能
+
+| 功能 | 状态 |
+| --- | --- |
+| 智枢 AI 助手、AI 内容创作 | 已实现。正式调用取决于账户和服务端供应商配置。 |
+| Image Studio 图片生成与编辑 | 已实现。模型和参考图能力取决于服务端配置。 |
+| 市场研究、素材管理 | 已实现。数据来源和授权范围由部署配置确定。 |
+| 智能发布 | 已实现图文整理、发布准备和导出，由用户确认并完成平台发布。 |
+| Credits 钱包 | 两端共享账户余额查询，展示充值、订单和使用记录。 |
+| 支付宝 AI付 Vibe Pay | 已有支付宝托管入口、验签查单及余额查询。多份充值按单份逐次确认，正式开通须经过渠道和部署验收。 |
+| Credits 转盘 | 两端共用界面，隔离环境可抽奖。正式活动等待奖池、规则及渠道权益发放方案上线。 |
 
 ## 体验
 
@@ -42,7 +56,7 @@ cargo run --locked --bin xianyu-commercial-backend
 在终端二启动 Web，打开 `http://127.0.0.1:5184/`，注册本地测试账号。
 
 ```powershell
-cd 咸鱼AI运营助手.v1
+cd 智枢万象ZSVerse.v1
 npm ci
 npm run web:dev
 ```
@@ -51,7 +65,7 @@ Web 生产构建使用 `npm run web:build`。Windows 开发需要 Visual Studio 
 
 如需体验聊天、生图和钱包，请在本地注册一个 `@example.test` 测试账户。在载入示例环境变量的 API 终端另行运行 `cargo run --locked --bin xianyu-commercial-backend -- --authorize-tester demo@example.test`，将地址替换为刚注册的测试账户，再重新登录。测试积分可通过隔离 API 的 `GET /v1/catalog`、`POST /v1/orders` 和 `POST /v1/orders/{id}/mock-pay` 注入。订单请求包含从目录取得的 `skuVersion`、自建的唯一 `idempotencyKey` 和 `paymentMethod: "mock"`，确认请求提交空 JSON。所有请求都使用本地测试账户认证。
 
-赛事安装包由仓库中的 `Build-PayathonWindows.ps1` 构建。它的本机数据目录为当前用户的 `%LOCALAPPDATA%/ZSVerse/Payathon`，在本机环境中通过安装和启动验证。正式登录的可达性取决于当前域名准入。 [Windows 预发行](https://github.com/dor2zorotop-max/zsverse/releases/tag/v4.0.0-rc.27)
+使用 `./Build-ZSVerseWindows.ps1 -OutputDirectory <新目录>` 构建 1.0.0 Windows 安装包和 SHA256 清单。本机数据位于当前用户的 `%LOCALAPPDATA%/ZSVerse/Payathon`。已安装 rc.27 的用户可查阅安装说明后再安装正式版。 [Windows 安装说明](docs/windows-installation.md) · [Windows 预发行](https://github.com/dor2zorotop-max/zsverse/releases/tag/v4.0.0-rc.27)
 
 ## 源码授权
 

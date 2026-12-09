@@ -1,0 +1,36 @@
+.zv-wheel {
+  --wheel-ink: var(--studio-ink, #172e43);
+  --wheel-surface: var(--studio-surface, #fff);
+  --wheel-line: var(--studio-line, #d5e1ed);
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 18px;
+  color: var(--wheel-ink);
+}
+.zv-wheel-stage, .zv-wheel-details > section {border: 1px solid var(--wheel-line); border-radius: 18px; background: var(--wheel-surface); padding: clamp(16px, 2.5vw, 28px)}
+.zv-wheel-stage {text-align: center; background: radial-gradient(ellipse at 50% 63%, #70bbef22, transparent 64%), var(--wheel-surface)}
+.zv-wheel h3 {margin: 0 0 8px; font-size: 1.05rem; display: flex; align-items: center; gap: 8px}
+.zv-wheel-stage h3 {justify-content: center; font-size: clamp(21px, 3vw, 27px); letter-spacing: -.025em}
+.zv-wheel p {margin: 0; opacity: .8}
+.zv-wheel-assembly {position: relative; width: min(100%, 26rem); aspect-ratio: 1; margin: 28px auto 20px; filter: drop-shadow(0 18px 24px #16476e36)}
+.zv-wheel-disc {display: block; width: 100%; height: 100%}
+.zv-wheel-disc.spinning {transition: transform 2s cubic-bezier(.15,.65,.15,1)}
+.zv-wheel-disc text {fill: #fff; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums}
+.zv-wheel-pin {position: absolute; top: -2px; left: 50%; transform: translateX(-50%); width: 10%; height: 13%; background: linear-gradient(120deg, white, #92cced); clip-path: polygon(0 0,100% 0,50% 100%); filter: drop-shadow(0 2px 4px #102a42)}
+.zv-wheel .zv-wheel-button {position: absolute; inset: 50% auto auto 50%; transform: translate(-50%,-50%); width: 25%; aspect-ratio: 1; display: grid; justify-items: center; align-content: center; gap: 3px; border: 3px solid #ecf8ff; border-radius: 50%; background: #c6e8f9; color: #153b57; font-weight: 700; box-shadow: 0 0 0 5px #0a34528c}
+.zv-wheel .zv-wheel-button:disabled {opacity: .92; cursor: default}
+.zv-wheel-result {min-height: 1.5em; font-weight: 600}
+.zv-wheel-details {min-width: 0; display: grid; align-content: start; gap: 12px}
+.zv-wheel-details dl {margin: 12px 0 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px}
+.zv-wheel-details dl div {border-top: 1px solid var(--wheel-line); padding-top: 8px}
+.zv-wheel-details dd {margin: 4px 0 0; font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums}
+.zv-wheel-tiers {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 12px}
+.zv-wheel-tiers span {display: flex; justify-content: space-between; gap: 6px; padding: 8px; border-radius: 8px; background: #4596d018}
+.zv-wheel-table {overflow: auto}
+.zv-wheel-table table {width: 100%; border-collapse: collapse}
+.zv-wheel-table th,.zv-wheel-table td {padding: 7px 5px; border-bottom: 1px solid var(--wheel-line); text-align: left}
+.zv-wheel-table i {display: inline-block; width: 8px; height: 8px; margin-inline-end: 7px; border-radius: 50%}
+.zv-wheel-details ol {margin: 0; padding: 0; list-style: none}
+.zv-wheel-details li {display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 6px 0}
+@media(max-width: 920px) {.zv-wheel {grid-template-columns: 1fr}}
+@media(prefers-reduced-motion:reduce) {.zv-wheel-disc.spinning {transition: none}}

@@ -1,0 +1,8 @@
+.zv-checkout {display: grid; gap: 12px}
+.zv-checkout .ant-input-number {width: 132px}
+.zv-checkout dl {margin: 2px 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px}
+.zv-checkout dl div {border-top: 1px solid var(--ant-color-border-secondary, #d7e4f0); padding-top: 8px}
+.zv-checkout dd {margin: 4px 0 0; font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere}
+.zv-checkout p {margin: 0}
+.zv-checkout-link {display: flex; flex-wrap: wrap; align-items: center; gap: 9px}
+.zv-checkout-link p {flex-basis: 100%}

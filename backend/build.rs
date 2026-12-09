@@ -1,7 +1,7 @@
 fn main() {
     #[cfg(windows)]
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
-        const ICON: &str = "../咸鱼AI运营助手.v1/public/brand/app/windows.ico";
+        const ICON: &str = "../智枢万象ZSVerse.v1/public/brand/app/windows.ico";
         println!("cargo:rerun-if-changed={ICON}");
         let resource =
             std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap()).join("control-icon.rc");
