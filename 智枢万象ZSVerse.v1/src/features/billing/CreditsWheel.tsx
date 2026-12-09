@@ -2,9 +2,10 @@ import { useId } from 'react'
 import { CircleHelp, Gift, History, Ticket } from 'lucide-react'
 import { creditsLabel } from './Presentation'
 import { dateLabel, type Snapshot, type Draw } from './wallet'
+import { wheelSectors } from './wheelGeometry'
 import './credits-wheel.css'
 
-const palette = ['#2372a6', '#227c79', '#6d5ba6', '#8a5e94', '#246685', '#5368ad']
+const palette = ['#2372a6', '#196e6b', '#6953a4', '#9c426c', '#295986', '#824160', '#4763a2', '#8b521c', '#984b41']
 const ticketTiers = [[9.9, 0], [45, 2], [85, 4], [239, 10], [699, 20]]
 const point = (angle: number, radius: number) => {
   const radians = angle * Math.PI / 180
@@ -17,10 +18,10 @@ export function CreditsWheel({lottery, history = [], draw, busy, rotation = 0, s
 }) {
   const ringId = useId()
   const prizes = lottery?.prizes ?? []
-  const weight = prizes.reduce((sum, prize) => sum + prize.weight, 0)
-  const sectors = prizes.length ? prizes.map(prize => prize.credits ? creditsLabel(prize.credits) : '未中奖') : palette.map(() => '')
+  const weighted = wheelSectors(prizes.map(prize => prize.weight))
+  const sectors = weighted.length ? weighted : wheelSectors(palette.map(() => 1))
   const latest = draw ?? history[0]
-  const available = !!lottery?.available && weight > 0 && !!onDraw
+  const available = !!lottery?.available && weighted.length > 0 && !!onDraw
   return <section className="zv-wheel" aria-label="Credits 幸运转盘">
     <div className="zv-wheel-stage">
       <header><h3>Credits 幸运转盘</h3><p>{lottery?.campaign?.rules.description ?? '充值赠券活动筹备中'}</p></header>
@@ -32,14 +33,20 @@ export function CreditsWheel({lottery, history = [], draw, busy, rotation = 0, s
           </linearGradient></defs>
           <circle cx="200" cy="200" r="195" fill={`url(#${ringId})`}/>
           <circle cx="200" cy="200" r="185" fill="#102a42"/>
-          {sectors.map((label, index) => {
-            const step = 360 / sectors.length
-            const [x, y] = point((index + .5) * step, 119)
+          {sectors.map(({start, end, midpoint, percent}, index) => {
+            const prize = weighted.length ? prizes[index] : undefined
+            const label = prize ? (prize.credits ? creditsLabel(prize.credits) : '未中奖') : ''
+            const narrow = percent < 8
+            const [x, y] = point(midpoint, narrow ? 139 : 118)
+            const angle = narrow ? midpoint + (midpoint > 180 ? 90 : -90) : 0
             return <g key={index}>
+              {prize && <title>{prize.name} · {percent.toLocaleString('zh-CN',{maximumFractionDigits:4})}%</title>}
               {sectors.length === 1 ? <circle cx="200" cy="200" r="172" fill={palette[0]}/> :
-                <path d={`M200 200 L${point(index * step, 172).join(' ')} A172 172 0 ${step > 180 ? 1 : 0} 1 ${point((index + 1) * step, 172).join(' ')} Z`}
-                  fill={palette[index % palette.length]} stroke="#e1f1fc" strokeOpacity=".65" strokeWidth="1.5"/>}
-              {label && <text x={x} y={sectors.length === 1 ? 84 : y} textAnchor="middle" dominantBaseline="central">{label}</text>}
+                <path d={`M200 200 L${point(start, 172).join(' ')} A172 172 0 ${end - start > 180 ? 1 : 0} 1 ${point(end, 172).join(' ')} Z`}
+                  fill={palette[index % palette.length]} stroke="#e1f1fc" strokeOpacity=".65" strokeWidth=".75"/>}
+              {label && <text x={x} y={y} textAnchor="middle" dominantBaseline="central"
+                style={{fontSize: narrow ? Math.min(12, Math.max(8, percent * 3.5)) : undefined}}
+                transform={narrow ? `rotate(${angle} ${x} ${y})` : undefined}>{label}</text>}
             </g>
           })}
           <circle cx="200" cy="200" r="145" fill="none" stroke="#fff" strokeOpacity=".24"/>
@@ -63,10 +70,10 @@ export function CreditsWheel({lottery, history = [], draw, busy, rotation = 0, s
         ].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl>
       </section>
       <section><h3><CircleHelp size={18}/>奖池与概率</h3>
-        {prizes.length && weight > 0 ? <div className="zv-wheel-table"><table>
+        {weighted.length > 0 ? <div className="zv-wheel-table"><table>
           <thead><tr><th>奖项</th><th>Credits</th><th>概率</th><th>剩余</th></tr></thead>
           <tbody>{prizes.map((prize,index)=><tr key={prize.code}><td><i style={{background:palette[index % palette.length]}}/>{prize.name}</td>
-            <td>{creditsLabel(prize.credits)}</td><td>{(prize.weight / weight * 100).toLocaleString('zh-CN',{maximumFractionDigits:4})}%</td><td>{prize.remaining ?? '—'}</td></tr>)}</tbody>
+            <td>{creditsLabel(prize.credits)}</td><td>{weighted[index].percent.toLocaleString('zh-CN',{maximumFractionDigits:4})}%</td><td>{prize.remaining ?? '—'}</td></tr>)}</tbody>
         </table></div> : <><p>活动开启后公布奖项与概率。</p><div className="zv-wheel-tiers">
           {ticketTiers.slice(1).map(([amount, tickets])=><span key={amount}>¥{amount}<b>{tickets} 张</b></span>)}
         </div></>}

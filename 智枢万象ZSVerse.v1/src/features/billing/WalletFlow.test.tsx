@@ -124,7 +124,7 @@ it('prompt reaches IPC and simulated image displays with original SVG download',
 it('restart restores wheel orientation from persisted server prize, without another draw',async()=>{
  state.lottery.prizes=[{code:'a',name:'A',credits:10,weight:75},{code:'b',name:'B',credits:20,weight:25}]
  state.lotteryHistory.entries=[{id:'old',prizeCode:'b',prizeName:'B',credits:20,status:'awarded',rewardStatus:'posted',createdAt:'2026-10-29',expiresAt:'2026-11-28'}]
- await enter();fireEvent.click(screen.getByRole('button',{name:'抽奖活动'}));expect(screen.getByRole('region',{name:'Credits 幸运转盘'}).querySelector('.zv-wheel-disc')).toHaveStyle({transform:'rotate(1530deg)'});expect(actions()).toHaveLength(0)
+ await enter();fireEvent.click(screen.getByRole('button',{name:'抽奖活动'}));expect(screen.getByRole('region',{name:'Credits 幸运转盘'}).querySelector('.zv-wheel-disc')).toHaveStyle({transform:'rotate(1485deg)'});expect(actions()).toHaveLength(0)
 })
 
 it('production rendering excludes task simulator even with connected sandbox response', async()=>{

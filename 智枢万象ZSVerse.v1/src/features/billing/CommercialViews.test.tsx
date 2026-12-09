@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { RechargeView, OrdersView, wheelTarget } from './CommercialViews'
+import { RechargeView, OrdersView } from './CommercialViews'
+import { wheelSectors, wheelTarget } from './wheelGeometry'
 it('package selection requires confirmation and never accepts a client-entered price',()=>{
  const create=vi.fn(),p={skuVersion:'v1',kind:'credit_pack',name:'fixture',amountMinor:3600,currency:'CNY',credits:1000,bonusCredits:0,validityDays:90,rules:'TEST'}
  render(<RechargeView products={[p]} busy={false} create={create}/>);
@@ -9,7 +10,9 @@ it('package selection requires confirmation and never accepts a client-entered p
 })
 it('wheel stops under fixed top pointer at server prize midpoint for every sector and repeat spin',()=>{
  const prizes=[{code:'a',weight:70},{code:'b',weight:25},{code:'c',weight:5}];let prior=0
- for(const [code,mid] of [['a',60],['b',180],['c',300]] as const){const target=wheelTarget(prizes,code,prior);expect(target).toBeGreaterThan(prior+1080);expect((target+mid)%360).toBeCloseTo(0);prior=target}
+ const sectors=wheelSectors(prizes.map(prize=>prize.weight))
+ expect(sectors.map(({start,end})=>end-start)).toEqual([252,90,18])
+ for(const [code,mid] of [['a',126],['b',297],['c',351]] as const){const target=wheelTarget(prizes,code,prior);expect(target).toBeGreaterThan(prior+1080);expect((target+mid)%360).toBeCloseTo(0);prior=target}
  expect(()=>wheelTarget(prizes,'forged',0)).toThrow()
 })
 it('cancelled and expired orders cannot trigger payment',()=>{

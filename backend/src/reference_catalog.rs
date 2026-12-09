@@ -20,23 +20,33 @@ impl Db {
         }
         // A new version, never rewrite old orders, grants or campaign results.
         tx.execute(
-            "UPDATE lottery_campaigns SET status='ended' WHERE code IN ('test-campaign','reference-v111-test')",
+            "UPDATE lottery_campaigns SET status='ended'
+             WHERE code IN ('test-campaign','reference-v111-test','local-v112-test')
+               AND rules_json->>'testOnly'='true'",
             &[],
         )
         .await?;
-        let id = Uuid::parse_str("00000000-0000-4000-8000-000000000112").unwrap();
-        tx.execute("INSERT INTO lottery_campaigns(id,code,status,starts_at,ends_at,rules_json) VALUES($1,'local-v112-test','active',now(),now()+interval '30 days',$2) ON CONFLICT(code) DO NOTHING",&[&id,&json!({"drawsPerAccount":0,"rechargeThresholdMinor":3000,"maxTicketsPerOrder":100,"rewardValidityDays":30,"weightTotal":100,"testOnly":true,"description":"隔离测试：单笔模拟充值每满30元获得1张券，不跨订单累计，券在本活动结束时失效。10个测试奖项，含无奖；概率与库存由服务端公开，任一奖项售罄时活动暂停；奖励30天有效、不可提现。正式规则未定。"})]).await?;
+        let id = Uuid::parse_str("00000000-0000-4000-8000-000000000113").unwrap();
+        tx.execute(
+            "INSERT INTO lottery_campaigns(id,code,status,starts_at,ends_at,rules_json)
+             VALUES($1,'zsverse-v1-wheel-test','active',now(),now()+interval '30 days',$2)
+             ON CONFLICT(code) DO NOTHING",
+            &[&id,&json!({
+                "drawsPerAccount":0,"rechargeThresholdMinor":3000,"maxTicketsPerOrder":100,
+                "rewardValidityDays":30,"weightTotal":100,"testOnly":true,
+                "description":"隔离活动 · 测试充值每满 ¥30 获得 1 张券。最高 2,000 Credits。"
+            })],
+        ).await?;
         for (code, name, credits, weight, remaining) in [
-            ("credits-10", "10 Credits", 10_i64, 35_i32, 1000_i32),
-            ("credits-20", "20 Credits", 20, 20, 500),
-            ("credits-30", "30 Credits", 30, 15, 300),
-            ("credits-50", "50 Credits", 50, 10, 200),
-            ("credits-80", "80 Credits", 80, 7, 100),
-            ("credits-100", "100 Credits", 100, 5, 80),
-            ("credits-200", "200 Credits", 200, 3, 50),
-            ("credits-500", "500 Credits", 500, 2, 20),
-            ("credits-1000", "1,000 Credits", 1000, 1, 10),
-            ("no-prize", "谢谢参与", 0, 2, 1000),
+            ("award-0000", "谢谢参与", 0_i64, 35_i32, 1000_i32),
+            ("award-0010", "10 Credits", 10, 22, 1000),
+            ("award-0020", "20 Credits", 20, 15, 500),
+            ("award-0050", "50 Credits", 50, 10, 300),
+            ("award-0100", "100 Credits", 100, 7, 100),
+            ("award-0200", "200 Credits", 200, 5, 80),
+            ("award-0500", "500 Credits", 500, 3, 50),
+            ("award-1000", "1,000 Credits", 1000, 2, 20),
+            ("award-2000", "2,000 Credits", 2000, 1, 10),
         ] {
             tx.execute("INSERT INTO lottery_prizes(id,campaign_id,code,name,reward_kind,credits,weight,remaining) VALUES($1,$2,$3,$4,'credits',$5,$6,$7) ON CONFLICT(campaign_id,code) DO NOTHING",&[&Uuid::new_v4(),&id,&code,&name,&credits,&weight,&remaining]).await?;
         }

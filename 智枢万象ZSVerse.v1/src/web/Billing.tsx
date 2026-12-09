@@ -5,7 +5,7 @@ import { accountApi, http, post } from './api'
 import { NowPay, approvedCreditsCatalog } from '../features/billing/NowPay'
 import { creditsLabel } from '../features/billing/Presentation'
 import { CreditsWheel } from '../features/billing/CreditsWheel'
-import { wheelTarget } from '../features/billing/CommercialViews'
+import { wheelTarget } from '../features/billing/wheelGeometry'
 import { confirmPendingRequest, pendingRequestKey } from '../features/billing/pendingRequest'
 import { EmptyData, LoadState, Panel, RefreshButton, useData, useOperation } from './shared'
 
