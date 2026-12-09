@@ -76,16 +76,22 @@ pub fn run() {
         )
         .manage(app_state)
         .setup(move |app| {
+            let mode = app_mode::current();
+            let title = if mode == app_mode::Mode::Production {
+                "智枢万象 ZSVerse".to_owned()
+            } else {
+                format!(
+                    "智枢万象 ZSVerse · {} · {}",
+                    option_env!("VITE_APP_VERSION").unwrap_or(env!("CARGO_PKG_VERSION")),
+                    mode.label()
+                )
+            };
             tauri::WebviewWindowBuilder::new(
                 app,
                 "main",
                 tauri::WebviewUrl::App("index.html".into()),
             )
-            .title(format!(
-                "智枢万象 ZSVerse · {} · {}",
-                option_env!("VITE_APP_VERSION").unwrap_or(env!("CARGO_PKG_VERSION")),
-                app_mode::current().label()
-            ))
+            .title(title)
             .inner_size(1280.0, 800.0)
             .min_inner_size(800.0, 600.0)
             .background_color(tauri::window::Color(9, 19, 33, 255))
