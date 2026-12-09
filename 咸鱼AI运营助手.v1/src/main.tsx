@@ -1,0 +1,19 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import './i18n'
+import App from './mvp/MvpApp.tsx'
+import { ErrorBoundary } from './components/ErrorBoundary.tsx'
+import { ToastProvider } from './components/ToastProvider.tsx'
+import { AntdProvider } from './components/AntdProvider.tsx'
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <ErrorBoundary>
+      <ToastProvider>
+        <AntdProvider>
+          <App />
+        </AntdProvider>
+      </ToastProvider>
+    </ErrorBoundary>
+  </StrictMode>,
+)

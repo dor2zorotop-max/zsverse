@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"enables the default permissions","local":true,"windows":["main"],"permissions":["core:default","dialog:allow-open","dialog:allow-save","opener:allow-open-path","opener:allow-default-urls","autostart:allow-enable","autostart:allow-disable","autostart:allow-is-enabled"]}}

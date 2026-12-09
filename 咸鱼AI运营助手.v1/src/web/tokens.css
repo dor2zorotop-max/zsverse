@@ -1,0 +1,20 @@
+:root {
+  --workspace-feedback: 150ms ease-out;
+  --studio-bg: var(--zv-bg);
+  --studio-surface: var(--zv-paper);
+  --studio-ink: var(--zv-ink);
+  --studio-muted: var(--zv-muted);
+  --studio-line: var(--zv-line);
+  --studio-accent: var(--zv-accent);
+  --studio-brand: var(--zv-accent);
+  --studio-accent-soft: var(--zv-accent-soft);
+  --studio-raised: var(--zv-raised);
+  --studio-secondary: var(--zv-muted);
+  --studio-on-primary: #fff;
+  --studio-primary: var(--zv-accent);
+  --studio-primary-hover: var(--zv-accent-hover);
+  --studio-warning: #895e23;
+  --studio-error: #963832;
+  --studio-shadow: none;
+  --radius-surface: 8px;
+}

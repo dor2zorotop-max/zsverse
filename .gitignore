@@ -1,0 +1,14 @@
+node_modules/
+target/
+dist/
+dist-web/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.dump
+*.db
+*.log
+artifacts/

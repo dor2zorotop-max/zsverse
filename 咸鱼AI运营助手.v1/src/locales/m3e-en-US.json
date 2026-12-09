@@ -1,0 +1,41 @@
+{
+  "nav": { "privacy": "Privacy" },
+  "privacy": {
+    "title": "Privacy and data",
+    "subtitle": "How this app stores local data and what is sent when you actively use an AI service.",
+    "updated": "Last updated: 2026-08-12 · App version {{version}}",
+    "openData": "Open data folder",
+    "openLogs": "Open logs folder",
+    "manageCredentials": "Manage API credentials",
+    "currentDataRoot": "Current DATA_ROOT",
+    "currentProviders": "Enabled AI channels",
+    "sections": {
+      "overview": { "title": "Overview", "body": "ZSVerse is a local-first Windows desktop tool. Local product browsing, asset management, and history do not depend on a cloud account operated by the app developer." },
+      "local": { "title": "Data stored locally", "body": "Products, AI generation history, image assets, imported files, publishing jobs, logs, and app settings are stored under your selected DATA_ROOT. SQLite and image files remain separate; image blobs are not stored in the database." },
+      "credentials": { "title": "API credentials", "body": "API keys are stored in Windows Credential Manager. They are never written in plaintext to SQLite, normal logs, frontend localStorage, or Git. The UI receives only configuration status and a masked preview." },
+      "providers": { "title": "Data sent to the AI channel", "body": "Only when you actively send a message, search, or confirm image generation does the app send the required topic, prompt, and selected assets to the current AI channel. Third parties process data under their own policies and terms." },
+      "discovery": { "title": "Discovery", "body": "Discovery sends the question you entered, the selected platform, time window, and category. Sources, summaries, and retrieval times are stored locally; links are never invented when a source provides none." },
+      "research": { "title": "Web research", "body": "When web access is enabled, the current question and required search parameters are sent to the web capability of the default AI channel. The app shows a possible cost before execution and keeps failures local." },
+      "text": { "title": "Text generation", "body": "Text requests send only the topic, selected references, language, and necessary context to the default AI channel. Local content is not uploaded until you start a request." },
+      "images": { "title": "Images and people", "body": "Reference images are sent only after you confirm the relevant AI task. Ensure you have appropriate authorization before using customer photos, people, or commercial assets. The app does not upload local assets in the background." },
+      "chat": { "title": "AI Quick Chat", "body": "Chat history and attachments are stored locally by default. Only when you enable web access and send a message are that message and selected attachment metadata sent to the default AI channel." },
+      "logs": { "title": "Logs and diagnostics", "body": "Logs may contain redacted provider names, HTTP status, request ID, error code, and generation ID. They do not contain API keys, Authorization headers, base64 image content, or full credentials." },
+      "deletion": { "title": "Deletion and unlinking", "body": "You can delete products, unlink assets, manage local backups, and remove provider keys. When unlinking removes only a database relationship, the managed disk file remains and the UI states this. Uninstalling does not delete business data by default." },
+      "backup": { "title": "Backups", "body": "You control local backups stored in DATA_ROOT\\backups. There is currently no automatic cloud backup, cloud sync, or developer-hosted account." },
+      "network": { "title": "Network and remote services", "body": "Without an active AI request, core product and local asset browsing can work offline. There is no advertising tracking and user data is not sold." },
+      "sensitive": { "title": "Sensitive data and children", "body": "The app does not store platform passwords, export cookies, bypass verification codes, or complete final publishing automatically. API keys stay in Windows Credential Manager and are never written in plaintext to the business database. This app is intended for general business operations and should not be used for highly sensitive personal data without authorization." },
+      "changes": { "title": "Future changes", "body": "If cloud sync, user accounts, or remote analytics are added later, this page will be updated to describe those data practices accurately." }
+    }
+  },
+  "m3e": {
+    "references": {
+      "title": "Reference images", "hint": "Up to 8. Files are imported into DATA_ROOT\\assets and used by Hosted generation according to role.", "addComputer": "Add from computer", "addAssets": "Add from Assets", "dropHint": "Drop PNG, JPG, or WebP files here", "empty": "No reference images", "role": "Role", "note": "Note", "notePlaceholder": "Describe what to preserve or borrow", "openOriginal": "Open original", "remove": "Unlink reference", "moveUp": "Move up", "moveDown": "Move down",
+      "roles": { "subject": "Person / subject", "style": "Style", "clothing": "Clothing", "scene": "Scene", "composition": "Composition", "product": "Product / dish", "other": "Other" }
+    },
+    "route": {
+      "label": "Generation route", "direct": "Direct", "directHint": "Text-to-image only; reference images are not supported.", "hosted": "Hosted / Reference", "hostedHint": "Uses reference images through Responses image_generation.", "switchRequired": "The Direct route does not support reference images. Switch to Hosted / Reference before generating.", "failureTitle": "Image generation failed", "failureBody": "The request was not retried and the route was not changed automatically. Retry later or explicitly choose another image channel.", "retryCurrent": "Retry current route", "chooseChannel": "Choose another image channel", "retryHosted": "Retry with Hosted", "hostedConfirmTitle": "Confirm Hosted route", "hostedConfirmBody": "Hosted creates a new AI request and may incur a new API charge. Completed images are not requested again.", "confirmHosted": "Confirm and use Hosted", "referenceConfirmTitle": "Confirm reference generation", "provider": "Provider", "route": "Route", "model": "Model", "referenceCount": "Reference images", "outputCount": "Output images", "costWarning": "This action may incur API usage charges determined by the provider.", "confirmGenerate": "Confirm generation"
+    },
+    "runtime": { "title": "Channel runtime status", "noRequests": "No real requests recorded", "lastSuccess": "Last success", "lastFailure": "Last failure", "lastStatus": "Last status", "failed": "Failed", "upstreamUnavailable": "Upstream access unavailable", "technical": "Technical details", "showTechnical": "Show error code", "failures": "Consecutive failures", "requestId": "Request ID" },
+    "errors": { "referenceRouteRequired": "Reference images require a confirmed Hosted route.", "referenceUnsupported": "The selected image channel does not support reference images.", "referenceLimit": "Reference image count exceeds the channel limit.", "referenceAssetMissing": "A reference asset is missing or unreadable.", "referenceMimeUnsupported": "The channel does not support this reference image format.", "referenceFileInvalid": "A reference image is empty, too large, or invalid.", "hostedConfirmationRequired": "Direct never switches to Hosted automatically. Confirm a new request first." }
+  }
+}

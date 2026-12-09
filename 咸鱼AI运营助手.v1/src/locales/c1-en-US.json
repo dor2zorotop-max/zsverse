@@ -1,0 +1,65 @@
+{
+  "c1": {
+    "todayTitle": "Today’s acquisition operations",
+    "todaySubtitle": "Plan Xianyu products and Xiaohongshu posts together, from topics to drafts, assets and human review.",
+    "manualTopic": "Add a manual topic",
+    "manualHint": "Plan any business topic without configuring a research channel.",
+    "findTrends": "Find trending topics",
+    "startTrends": "Start from research",
+    "history": "Research history",
+    "addTopic": "Add to today’s plan",
+    "addToday": "Add to today’s candidates",
+    "added": "Added to today’s candidates",
+    "back": "Back to workspace",
+    "source": "Source",
+    "next": "Next step",
+    "continueDraft": "Continue draft",
+    "toGenerate": "Open AI generation",
+    "xianyuTab": "Xianyu products",
+    "socialTab": "Xiaohongshu content",
+    "manualDraft": "Generate Xiaohongshu content",
+    "researchDraft": "Generate from research",
+    "textChannelHint": "Uses the default text channel, with cost confirmation. Image generation remains a separate choice.",
+    "previewDraft": "Preview generation cost",
+    "titles": "Title alternatives (select one)",
+    "hook": "Opening hook",
+    "coverTitle": "Cover title",
+    "library": "Content library",
+    "librarySubtitle": "Manage Xianyu products and Xiaohongshu posts together.",
+    "searchContent": "Search titles or business topics",
+    "socialDetail": "Xiaohongshu post details",
+    "sharedAssets": "Link shared assets",
+    "assetHint": "Choose existing assets; import or generate new assets in the shared library or image studio.",
+    "noContent": "No matching content",
+    "libraryTabs": {
+      "all": "All",
+      "xianyu": "Xianyu products",
+      "xiaohongshu": "Xiaohongshu posts"
+    },
+    "sources": {
+      "daily_plan": "System candidate",
+      "manual_topic": "Manual topic",
+      "trend_research": "Live research",
+      "performance_feedback": "Performance feedback",
+      "ai_expansion": "AI expansion",
+      "existing_content": "Existing content"
+    },
+    "statuses": {
+      "draft": "Draft",
+      "reviewed": "Reviewed",
+      "ready": "Ready",
+      "published": "Published",
+      "archived": "Archived",
+      "active": "Active"
+    },
+    "services": {
+      "store_poster": "Store poster",
+      "pdf_image_editing": "PDF editing",
+      "ai_portrait": "AI portrait"
+    },
+    "addBrief": "Add image brief",
+    "secondaryCopy": "Other copy (copy only)",
+    "draftHistory": "Content draft history",
+    "newDraft": "New draft"
+  }
+}

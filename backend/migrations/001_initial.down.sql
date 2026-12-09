@@ -1,0 +1,12 @@
+DROP TABLE IF EXISTS payment_events;
+DROP TABLE IF EXISTS recharge_orders;
+DROP TABLE IF EXISTS publish_tasks;
+DROP TABLE IF EXISTS ledger_entries;
+DROP TABLE IF EXISTS task_attempts;
+DROP TABLE IF EXISTS ai_tasks;
+DROP TABLE IF EXISTS pricing_rules;
+DROP TABLE IF EXISTS credit_lots;
+DROP TABLE IF EXISTS credit_accounts;
+DROP TABLE IF EXISTS subscriptions;
+DROP TABLE IF EXISTS sessions;
+DROP TABLE IF EXISTS users;

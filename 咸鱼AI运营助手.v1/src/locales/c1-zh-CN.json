@@ -1,0 +1,65 @@
+{
+  "c1": {
+    "todayTitle": "今日获客运营",
+    "todaySubtitle": "统一规划闲鱼商品与小红书内容，选题、生成、素材与人工确认在同一条流程中。",
+    "manualTopic": "手工添加主题",
+    "manualHint": "任意业务主题均可加入今日计划，无需配置热点研究渠道。",
+    "findTrends": "从热点找选题",
+    "startTrends": "从热点开始",
+    "history": "热点历史",
+    "addTopic": "加入今日计划",
+    "addToday": "加入今日候选",
+    "added": "已加入今日候选",
+    "back": "返回工作台",
+    "source": "来源",
+    "next": "下一步",
+    "continueDraft": "继续编辑草稿",
+    "toGenerate": "前往 AI 生成",
+    "xianyuTab": "闲鱼商品",
+    "socialTab": "小红书内容",
+    "manualDraft": "直接生成小红书内容",
+    "researchDraft": "从热点生成内容",
+    "textChannelHint": "使用当前默认文本渠道。生成前确认费用，图片由你单独决定是否生成。",
+    "previewDraft": "预览生成费用",
+    "titles": "标题备选（点击选择）",
+    "hook": "开篇 Hook",
+    "coverTitle": "封面标题",
+    "library": "内容库",
+    "librarySubtitle": "在一个地方管理闲鱼商品与小红书帖子。",
+    "searchContent": "搜索标题或业务主题",
+    "socialDetail": "小红书帖子详情",
+    "sharedAssets": "关联共用素材库",
+    "assetHint": "从已有素材中选择；新素材可在素材库或图片生成中创建。",
+    "noContent": "暂无符合条件的内容",
+    "libraryTabs": {
+      "all": "全部",
+      "xianyu": "闲鱼商品",
+      "xiaohongshu": "小红书帖子"
+    },
+    "sources": {
+      "daily_plan": "系统候选",
+      "manual_topic": "手工主题",
+      "trend_research": "实时热点",
+      "performance_feedback": "历史反馈",
+      "ai_expansion": "AI扩展",
+      "existing_content": "已有内容"
+    },
+    "statuses": {
+      "draft": "草稿",
+      "reviewed": "已审核",
+      "ready": "待发布",
+      "published": "已发布",
+      "archived": "已归档",
+      "active": "启用"
+    },
+    "services": {
+      "store_poster": "门店海报",
+      "pdf_image_editing": "PDF修改",
+      "ai_portrait": "AI写真"
+    },
+    "addBrief": "添加图片简报",
+    "secondaryCopy": "其他文案（仅复制）",
+    "draftHistory": "内容草稿历史",
+    "newDraft": "新建草稿"
+  }
+}

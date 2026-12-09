@@ -1,0 +1,1 @@
+-- Intentionally non-destructive. Restore from a database backup if this test-only column must be removed.

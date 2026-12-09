@@ -1,0 +1,8 @@
+{
+  "id": "resp_synthetic",
+  "status": "completed",
+  "output": [
+    {"type": "web_search_call", "status": "completed", "action": {"type": "search", "query": "synthetic query", "sources": [{"type": "url", "url": "https://example.test/source"}]}},
+    {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "Evidence", "annotations": [{"type": "url_citation", "url": "https://example.test/article?utm_source=search", "title": "Example article", "start_index": 0, "end_index": 8}]}]}
+  ]
+}

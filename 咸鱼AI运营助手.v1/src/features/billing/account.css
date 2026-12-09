@@ -1,0 +1,23 @@
+.account-entry.ant-btn { height: auto; min-height: 36px; display: flex; gap: 8px; padding: 4px 8px; max-width: min(320px,32vw); border-color:var(--studio-line); box-shadow:none; }
+.account-entry > span:not(.ant-avatar) { overflow: hidden; text-overflow: ellipsis; }
+.account-entry small { white-space: nowrap; color: var(--studio-muted); font-variant-numeric:tabular-nums; }
+.account-entry > span:not(.ant-avatar) { white-space:nowrap; min-width:0; }
+.account-entry .ant-avatar { flex-shrink:0; background:var(--studio-raised); color:var(--studio-secondary); }
+.account-form form { display: grid; gap: 16px; }
+.account-form label { display: grid; gap: 8px; }
+.account-preferences { display:flex; flex-wrap:wrap; gap:8px 20px; }
+.account-form .account-preferences label { display:inline-flex; }
+.account-form [role="alert"] { color: var(--studio-error); }
+.account-form [role="status"] { color: var(--studio-secondary); }
+.mvp-sidebar-account .account-entry.ant-btn { width:100%; max-width:none; border:0; background:transparent; justify-content:flex-start; }
+.mvp-sidebar-account .account-entry small { display:none; }
+.account-brand { display:grid; justify-items:center; gap:8px; text-align:center; padding-block:10px; }
+.account-brand img { animation:zsverse-logo-in 420ms ease-out both; }
+.account-brand strong { font-size:18px; }
+.account-brand small { color:var(--studio-muted); }
+.account-brand h2 { font-size:15px; margin:4px 0 0; font-weight:500; }
+.account-profile { display:flex; align-items:center; gap:10px; overflow-wrap:anywhere; }
+.account-balances { display:flex; gap:24px; margin:0; }
+.account-balances dt { color:var(--studio-muted); font-size:12px; }
+.account-balances dd { margin:0; font-variant-numeric:tabular-nums; }
+@media(max-width:740px){.account-entry.ant-btn{max-width:100%}}

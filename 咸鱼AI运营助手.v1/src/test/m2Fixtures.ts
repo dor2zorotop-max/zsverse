@@ -1,0 +1,86 @@
+import type { GenerationDetail, ProductContentPackage, ProductGenerationInput } from '../types'
+
+export const generationInput: ProductGenerationInput = {
+  mode: 'create',
+  serviceType: 'store_poster',
+  brief: '为海鲜自助餐厅制作开业宣传海报服务商品',
+  targetCustomer: '本地餐饮门店',
+  sellingPoints: ['快速沟通', '支持合理修改'],
+  tone: '专业',
+  seedKeywords: ['餐饮海报'],
+  expectedPriceMin: 99,
+  expectedPriceMax: 299,
+  notes: '',
+  modelMode: 'standard',
+  sourceProductId: null,
+}
+
+export const productPackage: ProductContentPackage = {
+  concept: {
+    name: '餐饮门店开业海报设计',
+    category: '平面设计',
+    serviceType: 'store_poster',
+    positioning: '面向本地餐饮门店的开业宣传设计服务',
+    targetCustomer: '餐饮门店经营者',
+  },
+  keywords: {
+    core: ['餐饮海报', '开业海报', '门店设计'],
+    longTail: ['海鲜自助开业海报', '餐饮门店宣传设计', '开业活动海报制作'],
+    scene: ['门店开业', '餐饮促销'],
+  },
+  titles: [
+    { text: '餐饮门店开业海报设计', angle: '搜索型', primaryKeywords: ['餐饮海报'] },
+    { text: '海鲜自助开业宣传海报制作', angle: '场景型', primaryKeywords: ['开业海报'] },
+    { text: '门店活动海报设计支持合理修改', angle: '卖点型', primaryKeywords: ['门店设计'] },
+  ],
+  description: {
+    summary: '为餐饮门店提供清晰实用的开业宣传海报设计。',
+    serviceScope: ['版式设计'],
+    deliverables: ['海报成品文件'],
+    workflow: ['沟通需求', '设计初稿', '确认交付'],
+    revisionNotes: '支持约定范围内的合理修改。',
+    buyerNotes: ['下单前请先沟通尺寸和内容'],
+    body: '适合餐饮门店开业、活动促销等宣传场景。下单前请提供文案、品牌素材和尺寸要求。',
+  },
+  pricing: {
+    currency: 'CNY',
+    suggestedEntryPrice: 99,
+    suggestedMin: 99,
+    suggestedMax: 299,
+    note: '最终价格按设计复杂度和交付规格确认。',
+  },
+  imageBrief: {
+    purpose: '商品封面',
+    recommendedAspectRatio: '1:1',
+    visualDirection: '清晰、专业的餐饮促销视觉',
+    mainSubject: '海鲜自助餐品与开业信息',
+    composition: '主体居中，信息分层明确',
+    environment: '明亮餐饮门店氛围',
+    lighting: '通透明亮',
+    textOverlaySuggestions: ['开业宣传', '海报设计'],
+    requiredAssets: ['品牌标志', '菜品图片'],
+    avoidElements: ['虚假折扣', '无关人物'],
+  },
+  compliance: { needsReview: false, riskLevel: 'low', notes: [] },
+}
+
+export const generationDetail: GenerationDetail = {
+  id: 'generation-1',
+  productId: null,
+  sourceProductId: null,
+  provider: 'openai',
+  model: 'gpt-5.6-terra',
+  mode: 'create',
+  serviceType: 'store_poster',
+  promptVersion: 'm2.product-content.v1',
+  status: 'completed',
+  conceptName: productPackage.concept.name,
+  createdAt: '2026-08-10T08:00:00.000Z',
+  completedAt: '2026-08-10T08:00:05.000Z',
+  requestData: generationInput,
+  package: productPackage,
+  usage: { inputTokens: 800, outputTokens: 1200, totalTokens: 2000 },
+  openaiRequestId: 'req_test',
+  errorCode: null,
+  errorMessage: null,
+}

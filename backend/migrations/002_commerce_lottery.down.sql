@@ -1,0 +1,10 @@
+DROP TABLE IF EXISTS lottery_draws;
+DROP TABLE IF EXISTS lottery_accounts;
+DROP TABLE IF EXISTS lottery_prizes;
+DROP TABLE IF EXISTS lottery_campaigns;
+ALTER TABLE credit_lots DROP COLUMN IF EXISTS rule_version;
+DROP TABLE IF EXISTS billing_products;
+DROP INDEX IF EXISTS recharge_orders_user_idempotency_idx;
+ALTER TABLE recharge_orders DROP COLUMN IF EXISTS bonus_credits;
+ALTER TABLE recharge_orders DROP COLUMN IF EXISTS credits;
+ALTER TABLE recharge_orders DROP COLUMN IF EXISTS idempotency_key;

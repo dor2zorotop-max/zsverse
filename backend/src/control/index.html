@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>智枢万象 ZSVerse · Control Center</title>
+  <link rel="icon" href="/control-favicon.ico">
+  <link rel="stylesheet" href="/control-brand.css">
+  <link rel="stylesheet" href="/control.css">
+  <script src="/control.js" defer></script>
+</head>
+<body>
+  <main id="auth" class="auth-layout">
+    <form id="login" class="login-form">
+      <p class="brand"><img src="/control-brand.png" width="38" height="38" alt=""> 智枢万象 <span>ZSVerse</span></p>
+      <h1>私有经营后台</h1>
+      <label>管理员密码<input name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="256"></label>
+      <label>动态验证码<input name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+      <button type="submit" class="primary">登录</button>
+      <p id="login-error" class="error" role="alert" hidden></p>
+    </form>
+  </main>
+  <div id="dashboard" class="layout" hidden>
+    <aside class="rail">
+      <div class="rail-brand"><p class="brand"><img src="/control-brand.png" width="32" height="32" alt=""> <span>智枢万象<small>ZSVerse</small></span></p></div>
+      <nav aria-label="经营管理">
+        <button type="button" data-section="overview" aria-current="page">经营概览</button>
+        <button type="button" data-section="orders">订单</button>
+        <button type="button" data-section="payments">支付与退款</button>
+        <button type="button" data-section="users">用户</button>
+        <button type="button" data-section="ledger">Credits 流水</button>
+        <button type="button" data-section="usage">AI 用量</button>
+        <button type="button" data-section="trends">用量趋势</button>
+        <button type="button" data-section="models">供应商</button>
+        <button type="button" data-section="system">系统状态</button>
+        <button type="button" data-section="audit">审计日志</button>
+      </nav>
+    </aside>
+    <main class="workspace">
+      <header class="workspace-header">
+        <div><p class="eyebrow">Control Center <span id="environment"></span></p><h1 id="title">经营概览</h1></div>
+        <div class="actions"><button type="button" id="refresh">刷新</button><button type="button" id="logout">退出</button></div>
+      </header>
+      <div class="toolbar"><form id="filter" hidden><label>用户 UUID<input name="user" type="search" placeholder="全部用户" maxlength="36"></label><button type="submit">查询</button></form><p id="as-of"></p></div>
+      <p id="status" class="status" role="status" hidden></p>
+      <section id="report" aria-labelledby="title"></section>
+      <div id="pagination" class="pagination" hidden><button type="button" id="previous">上一页</button><span id="page-label"></span><button type="button" id="next">下一页</button></div>
+      <footer class="control-footer">智枢万象 ZSVerse · Control Center</footer>
+    </main>
+  </div>
+  <dialog id="provider-dialog" aria-labelledby="provider-title">
+    <form id="provider-form">
+      <h2 id="provider-title">更新供应商状态</h2>
+      <p id="provider-context"></p>
+      <label>变更原因<textarea name="reason" required minlength="5" maxlength="500" rows="3"></textarea></label>
+      <p id="provider-error" class="error" role="alert" hidden></p>
+      <div class="actions"><button type="button" id="cancel-provider">取消</button><button type="submit" class="primary">确认变更</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,39 @@
+@import url("./motion.css");
+
+.zs-startup {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 46%, #1a3552 0%, #0c1b2d 52%, #091321 85%);
+  color: #f3f8ff;
+  font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  animation: zs-startup-expire 0ms 2400ms forwards;
+}
+.zs-startup[data-ready="true"] {
+  animation: zs-startup-dismiss 200ms ease var(--zs-startup-delay, 0ms) both;
+}
+.zs-startup-brand { text-align: center; }
+.zs-startup .zs-brand-orbit { width: 180px; margin: 0 auto 16px; }
+.zs-startup-brand strong, .zs-startup-wordmark {
+  display: block;
+  animation: zs-startup-type 290ms cubic-bezier(.2,.7,.25,1) both;
+}
+.zs-startup-brand strong { font-size: 29px; letter-spacing: .14em; text-indent: .14em; animation-delay: 160ms; }
+.zs-startup-wordmark { color: #a9d8ff; font-size: 15px; font-weight: 600; letter-spacing: .18em; text-indent: .18em; animation-delay: 240ms; }
+@keyframes zs-startup-type {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes zs-startup-dismiss {
+  from { opacity: 1; visibility: visible; }
+  to { opacity: 0; visibility: hidden; }
+}
+@keyframes zs-startup-expire { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .zs-startup-brand strong, .zs-startup-wordmark { animation: none; }
+  .zs-startup { animation-duration: 0ms; }
+  .zs-startup[data-ready="true"] { animation-duration: 0ms; animation-delay: 0ms; }
+}

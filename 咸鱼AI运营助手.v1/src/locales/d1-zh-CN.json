@@ -1,0 +1,31 @@
+{
+  "d1": {
+    "subtitle": "保留平台原始指标，以已知数据观察获客漏斗和主题表现。",
+    "tabs": { "overview": "总览", "xianyu": "闲鱼", "xiaohongshu": "小红书", "topics": "业务与主题", "recommendations": "运营建议" },
+    "window": "时间范围", "windows": { "days7": "近7天", "days30": "近30天", "days90": "近90天", "all": "全部" },
+    "windowSemantics": "本视图按发布时间筛选内容，并仅使用范围内、发布后且不晚于当前时间的记录；总览为最新累计值，不是区间新增量。闲鱼原 数据分析 页保留原记录时间筛选及全历史 CSV。",
+    "publishedCount": "已发布内容：{{count}} 条", "coverage": "仅基于 {{known}}/{{total}} 条具有已知数据的内容",
+    "exposure": "已知曝光/浏览", "inquiries": "已知咨询", "orders": "已知成交", "revenue": "已知收入",
+    "platform": "平台", "group": "分组", "published": "已发布数", "confidence": "置信度",
+    "funnelHint": "曝光 → 平台内互动 → 咨询 → 成交 → 收入。闲鱼曝光取浏览、互动取想要；小红书优先曝光、无曝光时取浏览，互动由点赞＋收藏＋评论组成。两平台互动不作原始量排名。",
+    "enterMetrics": "录入表现数据", "manualHint": "仅人工录入累计数值，每次保存新增不可修改的记录。空白表示未知，0 表示已知为零；可只填写收入。",
+    "capturedAt": "数据采集时间", "notes": "备注（可空）", "saveSnapshot": "保存新记录", "history": "记录历史",
+    "metrics": { "impressions": "曝光", "views": "浏览", "likes": "点赞", "favorites": "收藏", "comments": "评论", "inquiries": "私信咨询", "orders": "成交", "revenue": "收入" },
+    "noData": "暂无已录入数据", "latest": "最新记录", "exposureBasis": "曝光口径", "engagementRate": "互动率", "inquiryRate": "咨询率", "conversionRate": "咨询成交率",
+    "rateDefinition": "互动率＝(点赞＋收藏＋评论)/已知曝光；三个互动数都已知且曝光＞0 才计算。咨询率＝咨询/曝光；成交率＝成交/咨询。缺值或分母为零显示未知。",
+    "trend": "查看记录趋势", "trendHint": "按时间比较原始累计记录；回落可能来自平台修正，不能解释为负新增。曝光口径变化时不计算稳定增长。",
+    "dimension": "分析维度", "dimensions": { "service_type": "业务类型", "topic": "主题", "content_goal": "内容目的", "content_style": "内容风格", "source_type": "内容来源", "platform": "平台", "research_session": "研究来源", "trend_cluster": "热点主题" },
+    "sourceCaution": "仅描述当前样本，不证明热点优于手工选题。一个内容可关联多个 研究来源或聚类，分组之间可能重叠，不应相加；来源数量不参与评分。",
+    "confidences": { "insufficient_data": "样本不足（少于3）", "low_confidence": "低置信度（3–4）", "preliminary": "初步观察（至少5）" },
+    "recommendationHint": "建议来自本地可解释规则，只比较同平台咨询率，不预测未来。至少5个已知样本才考虑调整；增加还需至少3条连续两次有效观测表现稳定。闲鱼数据仍可在对应平台查看。",
+    "actions": { "observe": "继续观察", "increase": "适度增加候选", "adjust": "调整角度、保留探索候选" },
+    "reasons": { "smallSample": "已知样本不足，暂不调整数量", "aboveMedianStable": "均值高于同平台中位数且近期表现稳定", "belowMedianRepeated": "至少三条内容连续两次低于同平台中位数，建议调整角度", "needStableEvidence": "尚缺乏稳定的差异证据，继续记录" },
+    "evidence": "{{published}} 条已发布内容；{{known}} 条已知咨询率；{{stable}} 条稳定样本", "platformMedian": "同平台咨询率中位数",
+    "applyToday": "预览应用到今日计划", "todayPreview": "今日计划调整预览", "previewCounts": "已有 {{existing}} 条；将增加 {{add}} 条，删除 {{remove}} 条。",
+    "locks": "{{count}} 条已锁定，跳过并保留。", "noChanges": "无需追加：继续观察、已有同主题候选或计划已满。",
+    "confirmPlan": "我已检查平台、主题和数量，确认追加到今日计划", "exploration": "探索位",
+    "explorationHint": "探索目标约 {{percent}}%。有可用的小样本主题及容量时追加探索位；按整条候选分配，小计划比例可能更高，不删除已有内容来强行凑比例。",
+    "privacyTitle": "跨平台表现数据与本地建议", "privacy": "小红书表现默认由用户手工录入并仅本地保存。千帆页面可人工核对曝光、访问和阅读；当前没有稳定接口，不自动同步，点赞、收藏、评论仍未知。表现数据不发送给 Research 或 Text Provider。运营建议使用本地规则，不调用 AI，不读取 Cookie。",
+    "errors": { "publishedOnly": "只有已发布的小红书帖子可以录入表现。", "metrics": "指标须为空或非负有效数值，次数为整数；请检查备注长度。", "date": "采集时间须有效、不早于发布时间且不晚于现在。", "confirmation": "应用建议前请明确确认。", "stale": "证据或今日计划已变化，或该建议已应用。请重新获取预览。" }
+  }
+}
