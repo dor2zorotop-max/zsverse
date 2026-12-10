@@ -9,6 +9,7 @@ import { PhoneCodeForm, type PhoneAction } from '../features/billing/PhoneCodeFo
 import { creditsLabel } from '../features/billing/Presentation'
 import { accountApi, http, post, rememberedEmail, setRememberedEmail, type Account, type Session } from './api'
 import { Panel, useData, useOperation } from './shared'
+import { useSiteLanguage } from './siteLocale'
 
 type AlipayAttempt = { url: string; state: string; verifier: string }
 
@@ -60,6 +61,7 @@ function AlipayAuthorization({ onSession }: { onSession?: (session: Session) => 
 export function AccountGate({onSession, initialTab = 'login', embedded = false}: {
   onSession: (value: Session) => void; initialTab?: 'login'|'register'; embedded?: boolean
 }) {
+  const {copy,language} = useSiteLanguage()
   const [tab, setTab] = useState<string>(initialTab)
   const [phoneAction,setPhoneAction]=useState<PhoneAction>('login')
   const sms = useData(accountApi.phoneStatus)
@@ -70,32 +72,38 @@ export function AccountGate({onSession, initialTab = 'login', embedded = false}:
   const operation = useOperation()
   const registering = tab === 'register'
   const phoneLogin = tab === 'phone'
-  const heading = phoneLogin ? ({login:'手机号登录',register:'手机号注册',reset:'找回密码'})[phoneAction] : registering ? '创建账户' : '登录工作台'
+  const emailStatus = useData(accountApi.emailStatus)
+  const [resetRequested,setResetRequested] = useState(false)
+  const heading = phoneLogin ? ({
+    login:copy(['手机号登录','Sign in with phone']),
+    register:copy(['手机号注册','Register with phone']),
+    reset:copy(['找回密码','Reset password']),
+  })[phoneAction] : registering ? copy(['创建账户','Create an account']) : copy(['登录工作台','Sign in to ZSVerse'])
   const form = <>
-    <section className="zv-auth-form" aria-label="智枢万象账户">
+    <section className="zv-auth-form" aria-label={copy(['智枢万象账户','ZSVerse account'])}>
       <a href="/" className="zv-brand"><BrandMark /><strong>智枢万象<small>ZSVerse</small></strong></a>
       <h1>{heading}</h1>
-      <Tabs activeKey={tab} onChange={key=>{if(key==='phone')setPhoneAction(registering?'register':'login');setTab(key);setPassword('')}} items={[
-        {key:'login',label:'邮箱登录'},{key:'register',label:'邮箱注册'},{key:'phone',label:'手机验证码'},
+      <Tabs activeKey={tab} onChange={key=>{if(key==='phone')setPhoneAction(registering?'register':'login');setTab(key);setPassword('');setResetRequested(false)}} items={[
+        {key:'login',label:copy(['邮箱登录','Email sign-in'])},{key:'register',label:copy(['邮箱注册','Email sign-up'])},{key:'phone',label:copy(['手机验证码','Text message'])},
       ]}/>
       {operation.feedback}
       {phoneLogin?<div className="zv-stack">
         {sms.value?.enabled ? <>
-          {phoneAction!=='reset'&&<Checkbox checked={rememberMe} onChange={event=>setRememberMe(event.target.checked)}>7 天免登录</Checkbox>}
+          {phoneAction!=='reset'&&<Checkbox checked={rememberMe} onChange={event=>setRememberMe(event.target.checked)}>{copy(['7 天免登录','Stay signed in for 7 days'])}</Checkbox>}
           <PhoneCodeForm key={phoneAction} action={phoneAction} start={phone=>accountApi.startPhone(phone,phoneAction)} finish={async proof=>{
           if(phoneAction==='reset'){
             await accountApi.resetPhone(proof)
             setPhoneAction('login')
             setTab('login')
-            void message.success('密码已更新，请重新登录。')
+            void message.success(copy(['密码已更新，请重新登录。','Password updated. Sign in again.']))
           }else if(phoneAction==='register')onSession(await accountApi.registerPhone(proof,rememberMe))
           else onSession(await accountApi.verifyPhone(proof,rememberMe))
           }}/>
-        </> : <p role="status" className="zv-muted">{sms.busy ? '正在检查短信服务…' : sms.error ? '暂时无法连接短信服务，请使用邮箱。' : '短信服务尚未启用，请使用邮箱。'}</p>}
+        </> : <p role="status" className="zv-muted">{sms.busy ? copy(['正在检查短信服务…','Checking text messaging…']) : sms.error ? copy(['暂时无法连接短信服务，请使用邮箱。','Text messaging is unavailable. Sign in with email.']) : copy(['短信服务尚未启用，请使用邮箱。','Text messaging is disabled. Sign in with email.'])}</p>}
         <div className="zv-toolbar">
-          {phoneAction!=='login'&&<Button type="link" onClick={()=>setPhoneAction('login')}>验证码登录</Button>}
-          {phoneAction!=='register'&&<Button type="link" onClick={()=>setPhoneAction('register')}>手机注册</Button>}
-          {phoneAction!=='reset'&&<Button type="link" onClick={()=>setPhoneAction('reset')}>找回密码</Button>}
+          {phoneAction!=='login'&&<Button type="link" onClick={()=>setPhoneAction('login')}>{copy(['验证码登录','Sign in with a code'])}</Button>}
+          {phoneAction!=='register'&&<Button type="link" onClick={()=>setPhoneAction('register')}>{copy(['手机注册','Register with phone'])}</Button>}
+          {phoneAction!=='reset'&&<Button type="link" onClick={()=>setPhoneAction('reset')}>{copy(['找回密码','Reset password'])}</Button>}
         </div>
       </div>:<form className="zv-stack" onSubmit={event=>{
         event.preventDefault()
@@ -103,30 +111,38 @@ export function AccountGate({onSession, initialTab = 'login', embedded = false}:
           if(registering) await accountApi.register(email.trim(),password)
           const session = await accountApi.login(email.trim(),password,rememberMe)
           if (rememberMe && !session.remembered && !session.user.mustChangePassword && session.user.role==='user') {
-            void message.info('已登录。本次会话按服务器当前有效期保留。')
+            void message.info(copy(['已登录。本次会话按服务器当前有效期保留。','Signed in. The server controls this session’s expiration.']))
           }
           setRememberedEmail(rememberAccount ? session.user.email : '')
           onSession(session)
           setPassword('')
         })
       }}>
-        <label>邮箱<Input type="email" value={email} autoComplete="username" required maxLength={254} onChange={e=>setEmail(e.target.value)}/></label>
-        <label>密码<Input.Password value={password} autoComplete={registering?'new-password':'current-password'} required minLength={registering?12:1} maxLength={128} onChange={e=>setPassword(e.target.value)}/></label>
-        {registering && <p className="zv-muted">密码至少 12 个字符。</p>}
+        <label>{copy(['邮箱','Email'])}<Input type="email" value={email} autoComplete="username" required maxLength={254} onChange={e=>{setEmail(e.target.value);setResetRequested(false)}}/></label>
+        <label>{copy(['密码','Password'])}<Input.Password value={password} autoComplete={registering?'new-password':'current-password'} required minLength={registering?12:1} maxLength={128} onChange={e=>setPassword(e.target.value)}/></label>
+        {registering && <p className="zv-muted">{copy(['密码至少 12 个字符。','Use at least 12 characters.'])}</p>}
         <div className="zv-account-preferences">
-          <Checkbox checked={rememberAccount} onChange={event=>{setRememberAccount(event.target.checked);if(!event.target.checked)setRememberedEmail('')}}>记住邮箱</Checkbox>
-          <Checkbox checked={rememberMe} onChange={event=>setRememberMe(event.target.checked)}>7 天免登录</Checkbox>
+          <Checkbox checked={rememberAccount} onChange={event=>{setRememberAccount(event.target.checked);if(!event.target.checked)setRememberedEmail('')}}>{copy(['记住邮箱','Remember email'])}</Checkbox>
+          <Checkbox checked={rememberMe} onChange={event=>setRememberMe(event.target.checked)}>{copy(['7 天免登录','Stay signed in for 7 days'])}</Checkbox>
         </div>
-        <Button block type="primary" htmlType="submit" icon={<LogIn size={16}/>} loading={operation.busy}>{registering?'注册并登录':'登录'}</Button>
+        <Button block type="primary" htmlType="submit" icon={<LogIn size={16}/>} loading={operation.busy}>{registering?copy(['注册并登录','Create account and sign in']):copy(['登录','Sign in'])}</Button>
+        {!registering && emailStatus.value?.enabled && <Button type="link" htmlType="button"
+          disabled={operation.busy || resetRequested || !email.includes('@')} onClick={()=>void operation.run(async()=>{
+            await accountApi.requestEmailReset(email.trim(),language)
+            setResetRequested(true)
+            operation.setNotice(copy(['若邮箱符合重置条件，请查看收件箱。','Check your inbox if this email is eligible for a reset.']))
+          })}>{copy(['发送密码重置邮件','Email a password reset link'])}</Button>}
       </form>}
       {!registering && !phoneLogin && <AlipayAuthorization onSession={onSession}/>}
-      {!embedded&&<div className="zv-toolbar zv-auth-footer"><a href="/">返回官网</a><a href="/download/">Windows 下载</a></div>}
+      {!embedded&&<div className="zv-toolbar zv-auth-footer"><a href="/">{copy(['返回官网','Back to the website'])}</a><a href="/download/">{copy(['Windows 下载','Windows downloads'])}</a></div>}
     </section>
   </>
   return embedded ? form : <main className="zv-gate">{form}</main>
 }
 
 export function AccountSettings({user, avatar, onAccount, onSignedOut}: {user: Account; avatar?: string; onAccount: (user: Account) => void; onSignedOut: (message?: string) => void}) {
+  const {copy,language} = useSiteLanguage()
+  const email = useData(accountApi.emailStatus)
   const profile = useOperation()
   const security = useOperation()
   const sms = useData(accountApi.phoneStatus)
@@ -161,6 +177,11 @@ export function AccountSettings({user, avatar, onAccount, onSignedOut}: {user: A
     {!user.mustChangePassword && user.role === 'user' && <AlipayAuthorization/>}
     <Panel title="账户安全">
       {security.feedback}
+      {email.value?.enabled && user.role==='user' && !user.mustChangePassword &&
+        <Button disabled={security.busy} onClick={()=>void security.run(async()=>{
+          await accountApi.requestEmailVerification(language)
+          security.setNotice(copy(['验证链接已发送。请打开邮件完成验证。','Open the link sent to your email to verify your address.']))
+        })}>{copy(['验证邮箱','Verify email'])}</Button>}
       {sms.value?.enabled && user.role==='user' && !user.mustChangePassword && <PhoneBinding/>}
       <form className="zv-stack zv-small-form" onSubmit={event=>{
         event.preventDefault()

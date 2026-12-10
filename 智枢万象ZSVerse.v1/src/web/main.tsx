@@ -2,6 +2,7 @@ import { StrictMode, useCallback, useEffect, useMemo, useState, type ReactNode }
 import { createRoot } from 'react-dom/client'
 import { Alert, Avatar, Button, ConfigProvider, Drawer, Dropdown, Segmented, Tabs } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
+import enUS from 'antd/locale/en_US'
 import { BookOpen, Download, FileText, Image, Menu, MessageSquare, ScanSearch, Send, Settings, ShoppingBag, Sparkles, Wallet } from 'lucide-react'
 import '../i18n'
 import '../mvp/mvp.css'
@@ -24,6 +25,7 @@ import { Workspace } from './Workspace'
 import { accountApi, hasWebSession, openPlatformUrl, post, setSessionToken, WebApiError, type Account, type Session } from './api'
 import { createPublishStorage } from './publishStorage'
 import { useOperation } from './shared'
+import { useSiteLanguage } from './siteLocale'
 
 configurePlatformTransport({request:input=>post('/v1/platform/action',input),open:openPlatformUrl})
 
@@ -54,14 +56,22 @@ type Destination = typeof nav[number]['items'][number]
 type Route = Destination['views'][number]['id']
 const destinations: Destination[] = nav.flatMap<Destination>(group=>[...group.items])
 const pages = destinations.flatMap<{id:Route;label:string}>(destination=>[...destination.views])
+const englishNavigation: Record<string,string> = {
+  '运营':'Operations', '创作':'Create', '账户':'Account', '闲鱼运营':'Xianyu', '小红书运营':'Xiaohongshu',
+  '市场研究':'Market research', '内容创作':'Copywriting', '智枢 AI 助手':'AI assistant', '内容库':'Content library',
+  '草稿':'Drafts', '模板':'Templates', '图片素材':'Images', '智能发布':'Publishing', 'Credits 钱包':'Credits wallet',
+  '余额':'Balance', '充值':'Top up', '订单':'Orders', '使用记录':'Usage', '抽奖活动':'Rewards', '账户设置':'Account settings',
+}
 function selectedRoute(): Route {
   const hash = location.hash.slice(1)
   return pages.find(item=>item.id===hash)?.id ?? ({leads:'research',analytics:'xianyu',member:'wallet'} as Record<string,Route>)[hash] ?? 'copy'
 }
 
 function Nav({selected,onSelect}: {selected: Route; onSelect: (page: Route)=>void}) {
-  return <nav aria-label="工作台导航" className="zv-nav">
-    {nav.map(group=><div key={group.title} className="zv-nav-group"><p>{group.title}</p>
+  const {copy,language} = useSiteLanguage()
+  const labelFor = (label:string) => language==='en-US' ? englishNavigation[label] ?? label : label
+  return <nav aria-label={copy(['工作台导航','Workspace navigation'])} className="zv-nav">
+    {nav.map(group=><div key={group.title} className="zv-nav-group"><p>{labelFor(group.title)}</p>
       {group.items.map(({label,icon:Icon,views})=>{
         const active = views.some(view=>view.id===selected)
         const id = views[0].id
@@ -69,7 +79,7 @@ function Nav({selected,onSelect}: {selected: Route; onSelect: (page: Route)=>voi
           if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
           event.preventDefault()
           onSelect(id)
-        }}><Icon size={17} aria-hidden="true"/>{label}</a>
+        }}><Icon size={17} aria-hidden="true"/>{labelFor(label)}</a>
       })}
     </div>)}
   </nav>
@@ -172,9 +182,11 @@ function Workbench({user,onAccount,onSignedOut}: {user: Account;onAccount:(user:
 }
 
 function App() {
+  const {copy,language} = useSiteLanguage()
   const [user,setUser] = useState<Account | null>(null)
   const [notice,setNotice] = useState('')
   const [restoring,setRestoring] = useState(hasWebSession)
+  useEffect(()=>{document.documentElement.lang=language},[language])
   useEffect(()=>{
     if(!restoring)return
     let active=true
@@ -196,9 +208,10 @@ function App() {
     setUser(null)
     setNotice(message ?? '')
   }
-  if(restoring)return <p role="status" className="zv-gate">正在恢复会话…</p>
-  return user ? <Workbench key={user.id} user={user} onAccount={setUser} onSignedOut={logout}/> :
+  if(restoring)return <p role="status" className="zv-gate">{copy(['正在恢复会话…','Restoring your session…'])}</p>
+  return <ConfigProvider locale={language==='zh-CN'?zhCN:enUS}>{user ? <Workbench key={user.id} user={user} onAccount={setUser} onSignedOut={logout}/> :
     <>{notice && <div className="zv-account-notice"><Alert title={notice} type="success" showIcon /></div>}<AccountGate onSession={login}/></>
+  }</ConfigProvider>
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary>

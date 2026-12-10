@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ArrowRight, Download, Code2 } from 'lucide-react'
+import { ArrowDown, ArrowRight, Download, Code2 } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
 import { useSiteLanguage } from './siteLocale'
-import { repository, windowsRelease } from './publicRelease'
+import { repository } from './publicRelease'
 
 const scenes = [
-  { id:'assistant', label:['智枢 AI 助手','AI assistant'], detail:['在同一个对话里写文案、看图片，或描述你想要的画面。','Write copy, work with images, and explore ideas in one conversation.'], image:'/product/assistant.webp' },
-  { id:'research', label:['市场研究','Market research'], detail:['整理闲鱼与小红书的帖子和互动数据。','Review posts and engagement from Xianyu and Xiaohongshu.'], image:'/product/research.webp' },
-  { id:'copywriting', label:['内容创作','Copywriting'], detail:['生成适合平台的文案，编辑成稿，再整理发布素材。','Draft platform-specific copy and prepare it for publication.'], image:'/product/copywriting.webp' },
+  { id:'assistant', label:['智枢 AI 助手','AI assistant'], title:['把想法聊成作品','Bring your ideas to life'], detail:['在同一个对话里写文案、看图片，或描述你想要的画面。','Write copy, work with images, and explore ideas in one conversation.'], image:'/product/assistant.webp' },
+  { id:'research', label:['市场研究','Market research'], title:['找到值得做的选题','Find ideas worth pursuing'], detail:['整理闲鱼与小红书的帖子和互动数据。','Review posts and engagement from Xianyu and Xiaohongshu.'], image:'/product/research.webp' },
+  { id:'copywriting', label:['内容创作','Copywriting'], title:['把选题写成可发布的内容','Take an idea from draft to publish'], detail:['生成适合平台的文案，编辑成稿，再整理发布素材。','Draft platform-specific copy and prepare it for publication.'], image:'/product/copywriting.webp' },
 ] as const
 
 const dwell = 6500
@@ -42,6 +42,29 @@ function HeroParticles({running}: {running: boolean}) {
       previous = now
       ctx.clearRect(0,0,width,height)
       const t = (now-start)/1000
+      const motion = t * .28
+      ctx.save()
+      ctx.lineCap = 'round'
+      for (let strand = 0; strand < 45; strand++) {
+        const spread = (strand - 22) / 22
+        ctx.beginPath()
+        for (let step = 0; step <= 64; step++) {
+          const progress = step / 64
+          const x = (progress * 1.28 - .14) * width
+          const envelope = Math.sin(progress * Math.PI)
+          const opening = Math.pow(envelope, 3)
+          const wave = Math.sin(progress * 9 + motion + spread * (1.3 + opening))
+          const fold = Math.sin(progress * 14 - motion * .7 + spread * 2.4)
+          const y = height * (.63 - .40 * progress + (.19 * wave + .10 * fold + spread * .13) * envelope)
+          if (step === 0) ctx.moveTo(x, y)
+          else ctx.lineTo(x, y)
+        }
+        ctx.strokeStyle = strand % 7 ? (strand < 23 ? '#7cb3ff' : '#83eee5') : '#cbeaff'
+        ctx.globalAlpha = (.06 + .20 * (1 - Math.abs(spread))) * Math.min(1, t * 1.9)
+        ctx.lineWidth = strand % 7 ? .75 : 1.55
+        ctx.stroke()
+      }
+      ctx.restore()
       const spread = 1 + Math.exp(-t*3)*.38
       const rx = width*.48, ry = height*.46
       for (const p of points) {
@@ -68,7 +91,7 @@ export function SiteShowcase({openLogin}: {openLogin: () => void}) {
   const [reduced,setReduced] = useState(()=>matchMedia(reduceMotion).matches)
   const [visible,setVisible] = useState(true)
   const [documentVisible,setDocumentVisible] = useState(()=>!document.hidden)
-  const ref = useRef<HTMLElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
   const scene = scenes[index]!
   const running = !reduced && visible && documentVisible
 
@@ -89,17 +112,18 @@ export function SiteShowcase({openLogin}: {openLogin: () => void}) {
     return ()=>window.clearTimeout(timer)
   },[controlsFocused,index,running])
 
-  return <section ref={ref} className="zv-showcase" data-scene={scene.id} data-running={running} style={{'--showcase-dwell':`${dwell}ms`} as CSSProperties}>
+  return <section className="zv-showcase" data-scene={scene.id} data-running={running && !controlsFocused} style={{'--showcase-dwell':`${dwell}ms`} as CSSProperties}>
+    <div className="zv-launch-hero" ref={ref}>
     <HeroParticles running={running}/>
     <div className="zv-launch-hero-inner">
-      <BrandMark size={75}/>
-      <h1>ZSVerse</h1>
-      <p>{copy(['研究、创作与发布，一处完成。','Research, create, and prepare to publish.'])}</p>
-      <button className="zv-launch-primary" onClick={openLogin}>{copy(['开始体验','Get started'])}<ArrowRight size={17}/></button>
-      <div className="zv-launch-downloads">
-        <a className="zv-launch-primary" href={windowsRelease.githubUrl}><Download size={17}/>{copy(['下载 Windows 版','Download for Windows'])}</a>
-        <a className="zv-launch-secondary" href={repository}><Code2 size={17}/>{copy(['在 GitHub 查看','View on GitHub'])}</a>
+      <div className="zv-showcase-brand"><BrandMark size={39}/><h1>{copy(['智枢万象','ZSVerse'])}{copy([' ZSVerse',''])}</h1></div>
+      <div className="zv-showcase-story" key={scene.id}>
+        <h2><span>{copy(scene.title)}</span></h2>
+        <p>{copy(scene.detail)}</p>
       </div>
+      <button className="zv-launch-primary zv-hero-start" onClick={openLogin}>{copy(['开始体验','Get started'])}<ArrowRight size={17}/></button>
+      <a className="zv-showcase-more" href="#product" aria-label={copy(['浏览产品','Explore the product'])}><ArrowDown size={18}/></a>
+    </div>
     </div>
     <div className="zv-launch-preview" id="product">
       <div className="zv-showcase-controls" aria-label={copy(['产品展示','Product preview'])} onFocus={()=>setControlsFocused(true)}
@@ -110,7 +134,10 @@ export function SiteShowcase({openLogin}: {openLogin: () => void}) {
         <div className="zv-showcase-window-bar"><span></span><span></span><span></span></div>
         <img key={scene.id} src={scene.image} alt={copy(scene.label)} width={931} height={540} fetchPriority={index===0?'high':'auto'}/>
       </figure>
-      <p>{copy(scene.detail)}</p>
+      <div className="zv-launch-downloads">
+        <a className="zv-launch-primary" href="/download/"><Download size={17}/>{copy(['下载 Windows 版','Download for Windows'])}</a>
+        <a className="zv-launch-secondary" href={repository}><Code2 size={17}/>{copy(['在 GitHub 查看','View on GitHub'])}</a>
+      </div>
     </div>
   </section>
 }

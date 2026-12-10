@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowRight, Download, Code2, Menu } from 'lucide-react'
-import { Avatar, Button, Dropdown, Modal } from 'antd'
+import { Download, Code2, Menu } from 'lucide-react'
+import { Avatar, Button, Dropdown, Input, Modal, message } from 'antd'
 import { BrandMark } from '../components/BrandMark'
 import { icpRegistry, supportEmail, supportWechat } from '../components/productInfo'
 import { AccountGate } from './Account'
@@ -12,6 +12,7 @@ import { ZsPlan } from './ZsPlan'
 import { ProductDocs } from './ProductDocs'
 import { releases, repository, windowsRelease, userManual } from './publicRelease'
 import { selectLanguage, useSiteLanguage } from './siteLocale'
+import { useOperation } from './shared'
 import './app.css'
 import './site.css'
 import './launch.css'
@@ -41,13 +42,71 @@ function Downloads() {
   </main>
 }
 
+function takeEmailLink(): {purpose:'verify'|'reset'; token:string} | undefined {
+  const match = /^#email-(verify|reset)=([a-f\d]{64})$/i.exec(location.hash)
+  if (!match) return undefined
+  return {purpose:match[1]==='verify'?'verify':'reset', token:match[2]!}
+}
+
+function EmailLink({link,signedIn,login,close}: {
+  link: NonNullable<ReturnType<typeof takeEmailLink>>
+  signedIn: boolean
+  login: () => void
+  close: (done?: boolean) => void
+}) {
+  const {copy} = useSiteLanguage()
+  const {busy,run,feedback} = useOperation()
+  const [password,setPassword] = useState('')
+  const verify = link.purpose==='verify'
+  return <Modal centered width={440} open title={verify?copy(['验证邮箱','Verify email']):copy(['重置密码','Reset password'])}
+    footer={null} onCancel={()=>close()} className="zv-site-auth">
+    <form className="zv-stack" onSubmit={event=>{
+      event.preventDefault()
+      if(verify && !signedIn) {login();return}
+      void run(async()=>{
+        try {
+          if(verify) await accountApi.finishEmailVerification(link.token)
+          else await accountApi.finishEmailReset(link.token,password)
+        } catch(error) {
+          if(error instanceof WebApiError && error.status===401)
+            throw new Error(copy(['链接已过期、已使用，或与你当前登录的账户不匹配。','The link expired, was already used, or belongs to a different account.']))
+          if(error instanceof WebApiError && error.status===404)
+            throw new Error(copy(['邮箱服务暂不可用，请稍后再试。','The email service is unavailable. Try again later.']))
+          throw error
+        }
+        void message.success(verify?copy(['邮箱已验证。','Email verified.']):copy(['密码已更新，请重新登录。','Password updated. Sign in again.']))
+        close(true)
+      })
+    }}>
+      {feedback}
+      {verify && !signedIn && <p>{copy(['请先使用收到这封邮件的邮箱登录。','First sign in to the account that received this email.'])}</p>}
+      {!verify && <label>{copy(['新密码','New password'])}<Input.Password required minLength={12} maxLength={128}
+        autoComplete="new-password" value={password} onChange={event=>setPassword(event.target.value)}/></label>}
+      <Button type="primary" loading={busy} htmlType="submit">{verify ?
+        signedIn ? copy(['确认验证','Verify email']) : copy(['登录','Sign in']) : copy(['保存新密码','Save new password'])}</Button>
+    </form>
+  </Modal>
+}
+
 function Site() {
   const {language,copy} = useSiteLanguage()
   const [auth,setAuth] = useState<'login'|'register'>()
   const [user,setUser] = useState<Account>()
   const [checkoutSku,setCheckoutSku] = useState<string>()
+  const [emailLink,setEmailLink] = useState(takeEmailLink)
   const avatar = useAccountAvatar(user?.mustChangePassword ? undefined : user?.id, accountApi.avatar)
   useEffect(()=>{document.documentElement.lang=language},[language])
+  useEffect(()=>{
+    function followLink() {
+      const link = takeEmailLink()
+      if(!link) return
+      history.replaceState(history.state,'',location.pathname+location.search)
+      setEmailLink(link)
+    }
+    followLink()
+    window.addEventListener('hashchange',followLink)
+    return ()=>window.removeEventListener('hashchange',followLink)
+  },[])
   useEffect(()=>{
     if(!hasWebSession())return
     let active=true
@@ -66,9 +125,8 @@ function Site() {
     {key:'product',label:<a href="/#product">{copy(['产品','Product'])}</a>},
     {key:'plan',label:<a href="/plan">ZS Plan</a>},
     {key:'docs',label:<a href="/docs/">Docs</a>},
-    {key:'github',label:<a href={repository}>GitHub</a>},
   ]
-  return <div className="zv-launch">
+  return <div className={page==='/plan'?'zv-launch zv-launch-plan':'zv-launch'}>
     <header className="zv-launch-header">
       <a className="zv-wordmark" href="/"><BrandMark size={34}/>ZSVerse</a>
       <nav aria-label={copy(['网站导航','Site navigation'])}>{menu.map(item=><span key={item.key}>{item.label}</span>)}</nav>
@@ -82,16 +140,16 @@ function Site() {
           if(key==='logout'){void accountApi.logout().catch(()=>{}).finally(()=>{setSessionToken('');setUser(undefined)})}
           else location.assign(key==='profile'?'/app/#settings':'/app/')
         }}}><Button type="text"><Avatar size={24} src={avatar}>{(user.displayName||user.email).slice(0,1).toUpperCase()}</Avatar><span className="zv-username">{user.displayName||user.email}</span></Button></Dropdown>
-        : <button onClick={()=>{setCheckoutSku(undefined);setAuth('login')}}>{copy(['登录','Sign in'])}</button>}
-        <button className="zv-launch-primary zv-header-start" onClick={openLogin}
-          aria-label={copy(['开始体验','Get started'])} title={copy(['开始体验','Get started'])}>
-          <span>{copy(['开始体验','Get started'])}</span><ArrowRight size={17} aria-hidden="true"/>
-        </button>
+        : <button className="zv-launch-sign-in" onClick={()=>{setCheckoutSku(undefined);setAuth('login')}}>{copy(['登录','Sign in'])}</button>}
       </div>
     </header>
     {page==='/plan' ? <ZsPlan checkout={checkout}/> : page==='/docs' ? <ProductDocs/> : page==='/download' ? <Downloads/> :
-      <main><SiteShowcase openLogin={openLogin}/><section className="zv-launch-download"><h2>{copy(['在 Windows 上继续创作','Continue on Windows'])}</h2><DownloadLinks/></section></main>}
-    <footer className="zv-launch-footer"><strong>智枢万象 ZSVerse</strong><a href="/docs/">Docs</a><a href="/download/">{copy(['下载','Downloads'])}</a><a href={`mailto:${supportEmail}`}>{supportEmail}</a><span>{copy(['微信客服','WeChat support'])} {supportWechat}</span><a href={icpRegistry} rel="noreferrer" target="_blank">浙ICP备2026106116号-2</a></footer>
+      <main><SiteShowcase openLogin={openLogin}/></main>}
+    <footer className="zv-launch-footer"><strong>智枢万象 ZSVerse</strong><a href="/docs/">Docs</a>{page!=='' && page!=='/download' && <a href="/download/">{copy(['下载','Downloads'])}</a>}<a href={`mailto:${supportEmail}`}>{supportEmail}</a><span>{copy(['微信客服','WeChat support'])} {supportWechat}</span><a href={icpRegistry} rel="noreferrer" target="_blank">浙ICP备2026106116号-2</a></footer>
+    {emailLink && !auth && <EmailLink link={emailLink} signedIn={!!user} login={()=>setAuth('login')} close={done=>{
+      setEmailLink(undefined)
+      if(done && emailLink.purpose==='reset') {setSessionToken('');setUser(undefined);setAuth('login')}
+    }}/>}
     <Modal centered width={440} open={!!auth} footer={null} destroyOnHidden onCancel={()=>{setAuth(undefined);setCheckoutSku(undefined)}} className="zv-site-auth" aria-label="ZSVerse">
       {auth&&<AccountGate key={auth} embedded initialTab={auth} onSession={session=>{
         setSessionToken(session.token,session.remembered)

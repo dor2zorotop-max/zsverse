@@ -3,6 +3,7 @@ import type { Template } from '../mvp/libraryApi'
 import type { Snapshot, Task } from '../features/billing/wallet'
 import type { AvatarImage } from '../features/billing/AccountAvatar'
 import type { PhoneAction, PhoneChallenge, PhoneProof } from '../features/billing/PhoneCodeForm'
+import { readLanguage, type Translation } from './siteLocale'
 
 export interface Account {
   id: string
@@ -41,20 +42,21 @@ export type AiTask = Omit<Task, 'result'> & {
   result?: NonNullable<Task['result']> & { posts?: Post[]; images?: TaskImage[] }
 }
 
-const explanations: Record<string, string> = {
-  unauthorized: '邮箱、密码或登录状态无效。',
-  forbidden: '当前账户没有此操作的权限。',
-  password_change_required: '请先在账户设置中修改临时密码。',
-  conflict: '记录已变化，或使用了相同的请求编号。请刷新后核对。',
-  invalid_request: '提交内容不符合服务要求，请检查字段。',
-  not_found: '记录不存在或你没有查看权限。',
-  temporarily_unavailable: '服务暂不可用，请稍后刷新。',
-  rate_limited: '请求过于频繁，请稍后再试。',
-  provider_unavailable: '当前 AI 服务不可用，请查看任务记录。',
-  insufficient_credits: '可用 Credits 不足，请先查看钱包。',
-  budget_exceeded: '当前用量已达到服务上限。',
-  invalid_transition: '该记录的状态已变化，请刷新。',
+const explanations: Record<string, Translation> = {
+  unauthorized: ['邮箱、密码或登录状态无效。','Check your email and password or sign in again.'],
+  forbidden: ['当前账户没有此操作的权限。','Your account cannot perform this action.'],
+  password_change_required: ['请先在账户设置中修改临时密码。','Change your temporary password in account settings first.'],
+  conflict: ['记录已变化，或使用了相同的请求编号。请刷新后核对。','Refresh and check the record before trying again.'],
+  invalid_request: ['提交内容不符合服务要求，请检查字段。','Check the information you entered and try again.'],
+  not_found: ['记录不存在或你没有查看权限。','The record is missing or you do not have access to it.'],
+  temporarily_unavailable: ['服务暂不可用，请稍后刷新。','The service is temporarily unavailable. Try again later.'],
+  rate_limited: ['请求过于频繁，请稍后再试。','Too many requests. Try again later.'],
+  provider_unavailable: ['当前 AI 服务不可用，请查看任务记录。','AI service is unavailable. Check the task history.'],
+  insufficient_credits: ['可用 Credits 不足，请先查看钱包。','You are low on credits. Check your wallet.'],
+  budget_exceeded: ['当前用量已达到服务上限。','You have reached the usage limit.'],
+  invalid_transition: ['该记录的状态已变化，请刷新。','The record status changed. Refresh to see the current status.'],
 }
+const copy = ([zh,en]: Translation) => readLanguage()==='zh-CN' ? zh : en
 
 const sessionKey = 'zsverse-web-session'
 const rememberedAccountKey = 'zsverse-remembered-account'
@@ -92,7 +94,7 @@ window.addEventListener('storage', event => {
 })
 
 async function send(path: string, options?: RequestInit): Promise<Response> {
-  if (!path.startsWith('/v1/')) throw new Error('不支持的请求路径。')
+  if (!path.startsWith('/v1/')) throw new Error(copy(['不支持的请求路径。','This request path is unsupported.']))
   const headers = new Headers(options?.headers)
   headers.set('X-ZSVerse-Web-Session', '1')
   const token = currentToken
@@ -102,13 +104,13 @@ async function send(path: string, options?: RequestInit): Promise<Response> {
   try {
     response = await fetch(path, { ...options, headers, credentials: 'same-origin', cache: 'no-store', redirect: 'error' })
   } catch {
-    throw new Error('连接未完成。提交操作请先检查记录再重试。')
+    throw new Error(copy(['连接未完成。提交操作请先检查记录再重试。','The connection failed. Check the record before trying again.']))
   }
-  if (revision !== identityRevision) throw new Error('账户已切换，请重新操作。')
+  if (revision !== identityRevision) throw new Error(copy(['账户已切换，请重新操作。','The account changed. Try again.']))
   if (!response.ok) {
     const body = await response.json().catch(() => null) as {code?: string} | null
     const explanation = body?.code ? explanations[body.code] : undefined
-    const message = explanation ?? `操作未完成（HTTP ${response.status}），请查看记录或重试查询。`
+    const message = copy(explanation ?? [`操作未完成（HTTP ${response.status}），请查看记录或重试查询。`, `The request failed (HTTP ${response.status}). Check the record or refresh.`])
     throw new WebApiError(message, response.status)
   }
   return response
@@ -128,7 +130,7 @@ export async function http<T>(path: string, options?: RequestInit): Promise<T> {
     const response = await send(path, options)
     return await response.json() as T
   } catch (error) {
-    if (error instanceof SyntaxError) throw new Error('未收到有效的服务响应。')
+    if (error instanceof SyntaxError) throw new Error(copy(['未收到有效的服务响应。','The service returned an invalid response.']))
     throw error
   }
 }
@@ -157,6 +159,17 @@ export const accountApi = {
   logout: () => post<{ok: boolean}>('/v1/auth/logout', {}),
   profile: () => http<Account>('/v1/me'),
   avatar: () => http<AvatarImage>('/v1/account/avatar'),
+  emailStatus: async () => {
+    try { return await http<{enabled:boolean}>('/v1/auth/email/status') }
+    catch (error) {
+      if (error instanceof WebApiError && error.status===404) return {enabled:false}
+      throw error
+    }
+  },
+  requestEmailVerification: (language:string) => post<{accepted:boolean}>('/v1/auth/email/verify/start',{language}),
+  requestEmailReset: (email:string,language:string) => post<{accepted:boolean}>('/v1/auth/email/reset/start',{email,language}),
+  finishEmailVerification: (token:string) => post<{ok:boolean}>('/v1/auth/email/verify/finish',{token}),
+  finishEmailReset: (token:string,password:string) => post<{ok:boolean}>('/v1/auth/email/reset/finish',{token,password}),
   phoneStatus: async () => {
     try { return await http<{enabled:boolean}>('/v1/auth/phone/status') }
     catch (error) {
