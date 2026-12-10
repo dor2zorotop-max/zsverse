@@ -21,13 +21,14 @@ export function approvedCreditsCatalog(catalog: Snapshot['catalog']): Offer[] {
 const money = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
 const orderStates: Record<string, string> = { prepared: '准备中', waiting: '等待付款', payment_observed: '支付宝已确认付款', unknown: '待查询', failed: '未成功' }
 
-export function NowPay({ overview, create, refresh, open, fallback, catalog }: {
+export function NowPay({ overview, create, refresh, open, fallback, catalog, initialSku }: {
   overview: () => Promise<Overview>
   create: (skuVersion: string, orderId?: string) => Promise<Purchase>
   refresh: (id: string) => Promise<Observation>
   open?: (url: string) => Promise<void>
   fallback: React.ReactNode
   catalog?: Offer[]
+  initialSku?: string
 }) {
   const [data, setData] = useState<Overview>()
   const [purchase, setPurchase] = useState<Purchase>()
@@ -40,11 +41,18 @@ export function NowPay({ overview, create, refresh, open, fallback, catalog }: {
   const [error, setError] = useState('')
   const running = useRef(false)
   const lastReturnCheck = useRef(0)
+  const restoredSelection = useRef(false)
   useEffect(() => {
     let active = true
     void overview().then(value => { if (active) setData(value) }, () => { if (active) setData({ enabled: false }) })
     return () => { active = false }
   }, [overview])
+  useEffect(()=>{
+    if (!data || !initialSku || restoredSelection.current) return
+    restoredSelection.current = true
+    const selected = (data.catalog ?? catalog)?.find(offer=>offer.sku===initialSku)
+    if (selected) setSelected(selected)
+  },[catalog,data,initialSku])
 
   const run = useCallback(async (action: () => Promise<void>) => {
     if (running.current) return

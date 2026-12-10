@@ -178,6 +178,7 @@ impl Db {
             ),
             (25, include_str!("../migrations/025_account_avatars.up.sql")),
             (26, include_str!("../migrations/026_phone_verification.up.sql")),
+            (27, include_str!("../migrations/027_welcome_credits.up.sql")),
         ] {
             if tx
                 .query_opt(
@@ -338,6 +339,7 @@ impl Db {
             config.session_ttl_hours
         };
         let expires = Utc::now() + Duration::hours(hours);
+        crate::welcome::grant_after_verification(&tx, row.get(0)).await?;
         tx.execute(
             "INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,$3)",
             &[&token_hash, &row.get::<_, Uuid>(0), &expires],

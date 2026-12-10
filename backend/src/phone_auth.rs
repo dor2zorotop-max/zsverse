@@ -395,6 +395,7 @@ async fn mark_used(tx:&Transaction<'_>,id:Uuid) -> Result<(),BackendError> {
 }
 
 async fn issue_session(tx:&Transaction<'_>,s:&AppState,user:UserView,remembered:bool) -> Result<SessionView,BackendError> {
+    crate::welcome::grant_after_verification(tx, user.id).await?;
     let token=Uuid::new_v4().to_string();
     let hours=if remembered { REMEMBERED_SESSION_HOURS } else { s.config.session_ttl_hours };
     tx.execute("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,$3)",

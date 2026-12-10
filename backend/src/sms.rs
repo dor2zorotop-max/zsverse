@@ -105,7 +105,7 @@ impl Sms {
         let now = Utc::now();
         let timestamp = now.timestamp();
         let date = now.format("%Y-%m-%d").to_string();
-        let auth = authorization(&self.secret_id,&self.secret_key,&date,timestamp,&body);
+        let auth = authorization(&self.secret_id,&self.secret_key,("sms",HOST,ACTION),&date,timestamp,&body);
         let client = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none()).timeout(Duration::from_secs(8))
             .build().map_err(|_| SmsError::SendFailed)?;
@@ -143,14 +143,15 @@ fn send_result(result: &Value) -> Result<(), SmsError> {
     Err(error)
 }
 
-fn authorization(id: &str, secret: &str, date: &str, timestamp: i64, body: &str) -> String {
+pub(crate) fn authorization(id: &str, secret: &str, (service,host,action): (&str,&str,&str), date: &str, timestamp: i64, body: &str) -> String {
     let signed = "content-type;host;x-tc-action";
     let hash = |bytes: &[u8]| hex::encode(Sha256::digest(bytes));
     let request = format!(
-        "POST\n/\n\ncontent-type:application/json; charset=utf-8\nhost:{HOST}\nx-tc-action:sendsms\n\n{signed}\n{}",
+        "POST\n/\n\ncontent-type:application/json; charset=utf-8\nhost:{host}\nx-tc-action:{}\n\n{signed}\n{}",
+        action.to_ascii_lowercase(),
         hash(body.as_bytes())
     );
-    let scope = format!("{date}/sms/tc3_request");
+    let scope = format!("{date}/{service}/tc3_request");
     let to_sign = format!("TC3-HMAC-SHA256\n{timestamp}\n{scope}\n{}",hash(request.as_bytes()));
     let mac = |key: &[u8], value: &[u8]| {
         let mut signer = Hmac::<Sha256>::new_from_slice(key).expect("HMAC accepts arbitrary keys");
@@ -158,7 +159,7 @@ fn authorization(id: &str, secret: &str, date: &str, timestamp: i64, body: &str)
         signer.finalize().into_bytes()
     };
     let date_key=mac(format!("TC3{secret}").as_bytes(),date.as_bytes());
-    let service_key=mac(&date_key,b"sms");
+    let service_key=mac(&date_key,service.as_bytes());
     let signing_key=mac(&service_key,b"tc3_request");
     let signature=hex::encode(mac(&signing_key,to_sign.as_bytes()));
     format!("TC3-HMAC-SHA256 Credential={id}/{scope}, SignedHeaders={signed}, Signature={signature}")

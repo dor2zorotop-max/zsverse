@@ -145,7 +145,7 @@ export function Billing({page}: {page:'wallet'|'recharge'|'orders'|'usage'|'lott
           <Metric credits title="累计充值到账" value={wallet.credits.recharged ?? null}/>
         </div>}
         {wallet && page==='wallet' && <a href="#recharge">查看充值档位</a>}
-        {wallet && page==='recharge' && <NowPay overview={nowPayOverview} create={nowPayCreate} refresh={nowPayRefresh} catalog={approvedCreditsCatalog(wallet.catalog)} fallback={<EmptyData text="暂无充值档位"/>}/>}
+        {wallet && page==='recharge' && <NowPay overview={nowPayOverview} create={nowPayCreate} refresh={nowPayRefresh} catalog={approvedCreditsCatalog(wallet.catalog)} initialSku={new URLSearchParams(location.search).get('pack') ?? undefined} fallback={<EmptyData text="暂无充值档位"/>}/>}
         {wallet && page==='lottery' && <WalletLottery wallet={wallet} refresh={data.reload}/>}
         {page==='orders' && <Orders/>}
       </LoadState>

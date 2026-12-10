@@ -1,99 +1,53 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Download, Image, PenLine, Search } from 'lucide-react'
+import { Download, Code2, Menu } from 'lucide-react'
 import { Avatar, Button, Dropdown, Modal } from 'antd'
 import { BrandMark } from '../components/BrandMark'
-import { icpRegistry, icpSubject, supportEmail, supportWechat } from '../components/productInfo'
+import { icpRegistry, supportEmail, supportWechat } from '../components/productInfo'
 import { AccountGate } from './Account'
 import { SiteShowcase } from './SiteShowcase'
 import { useAccountAvatar } from '../features/billing/AccountAvatar'
 import { accountApi, hasWebSession, setSessionToken, WebApiError, type Account } from './api'
+import { ZsPlan } from './ZsPlan'
+import { ProductDocs } from './ProductDocs'
+import { releases, repository, windowsRelease, userManual } from './publicRelease'
+import { selectLanguage, useSiteLanguage } from './siteLocale'
 import './app.css'
 import './site.css'
+import './launch.css'
 
-interface Release {
-  version: string
-  releasedAt: string
-  downloadPath: string
-  sha256: string
-  sizeBytes: number
-  candidate?: boolean
+export function DownloadLinks() {
+  const {copy} = useSiteLanguage()
+  return <div className="zv-launch-downloads">
+    <a className="zv-launch-primary" href={windowsRelease.githubUrl}><Download size={18}/>{copy(['下载 Windows 版','Download for Windows'])}</a>
+    <a className="zv-launch-secondary" href={repository}><Code2 size={18}/>{copy(['在 GitHub 查看','View on GitHub'])}</a>
+  </div>
 }
 
-const officialReleases = 'https://github.com/dor2zorotop-max/zsverse/releases'
-const userManual = `${officialReleases}/download/v1.0.0/ZSVerse-User-Manual-v1.1.docx`
-
-function parseRelease(value: unknown): Release {
-  const release = value as Release
-  if (!release || typeof release.version !== 'string' ||
-    !/^\/releases\/[\w.-]+\.exe$/i.test(release.downloadPath) ||
-    !/^[a-f\d]{64}$/i.test(release.sha256) ||
-    !Number.isSafeInteger(release.sizeBytes) || release.sizeBytes <= 0 ||
-    Number.isNaN(Date.parse(release.releasedAt))) {
-    throw new Error('无效的 Windows 发行信息')
-  }
-  return release
-}
-
-function DownloadPage() {
-  const [release, setRelease] = useState<Release | null>(null)
-  const [status, setStatus] = useState('正在查询 Windows 发行版本…')
-  useEffect(() => {
-    const controller = new AbortController()
-    void fetch('/releases/windows.json', { signal: controller.signal, cache: 'no-store' })
-      .then(async response => {
-        if (!response.ok) throw new Error('发行文件不可用')
-        const item = parseRelease(await response.json())
-        const file = await fetch(item.downloadPath, { method: 'HEAD', signal: controller.signal })
-        if (!file.ok || file.headers.get('content-type')?.includes('text/html')) throw new Error('安装文件不可用')
-        setRelease(item)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setStatus('可在官方发布页下载 Windows 评审预览。')
-      })
-    return () => controller.abort()
-  }, [])
-  return <main className="zv-site-content zv-download">
-    <h1><img src="/brand/app/icon-192.png" width="56" height="56" alt="" />Windows 客户端</h1>
-    <p>在桌面处理本地素材、草稿与图片。使用同一个账户查看云端业务与 Credits。</p>
-    {release ? <section aria-label="当前 Windows 发行版本">
-      <h2>{release.candidate ? '验收候选版 ' : ''}{release.version}</h2>
-      <p>{new Date(release.releasedAt).toLocaleDateString('zh-CN')} · {(release.sizeBytes / 1024 / 1024).toFixed(1)} MB</p>
-      <a className="zv-site-primary" href={release.downloadPath} download><Download size={18} />下载 Windows 客户端</a>
-      <dl><dt>系统要求</dt><dd>64 位 Windows 10 或 Windows 11，已安装 Microsoft Edge WebView2 Runtime。</dd>
-        <dt>安装方式</dt><dd>退出正在运行的 ZSVerse，打开下载的安装程序。</dd>
-        <dt>SHA-256</dt><dd><code>{release.sha256}</code></dd></dl>
-    </section> : <p role="status">{status}</p>}
-    <nav className="zv-toolbar" aria-label="下载与文档">
-      <a href={officialReleases}>官方发布页</a>
-      <a href={userManual}>下载用户手册（Word）</a>
-    </nav>
-  </main>
-}
-
-function Landing({openLogin}: {openLogin: () => void}) {
-  return <main>
-    <SiteShowcase openLogin={openLogin}/>
-    <section className="zv-product-preview" id="product" aria-labelledby="zv-preview-title">
-      <div className="zv-site-content">
-        <h2 id="zv-preview-title">从对话到成稿</h2>
-        <div className="zv-preview-window">
-          <img src="/product/assistant.webp" width="931" height="540" loading="lazy" alt="智枢 AI 助手回答二手书架拍摄问题的实际工作台截图"/>
-        </div>
-      </div>
-    </section>
-    <section className="zv-site-content zv-use-cases" aria-label="工作台功能">
-      <article><Search size={24}/><h2>市场研究</h2><p>整理平台选题与互动数据，为下一篇内容找到方向。</p></article>
-      <article><PenLine size={24}/><h2>内容创作</h2><p>围绕商品要点生成文案，在草稿中编辑标题、正文、标签和卖点。</p></article>
-      <article><Image size={24}/><h2>智枢 AI 助手与 Image Studio</h2><p>通过对话梳理想法，生成或编辑图片，按需保存到素材库。</p></article>
-    </section>
+function Downloads() {
+  const {copy} = useSiteLanguage()
+  return <main className="zv-launch-download">
+    <BrandMark size={56}/>
+    <h1>{copy(['ZSVerse Windows 客户端','ZSVerse for Windows'])}</h1>
+    <p>{copy(['同一账户，随时继续你的创作。','Pick up your work on the desktop.'])}</p>
+    <DownloadLinks/>
+    <p>v{windowsRelease.version} · x64 · Windows 10/11 · WebView2 · {(windowsRelease.sizeBytes/1048576).toFixed(1)} MB</p>
+    <details className="zv-download-resources"><summary>{copy(['安装与校验','Installation and verification'])}</summary><div>
+      <a href={releases}>{copy(['历史版本','Release history'])}</a>
+      <a href={windowsRelease.sha256Url}>SHA256</a>
+      <a href="/docs/?chapter=install">{copy(['安装说明','Installation guide'])}</a>
+      <a href={userManual}>{copy(['下载用户手册','Download user guide'])}</a>
+    </div><code>{windowsRelease.sha256}</code></details>
   </main>
 }
 
 function Site() {
+  const {language,copy} = useSiteLanguage()
   const [auth,setAuth] = useState<'login'|'register'>()
   const [user,setUser] = useState<Account>()
+  const [checkoutSku,setCheckoutSku] = useState<string>()
   const avatar = useAccountAvatar(user?.mustChangePassword ? undefined : user?.id, accountApi.avatar)
+  useEffect(()=>{document.documentElement.lang=language},[language])
   useEffect(()=>{
     if(!hasWebSession())return
     let active=true
@@ -103,23 +57,47 @@ function Site() {
     return()=>{active=false}
   },[])
   const openLogin = () => user ? location.assign('/app/') : setAuth('login')
-  const isDownload = location.pathname.startsWith('/download')
-  return <>
-    <header className={isDownload ? 'zv-site-header' : 'zv-site-header zv-site-header-home'}><div className="zv-site-content">
-      <a className="zv-wordmark" href="/"><BrandMark size={34} />智枢万象</a>
-      <nav aria-label="网站导航"><a href="/download/">Windows 下载</a>{user ?
-        <Dropdown trigger={['click']} menu={{items:[{key:'app',label:'进入工作台'},{key:'profile',label:'账户资料'},{key:'logout',label:'退出登录'}],onClick:({key})=>{
+  const checkout = (sku:string) => {
+    if (user) location.assign(`/app/?pack=${encodeURIComponent(sku)}#recharge`)
+    else {setCheckoutSku(sku);setAuth('login')}
+  }
+  const page = location.pathname.replace(/\/$/,'')
+  const menu = [
+    {key:'product',label:<a href="/#product">{copy(['产品','Product'])}</a>},
+    {key:'plan',label:<a href="/plan">ZS Plan</a>},
+    {key:'docs',label:<a href="/docs/">Docs</a>},
+    {key:'github',label:<a href={repository}>GitHub</a>},
+  ]
+  return <div className="zv-launch">
+    <header className="zv-launch-header">
+      <a className="zv-wordmark" href="/"><BrandMark size={34}/>ZSVerse</a>
+      <nav aria-label={copy(['网站导航','Site navigation'])}>{menu.map(item=><span key={item.key}>{item.label}</span>)}</nav>
+      <div className="zv-launch-actions">
+        <Dropdown menu={{items:menu}} trigger={['click']}><button className="zv-launch-menu" aria-label={copy(['导航菜单','Navigation menu'])}><Menu size={20}/></button></Dropdown>
+        <button aria-label={copy(['切换为英文','Switch to Chinese'])} onClick={()=>selectLanguage(language==='zh-CN'?'en-US':'zh-CN')}>{language==='zh-CN'?'EN':'中文'}</button>
+        {user ? <Dropdown trigger={['click']} menu={{items:[
+          {key:'app',label:copy(['进入工作台','Open workspace'])},
+          {key:'profile',label:copy(['账户资料','Account settings'])},
+          {key:'logout',label:copy(['退出登录','Sign out'])}],onClick:({key})=>{
           if(key==='logout'){void accountApi.logout().catch(()=>{}).finally(()=>{setSessionToken('');setUser(undefined)})}
           else location.assign(key==='profile'?'/app/#settings':'/app/')
-        }}}><Button type="text"><Avatar size={26} src={avatar}>{(user.displayName||user.email).slice(0,1).toUpperCase()}</Avatar>{user.displayName||user.email}</Button></Dropdown>
-        : <><Button type="text" onClick={()=>setAuth('login')}>登录</Button><Button onClick={()=>setAuth('register')}>注册</Button></>}</nav>
-    </div></header>
-    {isDownload ? <DownloadPage /> : <Landing openLogin={openLogin}/>}
-    <footer className="zv-site-content zv-site-footer"><span>智枢万象 ZSVerse</span><a href={`mailto:${supportEmail}`}>{supportEmail}</a><span>微信客服 {supportWechat}</span><a href={icpRegistry} rel="noreferrer" target="_blank">备案主体号 {icpSubject}</a></footer>
-    <Modal centered width={440} open={!!auth} footer={null} destroyOnHidden onCancel={()=>setAuth(undefined)} className="zv-site-auth" aria-label="智枢万象账户">
-      {auth&&<AccountGate key={auth} embedded initialTab={auth} onSession={session=>{setSessionToken(session.token,session.remembered);setUser(session.user);setAuth(undefined)}}/>}
+        }}}><Button type="text"><Avatar size={24} src={avatar}>{(user.displayName||user.email).slice(0,1).toUpperCase()}</Avatar><span className="zv-username">{user.displayName||user.email}</span></Button></Dropdown>
+        : <button onClick={()=>{setCheckoutSku(undefined);setAuth('login')}}>{copy(['登录','Sign in'])}</button>}
+        <button className="zv-launch-primary" onClick={openLogin}>{copy(['开始体验','Get started'])}</button>
+      </div>
+    </header>
+    {page==='/plan' ? <ZsPlan checkout={checkout}/> : page==='/docs' ? <ProductDocs/> : page==='/download' ? <Downloads/> :
+      <main><SiteShowcase openLogin={openLogin}/><section className="zv-launch-download"><h2>{copy(['在 Windows 上继续创作','Continue on Windows'])}</h2><DownloadLinks/></section></main>}
+    <footer className="zv-launch-footer"><strong>智枢万象 ZSVerse</strong><a href="/docs/">Docs</a><a href="/download/">{copy(['下载','Downloads'])}</a><a href={`mailto:${supportEmail}`}>{supportEmail}</a><span>{copy(['微信客服','WeChat support'])} {supportWechat}</span><a href={icpRegistry} rel="noreferrer" target="_blank">浙ICP备2026106116号-2</a></footer>
+    <Modal centered width={440} open={!!auth} footer={null} destroyOnHidden onCancel={()=>{setAuth(undefined);setCheckoutSku(undefined)}} className="zv-site-auth" aria-label="ZSVerse">
+      {auth&&<AccountGate key={auth} embedded initialTab={auth} onSession={session=>{
+        setSessionToken(session.token,session.remembered)
+        setUser(session.user)
+        setAuth(undefined)
+        if (checkoutSku) location.assign(`/app/?pack=${encodeURIComponent(checkoutSku)}#recharge`)
+      }}/>}
     </Modal>
-  </>
+  </div>
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><Site /></StrictMode>)

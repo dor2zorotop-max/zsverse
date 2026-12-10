@@ -24,6 +24,8 @@ pub mod live_calls;
 pub mod nowpay_api;
 pub mod payment_providers;
 mod phone_auth;
+mod welcome;
+mod email_auth;
 mod sms;
 pub mod payments;
 pub mod platform;
@@ -91,6 +93,11 @@ pub fn router(state: AppState) -> Router {
         .route("/ready", get(security::ready))
         .route("/v1/auth/register", post(api::register))
         .route("/v1/auth/login", post(api::login))
+        .route("/v1/auth/email/status", get(email_auth::status))
+        .route("/v1/auth/email/verify/start", post(email_auth::start_verify))
+        .route("/v1/auth/email/verify/finish", post(email_auth::finish_verify))
+        .route("/v1/auth/email/reset/start", post(email_auth::start_reset))
+        .route("/v1/auth/email/reset/finish", post(email_auth::finish_reset))
         .route("/v1/auth/logout", post(api::logout))
         .route("/v1/auth/phone/status", get(phone_auth::status))
         .route("/v1/auth/phone/start", post(phone_auth::start_login))
@@ -123,6 +130,7 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/records", get(api::records))
         .route("/v1/pricing", get(api::pricing))
         .route("/v1/catalog", get(api::catalog))
+        .route("/v1/catalog/public", get(api::public_catalog))
         .route("/v1/orders", post(api::create_order).get(api::orders))
         .route("/v1/orders/{id}", get(api::get_order))
         .route("/v1/orders/{id}/mock-pay", post(api::mock_pay_order))

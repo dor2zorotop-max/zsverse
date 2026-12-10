@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ArrowDown, ArrowRight } from 'lucide-react'
+import { ArrowRight, Download, Code2 } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
+import { useSiteLanguage } from './siteLocale'
+import { repository, windowsRelease } from './publicRelease'
 
 const scenes = [
-  { id:'assistant', label:'智枢 AI 助手', title:'把想法聊成作品', detail:'在同一个对话里写文案、看图片，或描述你想要的画面。', image:'/product/assistant.webp' },
-  { id:'research', label:'市场研究', title:'找到值得做的选题', detail:'整理闲鱼与小红书的帖子和互动数据，挑出值得继续看的方向。', image:'/product/research.webp' },
-  { id:'copywriting', label:'内容创作', title:'把选题写成可发布的内容', detail:'生成适合平台的文案，编辑成稿，再整理发布素材。', image:'/product/copywriting.webp' },
+  { id:'assistant', label:['智枢 AI 助手','AI assistant'], detail:['在同一个对话里写文案、看图片，或描述你想要的画面。','Write copy, work with images, and explore ideas in one conversation.'], image:'/product/assistant.webp' },
+  { id:'research', label:['市场研究','Market research'], detail:['整理闲鱼与小红书的帖子和互动数据。','Review posts and engagement from Xianyu and Xiaohongshu.'], image:'/product/research.webp' },
+  { id:'copywriting', label:['内容创作','Copywriting'], detail:['生成适合平台的文案，编辑成稿，再整理发布素材。','Draft platform-specific copy and prepare it for publication.'], image:'/product/copywriting.webp' },
 ] as const
 
 const dwell = 6500
@@ -60,6 +62,7 @@ function HeroParticles({running}: {running: boolean}) {
 }
 
 export function SiteShowcase({openLogin}: {openLogin: () => void}) {
+  const {copy} = useSiteLanguage()
   const [index,setIndex] = useState(0)
   const [controlsFocused,setControlsFocused] = useState(false)
   const [reduced,setReduced] = useState(()=>matchMedia(reduceMotion).matches)
@@ -88,25 +91,26 @@ export function SiteShowcase({openLogin}: {openLogin: () => void}) {
 
   return <section ref={ref} className="zv-showcase" data-scene={scene.id} data-running={running} style={{'--showcase-dwell':`${dwell}ms`} as CSSProperties}>
     <HeroParticles running={running}/>
-    <div className="zv-site-content zv-showcase-content">
-      <div className="zv-showcase-brand"><BrandMark size={34}/><h1>智枢万象 <span>ZSVerse</span></h1></div>
-      <div className="zv-showcase-story" key={scene.id}>
-        <h2><span>{scene.title}</span></h2>
-        <p>{scene.detail}</p>
+    <div className="zv-launch-hero-inner">
+      <BrandMark size={75}/>
+      <h1>ZSVerse</h1>
+      <p>{copy(['研究、创作与发布，一处完成。','Research, create, and prepare to publish.'])}</p>
+      <button className="zv-launch-primary" onClick={openLogin}>{copy(['开始体验','Get started'])}<ArrowRight size={17}/></button>
+      <div className="zv-launch-downloads">
+        <a className="zv-launch-primary" href={windowsRelease.githubUrl}><Download size={17}/>{copy(['下载 Windows 版','Download for Windows'])}</a>
+        <a className="zv-launch-secondary" href={repository}><Code2 size={17}/>{copy(['在 GitHub 查看','View on GitHub'])}</a>
       </div>
-      <figure className="zv-showcase-window" id="zv-showcase-product" aria-label={scene.label}>
-        <div className="zv-showcase-window-bar"><span></span><span></span><span></span></div>
-        <img key={scene.id} src={scene.image} alt={`${scene.label}的 ZSVerse 实际界面`} width={931} height={540} fetchPriority={index===0?'high':'auto'}/>
-      </figure>
-      <div className="zv-showcase-controls" aria-label="产品展示" onFocus={()=>setControlsFocused(true)}
+    </div>
+    <div className="zv-launch-preview" id="product">
+      <div className="zv-showcase-controls" aria-label={copy(['产品展示','Product preview'])} onFocus={()=>setControlsFocused(true)}
         onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget)) setControlsFocused(false)}}>
-        {scenes.map((value,i)=><button key={value.id} type="button" aria-pressed={i===index} aria-controls="zv-showcase-product" onClick={()=>setIndex(i)}>{value.label}</button>)}
+        {scenes.map((value,i)=><button key={value.id} type="button" aria-pressed={i===index} aria-controls="zv-showcase-product" onClick={()=>setIndex(i)}>{copy(value.label)}</button>)}
       </div>
-      <div className="zv-site-actions">
-        <button type="button" onClick={openLogin} className="zv-site-primary">打开工作台 <ArrowRight size={18}/></button>
-        <a href="/download/" className="zv-site-secondary">Windows 下载</a>
-      </div>
-      <a className="zv-showcase-more" href="#product" aria-label="向下了解工作台" title="了解工作台"><ArrowDown size={18}/></a>
+      <figure className="zv-showcase-window" id="zv-showcase-product" aria-label={copy(scene.label)}>
+        <div className="zv-showcase-window-bar"><span></span><span></span><span></span></div>
+        <img key={scene.id} src={scene.image} alt={copy(scene.label)} width={931} height={540} fetchPriority={index===0?'high':'auto'}/>
+      </figure>
+      <p>{copy(scene.detail)}</p>
     </div>
   </section>
 }

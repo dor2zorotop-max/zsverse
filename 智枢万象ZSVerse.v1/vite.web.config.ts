@@ -36,6 +36,8 @@ export default defineConfig({
         fromHere('./web/index.html'),
         fromHere('./web/app/index.html'),
         fromHere('./web/download/index.html'),
+        fromHere('./web/plan/index.html'),
+        fromHere('./web/docs/index.html'),
       ],
     },
   },

@@ -66,6 +66,11 @@ pub async fn login(
     Ok(login_response(&state,&headers,session,remembered,browser).await?)
 }
 
+pub async fn public_catalog(State(state): State<AppState>) -> Result<Json<Value>, BackendError> {
+    let catalog = state.db.launch_catalog().await?;
+    Ok(Json(serde_json::json!({"products":catalog["products"]})))
+}
+
 pub(crate) async fn login_response(
     state: &AppState,
     headers: &HeaderMap,

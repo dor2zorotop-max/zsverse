@@ -1,0 +1,102 @@
+use crate::{commerce::lock_account, error::BackendError};
+use chrono::{DateTime, Utc};
+use tokio_postgres::Transaction;
+use uuid::Uuid;
+
+pub const CAMPAIGN: &str = "welcome-50-v1";
+const AMOUNT: i64 = 50;
+
+pub async fn grant_after_verification(tx: &Transaction<'_>, user: Uuid) -> Result<(), BackendError> {
+    if std::env::var("ZSVERSE_WELCOME_ENABLED").as_deref() != Ok("true") {
+        return Ok(());
+    }
+    let start = std::env::var("ZSVERSE_WELCOME_START").ok()
+        .and_then(|value| DateTime::parse_from_rfc3339(&value).ok())
+        .map(|date| date.with_timezone(&Utc));
+    let limit = std::env::var("ZSVERSE_WELCOME_MAX_GRANTS").ok()
+        .and_then(|value| value.parse::<i64>().ok()).filter(|value| *value > 0);
+    let (Some(start), Some(limit)) = (start, limit) else {
+        return Ok(());
+    };
+    grant(tx, user, start, limit).await
+}
+
+async fn grant(tx: &Transaction<'_>, user: Uuid, start: DateTime<Utc>, limit: i64) -> Result<(), BackendError> {
+    if tx.query_opt(
+        "SELECT 1 FROM users u WHERE u.id=$1 AND u.role='user' AND u.status='active'
+         AND NOT u.must_change_password AND u.created_at >= $2 AND $2 <= now()
+         AND (u.email_verified_at IS NOT NULL OR EXISTS (
+            SELECT 1 FROM account_phones WHERE user_id=u.id AND verified_at IS NOT NULL))
+         AND NOT EXISTS (SELECT 1 FROM welcome_credit_grants WHERE user_id=u.id AND campaign=$3)",
+        &[&user, &start, &CAMPAIGN],
+    ).await?.is_none() {
+        return Ok(());
+    }
+    lock_account(tx, user).await?;
+    tx.query_one("SELECT pg_advisory_xact_lock(500027)", &[]).await?;
+    let count: i64 = tx.query_one(
+        "SELECT count(*) FROM welcome_credit_grants WHERE campaign=$1",
+        &[&CAMPAIGN],
+    ).await?.get(0);
+    if count >= limit {
+        return Ok(());
+    }
+    let lot = Uuid::new_v4();
+    if tx.execute(
+        "INSERT INTO welcome_credit_grants(user_id,campaign,lot_id) VALUES($1,$2,$3)
+         ON CONFLICT(user_id,campaign) DO NOTHING",
+        &[&user, &CAMPAIGN, &lot],
+    ).await? == 0 {
+        return Ok(());
+    }
+    tx.execute(
+        "INSERT INTO credit_lots(id,user_id,source,amount,available,rule_version,business_ref)
+         VALUES($1,$2,'promotion',$3,$3,$4,$5)",
+        &[&lot,&user,&AMOUNT,&CAMPAIGN,&lot.to_string()],
+    ).await?;
+    tx.execute("UPDATE credit_accounts SET available=available+$2,updated_at=now() WHERE user_id=$1", &[&user,&AMOUNT]).await?;
+    tx.execute(
+        "INSERT INTO ledger_entries(id,user_id,idempotency_key,kind,delta_available,delta_frozen,delta_consumed,source,rule_version,reason,business_ref)
+         VALUES($1,$2,$3,'promotion',$4,0,0,'promotion',$5,'welcome credits',$6)",
+        &[&Uuid::new_v4(),&user,&format!("{CAMPAIGN}:{user}"),&AMOUNT,&CAMPAIGN,&lot.to_string()],
+    ).await?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::Db;
+    use chrono::Duration;
+
+    #[tokio::test]
+    #[ignore = "requires marked local PostgreSQL test database"]
+    async fn welcome_grant_requires_verified_new_account_and_is_idempotent() {
+        let url = std::env::var("TEST_DATABASE_URL").expect("isolated database required");
+        let db = Db::connect(&url).await.unwrap();
+        db.migrate().await.unwrap();
+        let user = db.register(&format!("welcome-{}@example.test",Uuid::new_v4().simple()),"isolated-verification-test-password").await.unwrap();
+        let start = Utc::now()-Duration::minutes(1);
+        let mut c = db.connection().await.unwrap();
+        let tx = c.transaction().await.unwrap();
+        grant(&tx,user.id,start,i64::MAX).await.unwrap();
+        tx.commit().await.unwrap();
+        assert_eq!(db.balance(user.id).await.unwrap().available,0);
+        c.execute("UPDATE users SET email_verified_at=now() WHERE id=$1",&[&user.id]).await.unwrap();
+        drop(c);
+        let claim = || async {
+            let mut c = db.connection().await.unwrap();
+            let tx = c.transaction().await.unwrap();
+            grant(&tx,user.id,start,i64::MAX).await.unwrap();
+            tx.commit().await.unwrap();
+        };
+        tokio::join!(claim(),claim());
+        assert_eq!(db.balance(user.id).await.unwrap().available,50);
+        let c = db.connection().await.unwrap();
+        let row = c.query_one(
+            "SELECT count(*) FROM credit_lots WHERE user_id=$1 AND source='promotion'
+             AND rule_version=$2 AND amount=50 AND expires_at IS NULL",&[&user.id,&CAMPAIGN],
+        ).await.unwrap();
+        assert_eq!(row.get::<_,i64>(0),1);
+    }
+}
