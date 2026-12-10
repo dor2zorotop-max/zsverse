@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Download, Code2, Menu } from 'lucide-react'
+import { ArrowRight, Download, Code2, Menu } from 'lucide-react'
 import { Avatar, Button, Dropdown, Modal } from 'antd'
 import { BrandMark } from '../components/BrandMark'
 import { icpRegistry, supportEmail, supportWechat } from '../components/productInfo'
@@ -74,7 +74,7 @@ function Site() {
       <nav aria-label={copy(['网站导航','Site navigation'])}>{menu.map(item=><span key={item.key}>{item.label}</span>)}</nav>
       <div className="zv-launch-actions">
         <Dropdown menu={{items:menu}} trigger={['click']}><button className="zv-launch-menu" aria-label={copy(['导航菜单','Navigation menu'])}><Menu size={20}/></button></Dropdown>
-        <button aria-label={copy(['切换为英文','Switch to Chinese'])} onClick={()=>selectLanguage(language==='zh-CN'?'en-US':'zh-CN')}>{language==='zh-CN'?'EN':'中文'}</button>
+        <button className="zv-language-switch" aria-label={copy(['切换为英文','Switch to Chinese'])} onClick={()=>selectLanguage(language==='zh-CN'?'en-US':'zh-CN')}>{language==='zh-CN'?'EN':'中文'}</button>
         {user ? <Dropdown trigger={['click']} menu={{items:[
           {key:'app',label:copy(['进入工作台','Open workspace'])},
           {key:'profile',label:copy(['账户资料','Account settings'])},
@@ -83,7 +83,10 @@ function Site() {
           else location.assign(key==='profile'?'/app/#settings':'/app/')
         }}}><Button type="text"><Avatar size={24} src={avatar}>{(user.displayName||user.email).slice(0,1).toUpperCase()}</Avatar><span className="zv-username">{user.displayName||user.email}</span></Button></Dropdown>
         : <button onClick={()=>{setCheckoutSku(undefined);setAuth('login')}}>{copy(['登录','Sign in'])}</button>}
-        <button className="zv-launch-primary" onClick={openLogin}>{copy(['开始体验','Get started'])}</button>
+        <button className="zv-launch-primary zv-header-start" onClick={openLogin}
+          aria-label={copy(['开始体验','Get started'])} title={copy(['开始体验','Get started'])}>
+          <span>{copy(['开始体验','Get started'])}</span><ArrowRight size={17} aria-hidden="true"/>
+        </button>
       </div>
     </header>
     {page==='/plan' ? <ZsPlan checkout={checkout}/> : page==='/docs' ? <ProductDocs/> : page==='/download' ? <Downloads/> :

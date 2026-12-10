@@ -6,6 +6,13 @@
 .zv-launch-actions .zv-launch-menu{display:none}.zv-launch-actions .ant-btn{color:inherit}.zv-username{max-width:132px;overflow:hidden;text-overflow:ellipsis}
 .zv-launch-primary,.zv-launch-secondary,.zv-launch-actions .zv-launch-primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:#ecf6ff;color:#102134;border:1px solid #ecf6ff;border-radius:8px;min-height:42px;padding:8px 15px;text-decoration:none;font:inherit;font-weight:600;cursor:pointer}
 .zv-launch-secondary{color:#edf5ff;background:#0e1723;border-color:#46546a}
+.zv-launch-header .zv-wordmark,.zv-launch-actions{flex-shrink:0;white-space:nowrap}
+.zv-header-start svg{display:none}
+@media(max-width:620px){
+  .zv-launch-actions .zv-header-start{width:40px;min-height:40px;padding:0}
+  .zv-header-start span{display:none}
+  .zv-header-start svg{display:block}
+}
 .zv-launch-hero-inner{position:relative;display:grid;justify-items:center;text-align:center;padding:80px 20px 32px;gap:16px}
 .zv-launch-hero-inner h1{font-size:88px;line-height:1;margin:0;color:white;letter-spacing:0}
 .zv-launch-hero-inner p,.zv-launch-preview p{color:#c4d3e7;font-size:18px;margin:0;line-height:1.55}
