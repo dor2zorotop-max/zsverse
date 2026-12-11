@@ -1,6 +1,6 @@
 [package]
 name = "xianyu-ai-operations-assistant"
-version = "1.0.3"
+version = "1.0.4"
 description = "智枢万象 ZSVerse Windows 桌面工作台"
 authors = ["ZSVerse"]
 license = "Proprietary"

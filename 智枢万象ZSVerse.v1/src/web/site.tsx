@@ -94,7 +94,7 @@ function EmailLink({link,signedIn,login,close}: {
 
 function Site() {
   const {language,copy} = useSiteLanguage()
-  const [auth,setAuth] = useState<'login'|'register'>()
+  const [auth,setAuth] = useState<'login'|'register'|undefined>(()=>new URLSearchParams(location.search).get('action')==='register'?'register':undefined)
   const [user,setUser] = useState<Account>()
   const [checkoutSku,setCheckoutSku] = useState<{sku:string;quantity:number}>()
   const [emailLink,setEmailLink] = useState(takeEmailLink)

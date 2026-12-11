@@ -39,10 +39,12 @@ pub async fn cancel_order(
     Ok(Json(state.db.cancel_order(user.id, id).await?))
 }
 
-pub async fn register(
+pub(crate) async fn register(
     State(state): State<AppState>,
+    axum::Extension(ip): axum::Extension<crate::security::PhoneClientIp>,
     Json(input): Json<RegisterRequest>,
 ) -> Result<Json<Value>, BackendError> {
+    crate::captcha::check_registration(&state.db,ip.0,input.captcha.as_ref()).await?;
     Ok(Json(
         serde_json::to_value(state.db.register(&input.email, &input.password).await?)
             .map_err(|_| BackendError::Internal)?,

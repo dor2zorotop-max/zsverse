@@ -51,8 +51,8 @@ pub async fn guard(State(state): State<AppState>, mut req: Request, next: Next) 
         .extensions()
         .get::<ConnectInfo<SocketAddr>>()
         .map(|s| s.0.ip());
-    let source = peer.map(|ip| ip.to_string()).unwrap_or_else(|| "in-process".into());
-    if path.starts_with("/v1/auth/phone/") || path.starts_with("/v1/account/phone/") {
+    let mut source = peer.map(|ip| ip.to_string()).unwrap_or_else(|| "in-process".into());
+    if path=="/v1/auth/register" || path.starts_with("/v1/auth/email/") || path.starts_with("/v1/auth/phone/") || path.starts_with("/v1/account/phone/") {
         let mut client = peer.unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST));
         // The loopback Nginx upstream overwrites this header with its socket peer.
         if peer.is_some_and(|ip| ip.is_loopback())
@@ -66,6 +66,7 @@ pub async fn guard(State(state): State<AppState>, mut req: Request, next: Next) 
             }
         }
         req.extensions_mut().insert(PhoneClientIp(client));
+        source=client.to_string();
     }
     let (class, limit) = if path.starts_with("/v1/auth/") {
         ("auth", 30)

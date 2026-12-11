@@ -59,6 +59,7 @@ impl TaskStatus {
 pub struct RegisterRequest {
     pub email: String,
     pub password: String,
+    pub captcha: Option<crate::captcha::Ticket>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -161,7 +161,7 @@ export const webLanguageService: LanguageService = {
 
 export const accountApi = {
   login: (email: string, password: string, rememberMe: boolean) => post<Session>('/v1/auth/login', {email, password, rememberMe}),
-  register: (email: string, password: string) => post<Account>('/v1/auth/register', {email, password}),
+  register: (email: string, password: string, captcha?:{ticket:string;randstr:string}) => post<Account>('/v1/auth/register', {email, password,captcha}),
   logout: () => post<{ok: boolean}>('/v1/auth/logout', {}),
   profile: () => http<Account>('/v1/me'),
   avatar: () => http<AvatarImage>('/v1/account/avatar'),

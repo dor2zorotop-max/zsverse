@@ -5,6 +5,7 @@ import { LogIn, Save, ShieldCheck } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
 import { icpRegistry, icpSubject, supportEmail, supportWechat } from '../components/productInfo'
 import {EmailCode, emailAvailable} from '../features/billing/EmailCode'
+import {registrationProof} from './registrationCaptcha'
 import { AccountVerification } from '../features/billing/AccountVerification'
 import { AccountAvatar } from '../features/billing/AccountAvatar'
 import { PhoneCodeForm, type PhoneAction } from '../features/billing/PhoneCodeForm'
@@ -110,7 +111,7 @@ export function AccountGate({onSession, initialTab = 'login', embedded = false}:
       </div>:<form className="zv-stack" onSubmit={event=>{
         event.preventDefault()
         void operation.run(async()=>{
-          if(registering) await accountApi.register(email.trim(),password)
+          if(registering) await accountApi.register(email.trim(),password,await registrationProof(language))
           const session = await accountApi.login(email.trim(),password,rememberMe)
           if (rememberMe && !session.remembered && !session.user.mustChangePassword && session.user.role==='user') {
             void message.info(copy(['已登录。本次会话按服务器当前有效期保留。','Signed in. The server controls this session’s expiration.']))

@@ -1,4 +1,5 @@
 import {EmailCode, emailAvailable, type EmailCapability} from './EmailCode'
+import {openUrl} from '@tauri-apps/plugin-opener'
 import {label as uiLabel} from '../../web/siteLocale'
 import { useEffect, useRef, useState } from 'react'
 import { useAccountLanguage, useSiteLanguage, type LanguageService } from '../../web/siteLocale'
@@ -116,6 +117,16 @@ export function AccountEntry({ wallet, openWallet, requireLogin=false, onAuthent
   if(password.length<12||password.length>200)throw {detail:'密码需要 12–200 个字符。'}
   const cloud=status?.cloudConfigured
   if(!cloud&&!status?.testMode)throw {detail:'账户服务尚未配置。'}
+  if(cloud && register) {
+    const policy=await invoke<{enabled:boolean}>('billing_email',{input:{action:'registration_policy'}})
+    if(policy.enabled){
+      await openUrl('https://zhishuverse.cn/?action=register')
+      setRegister(false)
+      setPassword('')
+      setNotice(language==='zh-CN'?'请在官网完成人机验证和注册，再回到这里登录。':'Complete verification and registration in your browser, then sign in here.')
+      return
+    }
+  }
   const signedIn=await invoke<Status>(cloud?'billing_connect_cloud':'billing_connect_test',{email:email.trim().toLowerCase(),password,register,...(cloud?{rememberMe}:{baseUrl:base})})
   if(rememberAccount)localStorage.setItem(rememberedAccountKey,email.trim().toLowerCase())
   else localStorage.removeItem(rememberedAccountKey)
@@ -132,7 +143,7 @@ export function AccountEntry({ wallet, openWallet, requireLogin=false, onAuthent
  })
  const menu=[{key:'profile',label:'账户资料'},{key:'password',label:'修改密码'},{type:'divider' as const},{key:'钱包',label:'额度钱包'},{key:'消费记录',label:'消费记录'},{key:'订单',label:'订单'},{type:'divider' as const},{key:'logout',label:'退出登录',danger:true}]
  const displayedBalance = wallet ? availableCredits(wallet) : null
- const control=<Button className="account-entry" aria-label={profile?uiLabel("个人账户"):uiLabel("登录或注册")} onClick={()=>{if(!profile){setError('');setView('login')}}}><Avatar size={30} src={avatar} icon={!profile?<UserOutlined/>:undefined}>{profile?(profile.displayName||profile.email).slice(0,1).toUpperCase():null}</Avatar><span>{profile?.displayName||profile?.email||uiLabel("登录 / 注册")}</span>{profile&&wallet&&<small>{displayedBalance === null ? '额度待刷新' : `${creditsLabel(displayedBalance)} Credits`}</small>}</Button>
+ const control=<Button className="account-entry" aria-label={profile?uiLabel("个人账户"):uiLabel("登录或注册")} onClick={()=>{if(!profile){setError('');setView('login')}}}><Avatar size={30} src={avatar} icon={!profile?<UserOutlined/>:undefined}>{profile?(profile.displayName||profile.email).slice(0,1).toUpperCase():null}</Avatar><span>{profile?.displayName||profile?.email||uiLabel("登录 / 注册")}</span>{profile&&wallet&&<small>{displayedBalance === null ? uiLabel("额度待刷新") : `${creditsLabel(displayedBalance)} Credits`}</small>}</Button>
  return <>
   {profile?<Dropdown trigger={['click']} menu={{items:menu,onClick:({key})=>{setError('');setPassword('');if(key==='logout')void logout();else if(key==='profile'||key==='password')setView(key);else openWallet(key)}}}>{control}</Dropdown>:control}
   <Modal centered width={420} open={view!==null} title={view==='login'?undefined:view==='profile'?uiLabel("账户资料"):profile?.mustChangePassword?uiLabel("请先修改临时密码"):'修改密码'} aria-label={view==='login'?(register?'创建账户':'登录账户'):undefined} footer={null} keyboard={!requireLogin||!!profile&&!profile.mustChangePassword} closable={(!requireLogin||!!profile)&&!profile?.mustChangePassword&&!busy} mask={{closable:false}} onCancel={()=>{setView(null);setPassword('');setNewPassword('');setConfirm('')}}>

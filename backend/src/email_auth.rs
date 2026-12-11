@@ -353,3 +353,86 @@ async fn finish(
     tx.commit().await?;
     Ok(Json(json!({"ok":true})))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{config::Config, db::Db, provider::MockProvider};
+    use std::sync::Arc;
+
+    #[tokio::test]
+    #[ignore = "requires explicitly isolated PostgreSQL"]
+    async fn email_code_checks_account_expiry_attempt_limit_and_replay() {
+        let url = std::env::var("TEST_DATABASE_URL").unwrap();
+        let db = Db::connect(&url).await.unwrap();
+        db.migrate().await.unwrap();
+        let config = Config {
+            environment: "test".into(),
+            host: "127.0.0.1".into(),
+            port: 0,
+            database_url: url,
+            session_ttl_hours: 1,
+            mock_provider_enabled: true,
+            mock_commerce_enabled: false,
+            allow_test_auth: false,
+        };
+        let state = AppState {
+            provider: Arc::new(MockProvider::from_config(&config).unwrap()),
+            db,
+            config,
+        };
+        let key = code_key().expect("provide an isolated ephemeral code key");
+        let email = format!("email-{}@example.test", Uuid::new_v4());
+        let user = state
+            .db
+            .register(&email, "isolated-test-account-password")
+            .await
+            .unwrap();
+        let code = format!("{:06}", rand::rngs::OsRng.gen_range(1..1_000_000u32));
+        let input = |challenge, code: &str| Finish {
+            challenge_id: Some(challenge),
+            code: Some(code.into()),
+            token: None,
+            password: None,
+        };
+        for scenario in ["expired", "limit", "success"] {
+            let challenge = Uuid::new_v4();
+            let hash = hex::encode(
+                code_mac(&key, challenge, "verify", &code)
+                    .finalize()
+                    .into_bytes(),
+            );
+            let conn = state.db.connection().await.unwrap();
+            conn.execute("INSERT INTO email_action_tokens(token_hash,user_id,purpose,expires_at,challenge_id,email_at_issue)
+                VALUES($1,$2,'verify',now()+interval '5 minutes',$3,$4)", &[&hash,&user.id,&challenge,&email]).await.unwrap();
+            if scenario == "expired" {
+                conn.execute("UPDATE email_action_tokens SET expires_at=now()-interval '1 second' WHERE challenge_id=$1",&[&challenge]).await.unwrap();
+            }
+            drop(conn);
+            if scenario == "limit" {
+                for _ in 0..5 {
+                    assert!(matches!(
+                        finish(&state, input(challenge, "000000"), Some(user.id)).await,
+                        Err(BackendError::Unauthorized)
+                    ));
+                }
+            }
+            assert!(matches!(
+                finish(&state, input(challenge, &code), Some(Uuid::new_v4())).await,
+                Err(BackendError::Unauthorized)
+            ));
+            if scenario == "success" {
+                let (a, b) = tokio::join!(
+                    finish(&state, input(challenge, &code), Some(user.id)),
+                    finish(&state, input(challenge, &code), Some(user.id))
+                );
+                assert_eq!(usize::from(a.is_ok()) + usize::from(b.is_ok()), 1);
+            } else {
+                assert!(matches!(
+                    finish(&state, input(challenge, &code), Some(user.id)).await,
+                    Err(BackendError::Unauthorized)
+                ));
+            }
+        }
+    }
+}

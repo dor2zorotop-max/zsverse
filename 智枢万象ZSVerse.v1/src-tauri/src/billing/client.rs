@@ -581,6 +581,7 @@ pub fn billing_email(input: EmailRequest,state: tauri::State<'_,crate::state::Ap
     };
     match input {
         EmailRequest::Status => request(&anonymous,"GET","/v1/auth/email/status",None),
+        EmailRequest::RegistrationPolicy => request(&anonymous,"GET","/v1/auth/captcha/status",None),
         EmailRequest::FinishVerify {challenge_id,code} => request(&session()?,"POST","/v1/auth/email/verify/finish",Some(json!({"challengeId":challenge_id,"code":code}))),
         EmailRequest::FinishReset {challenge_id,code,password} => request(&anonymous,"POST","/v1/auth/email/reset/finish",Some(json!({"challengeId":challenge_id,"code":code,"password":password}))),
         EmailRequest::Reset {email,language} => request(&anonymous,"POST","/v1/auth/email/reset/start",Some(json!({ "email":email, "language":language }))),
@@ -590,6 +591,7 @@ pub fn billing_email(input: EmailRequest,state: tauri::State<'_,crate::state::Ap
 #[derive(Deserialize)]
 #[serde(tag="action",rename_all="snake_case",deny_unknown_fields)]
 pub enum EmailRequest {
+    RegistrationPolicy,
     FinishVerify { challenge_id:String, code:String },
     FinishReset { challenge_id:String, code:String, password:String },
     Status,

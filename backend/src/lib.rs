@@ -8,6 +8,7 @@ pub mod alipay_nowpay;
 pub mod alipay_oauth;
 pub mod api;
 pub mod budget;
+pub mod captcha;
 pub mod commerce;
 pub mod config;
 pub mod control;
@@ -92,6 +93,7 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/ready", get(security::ready))
         .route("/v1/auth/register", post(api::register))
+        .route("/v1/auth/captcha/status", get(captcha::status))
         .route("/v1/auth/login", post(api::login))
         .route("/v1/auth/email/status", get(email_auth::status))
         .route("/v1/auth/email/verify/start", post(email_auth::start_verify))
