@@ -24,6 +24,7 @@ struct Mail {
     templates: [Option<u64>; 2],
     code_key: Vec<u8>,
     alias: String,
+    allowed_recipient: Option<String>,
 }
 
 impl Mail {
@@ -52,7 +53,16 @@ impl Mail {
             templates,
             code_key,
             alias: read("ZSVERSE_SES_FROM_NAME")?,
+            allowed_recipient: read("ZSVERSE_SES_TEST_RECIPIENT")
+                .map(|value| value.to_ascii_lowercase()),
         })
+    }
+
+    fn allows(&self, address: &str) -> bool {
+        self.allowed_recipient
+            .as_deref()
+            .map(|allowed| allowed.split(',').any(|entry| entry.trim().eq_ignore_ascii_case(address.trim())))
+            .unwrap_or(true)
     }
 
     async fn send(
@@ -61,7 +71,7 @@ impl Mail {
         purpose: &str,
         code: &str,
         english: bool,
-    ) -> Result<(), BackendError> {
+    ) -> Result<String, BackendError> {
         let subject = match (purpose, english) {
             ("verify", true) => "Verify your ZSVerse email",
             ("verify", false) => "验证 ZSVerse 邮箱",
@@ -72,7 +82,10 @@ impl Mail {
         self.send_template(address, subject, template_id, json!({"code":code})).await
     }
 
-    async fn send_template(&self, address: &str, subject: &str, template_id: u64, variables: Value) -> Result<(), BackendError> {
+    async fn send_template(&self, address: &str, subject: &str, template_id: u64, variables: Value) -> Result<String, BackendError> {
+        if !self.allows(address) {
+            return Err(BackendError::Unavailable);
+        }
         let variables = variables.to_string();
         let body = json!({
             "FromEmailAddress":format!("{} <{}>",self.alias,self.sender),"Destination":[address],"Subject":subject,
@@ -115,7 +128,11 @@ impl Mail {
         {
             return Err(BackendError::Unavailable);
         }
-        Ok(())
+        let request_id = response["Response"]["RequestId"].as_str().unwrap_or_default();
+        if let Ok(id) = Uuid::parse_str(request_id) {
+            eprintln!("ZSVerse SES accepted request_id={id}");
+        }
+        Ok(request_id.to_owned())
     }
 }
 
@@ -174,7 +191,7 @@ pub async fn run_security_mail(state: AppState, mut stop: tokio::sync::watch::Re
         let mail = &mail;
         match deliver_security_notice(&state.db, |address,english,template| async move {
             let subject = if english {"ZSVerse account security notice"} else {"ZSVerse 账户安全提醒"};
-            mail.send_template(&address,subject,template,json!({})).await
+            mail.send_template(&address,subject,template,json!({})).await.map(|_| ())
         }).await {
             Ok(true) => continue,
             Err(_) => eprintln!("ZSVerse SES delivery failed"),
@@ -231,9 +248,10 @@ pub async fn start_verify(
 ) -> Result<Json<Value>, BackendError> {
     let mail = Mail::from_state(&s).ok_or(BackendError::Unavailable)?;
     let user = current_user(&s, &headers).await?;
+    if !mail.allows(&user.email) { return Err(BackendError::Unavailable); }
     s.db.rate_limit("ses-verify-global", 20, 60).await?;
     let challenge = Uuid::new_v4();
-    issue(
+    let request_id = issue(
         &s,
         &mail,
         user.id,
@@ -243,7 +261,7 @@ pub async fn start_verify(
         challenge,
     )
     .await?;
-    Ok(Json(json!({"accepted":true,"challengeId":challenge})))
+    Ok(Json(json!({"accepted":true,"challengeId":challenge,"providerRequestId":request_id})))
 }
 
 pub async fn start_reset(
@@ -254,6 +272,7 @@ pub async fn start_reset(
     let english = input.language.as_deref() == Some("en-US");
     mail.templates[usize::from(english)].ok_or(BackendError::Unavailable)?;
     let email = input.email.unwrap_or_default().trim().to_ascii_lowercase();
+    if !mail.allows(&email) { return Err(BackendError::Unavailable); }
     let challenge = Uuid::new_v4();
     if email.len() > 254 || !email.contains('@') {
         return Err(BackendError::Invalid("invalid email".into()));
@@ -283,8 +302,9 @@ async fn issue(
     purpose: &str,
     english: bool,
     challenge: Uuid,
-) -> Result<(), BackendError> {
+) -> Result<String, BackendError> {
     mail.templates[usize::from(english)].ok_or(BackendError::Unavailable)?;
+    if !mail.allows(email) { return Err(BackendError::Unavailable); }
     s.db.rate_limit(&format!("ses:{purpose}:{user}"), 3, 3600)
         .await?;
     s.db.rate_limit(&format!("ses-gap:{purpose}:{user}"), 1, 60)
@@ -304,7 +324,9 @@ async fn issue(
     c.execute("INSERT INTO email_action_tokens(token_hash,user_id,purpose,expires_at,challenge_id,email_at_issue)
        VALUES($1,$2,$3,now()+interval '5 minutes',$4,$5)", &[&hash,&user,&purpose,&challenge,&email]).await?;
     drop(c);
-    if let Err(error) = mail.send(email, purpose, &code, english).await {
+    let request_id = match mail.send(email, purpose, &code, english).await {
+        Ok(request_id) => request_id,
+        Err(error) => {
         eprintln!("ZSVerse SES delivery failed");
         s.db.connection()
             .await?
@@ -314,8 +336,9 @@ async fn issue(
             )
             .await?;
         return Err(error);
-    }
-    Ok(())
+        }
+    };
+    Ok(request_id)
 }
 
 pub async fn finish_verify(

@@ -179,7 +179,9 @@ it('two independent images flow from prompt count through IPC to two results wit
  expect(screen.getByText('文字生图 · 2 张 · 1:1 · 1024x1024 · high')).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'发送'}))
  await screen.findByText('已保存 2 张图片');expect(calls('image_chat_send')[0]?.[1]).toMatchObject({input:{intent:'text',generation:{prompt:'帮我生成两张独立的电商产品图',options:{count:2}}}})
  expect(screen.getAllByRole('button',{name:/查看大图 result/})).toHaveLength(2);expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
- expect(calls('image_preview').some(c=>(c[1] as {thumbnail:boolean}).thumbnail===false)).toBe(true)
+ expect(calls('image_preview').some(c=>(c[1] as {thumbnail:boolean}).thumbnail===false)).toBe(false)
+ fireEvent.click(screen.getAllByRole('button',{name:/查看大图 result/})[0]!)
+ await waitFor(()=>expect(calls('image_preview').some(c=>(c[1] as {thumbnail:boolean}).thumbnail===false)).toBe(true))
 })
 
 it('explicit history target clears after editing so another edit can resolve the latest result',async()=>{

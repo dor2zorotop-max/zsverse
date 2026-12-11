@@ -5,7 +5,7 @@
 )
 
 $ErrorActionPreference = 'Stop'
-$version = '1.0.5'
+$version = '1.0.9'
 $app = Join-Path $PSScriptRoot '智枢万象ZSVerse.v1'
 $output = New-Item -ItemType Directory -Path $OutputDirectory
 $config = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $app 'src-tauri/tauri.conf.json') | ConvertFrom-Json

@@ -28,6 +28,9 @@ fn limits() -> Option<(DateTime<Utc>, i64)> {
 }
 
 pub async fn status(axum::extract::State(state): axum::extract::State<crate::AppState>) -> Result<axum::Json<bool>, BackendError> {
+    if std::env::var_os("ZSVERSE_WELCOME_PILOT_EMAIL").is_some() {
+        return Ok(axum::Json(false));
+    }
     let Some((start, limit)) = limits() else { return Ok(axum::Json(false)) };
     let row = state.db.connection().await?.query_one(
         "SELECT now() >= $1 AND count(*) < $2 FROM welcome_credit_grants WHERE campaign=$3",
@@ -40,6 +43,15 @@ pub async fn grant_after_verification(tx: &Transaction<'_>, user: Uuid) -> Resul
     let Some((start, limit)) = limits() else {
         return Ok(());
     };
+    if let Some(address) = std::env::var_os("ZSVERSE_WELCOME_PILOT_EMAIL") {
+        let address = address.to_str().unwrap_or_default().trim().to_ascii_lowercase();
+        if address.is_empty() || tx.query_opt(
+            "SELECT id FROM users WHERE id=$1 AND email=$2 AND email_verified_at IS NOT NULL FOR UPDATE",
+            &[&user, &address],
+        ).await?.is_none() {
+            return Ok(());
+        }
+    }
     grant(tx, user, start, limit).await
 }
 
