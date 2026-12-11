@@ -18,6 +18,32 @@ use uuid::Uuid;
 pub struct ProfileInput {
     pub display_name: String,
 }
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LanguageInput {
+    account_id: Uuid,
+    language: String,
+}
+
+pub async fn language(State(s): State<AppState>, h: HeaderMap) -> Result<Json<Value>, BackendError> {
+    let user = current_user(&s, &h).await?;
+    let value: Option<String> = s.db.connection().await?.query_one(
+        "SELECT preferred_language FROM users WHERE id=$1", &[&user.id]
+    ).await?.get(0);
+    Ok(Json(json!({"accountId":user.id, "language":value})))
+}
+
+pub async fn set_language(State(s): State<AppState>, h: HeaderMap, Json(input): Json<LanguageInput>) -> Result<Json<Value>, BackendError> {
+    let user = current_user(&s, &h).await?;
+    if user.id != input.account_id { return Err(BackendError::Forbidden); }
+    if !matches!(input.language.as_str(), "zh-CN" | "en-US") {
+        return Err(BackendError::Invalid("unsupported language".into()));
+    }
+    s.db.connection().await?.execute("UPDATE users SET preferred_language=$2 WHERE id=$1",
+        &[&user.id, &input.language]).await?;
+    Ok(Json(json!({"accountId":user.id, "language":input.language})))
+}
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PasswordInput {

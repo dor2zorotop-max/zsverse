@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useAccountLanguage, useSiteLanguage, type LanguageService } from '../../web/siteLocale'
 import { Avatar, Button, Checkbox, Dropdown, Input, Modal, message } from 'antd'
 import { UserOutlined } from '@ant-design/icons'
 import { invoke } from '@tauri-apps/api/core'
@@ -7,13 +8,17 @@ import { AccountVerification } from './AccountVerification'
 import { AccountAvatar, useAccountAvatar, type AvatarImage } from './AccountAvatar'
 import { PhoneCodeForm, type PhoneAction, type PhoneChallenge, type PhoneProof } from './PhoneCodeForm'
 import { creditsLabel } from './Presentation'
-import { availableCredits, type Snapshot } from './wallet'
+import { consumedCredits, availableCredits, type Snapshot } from './wallet'
 import './account.css'
 
 type Profile = { id: string; email: string; role: string; displayName: string; mustChangePassword: boolean }
 type Status = { status: string; cloudConfigured: boolean; testMode: boolean; remembered?: boolean }
 const rememberedAccountKey = 'zsverse-desktop-remembered-account'
 const request = <T,>(input: Record<string, unknown>) => invoke<T>('billing_account_request', { input })
+const desktopLanguage: LanguageService = {
+ load:()=>request({action:'language'}),
+ save:(account_id,language)=>request({action:'set_language',account_id,language}),
+}
 const loadAvatar = () => request<AvatarImage>({action:'avatar'})
 const saveAvatar = (png: string | null) => request<AvatarImage>({action:'update_avatar',png})
 const phoneRequest = <T,>(input: Record<string, unknown>) => invoke<T>('billing_phone', {input})
@@ -28,11 +33,23 @@ export function AccountEntry({ wallet, openWallet, requireLogin=false, onAuthent
  requireLogin?: boolean; onAuthenticated?: (authenticated: boolean) => void;
 }) {
  const [status,setStatus]=useState<Status|null>(null),[profile,setProfile]=useState<Profile|null>(null)
+ useAccountLanguage(status?.cloudConfigured && !profile?.mustChangePassword ? profile?.id : undefined,desktopLanguage)
  const avatar=useAccountAvatar(status?.cloudConfigured&&!profile?.mustChangePassword?profile?.id:undefined,loadAvatar)
  const [view,setView]=useState<'login'|'profile'|'password'|null>(null),[register,setRegister]=useState(false)
  const [email,setEmail]=useState(()=>localStorage.getItem(rememberedAccountKey)??''),[password,setPassword]=useState(''),[newPassword,setNewPassword]=useState(''),[confirm,setConfirm]=useState(''),[name,setName]=useState('')
  const [rememberAccount,setRememberAccount]=useState(()=>!!localStorage.getItem(rememberedAccountKey))
  const [rememberMe,setRememberMe]=useState(false)
+ const {language,copy}=useSiteLanguage()
+ const [emailEnabled,setEmailEnabled]=useState(false)
+ useEffect(()=>{
+  let active=true
+  setEmailEnabled(false)
+  if(status?.cloudConfigured && (view==='login'||view==='profile')) {
+   void invoke<{enabled:boolean}>('billing_email',{input:{action:'status'}})
+    .then(result=>{if(active)setEmailEnabled(result.enabled===true)}).catch(()=>{})
+  }
+  return ()=>{active=false}
+ },[view,status?.cloudConfigured])
  const [smsAvailability,setSmsAvailability]=useState<'checking'|'ready'|'disabled'|'unreachable'>('checking')
  const smsEnabled=smsAvailability==='ready'
  const [phoneLogin,setPhoneLogin]=useState(false)
@@ -150,6 +167,10 @@ export function AccountEntry({ wallet, openWallet, requireLogin=false, onAuthent
      <Button type="link" disabled={busy} onClick={()=>{setRegister(!register);setError('')}}>{register?'已有账户，去登录':'没有账户，去注册'}</Button>
      {status?.cloudConfigured&&<Button type="link" disabled={busy} onClick={()=>{setPassword('');setError('');setPhoneAction(register?'register':'login');setPhoneLogin(true)}}>{register?'手机号注册':'手机验证码'}</Button>}
     </form>}
+    {view==='login'&&!register&&!phoneLogin&&emailEnabled&&<Button type="link" disabled={busy||!email.trim()} onClick={()=>void run(async()=>{
+     await invoke('billing_email',{input:{action:'reset',email:email.trim(),language}})
+     setNotice(copy(['如果邮箱符合条件，你会收到重置链接。','If your email is eligible, a reset link will arrive in your inbox.']))
+    })}>{copy(['通过邮箱找回密码','Reset password by email'])}</Button>}
     {view==='login'&&!register&&!phoneLogin&&alipayEnabled&&<div className="account-form">
      <Button disabled={busy} onClick={()=>void run(async()=>{
       await invoke('billing_alipay',{action:'start'})
@@ -168,10 +189,14 @@ export function AccountEntry({ wallet, openWallet, requireLogin=false, onAuthent
      <div className="account-profile">{status?.cloudConfigured
        ? <AccountAvatar label={profile.displayName||profile.email} src={avatar} save={saveAvatar}/>
        : <Avatar size={44}>{(profile.displayName||profile.email).slice(0,1).toUpperCase()}</Avatar>}<span>{profile.email}</span></div>
-     {wallet&&<dl className="account-balances"><div><dt>可用 Credits</dt><dd>{displayedBalance===null?'待刷新':creditsLabel(displayedBalance)}</dd></div><div><dt>累计消费</dt><dd>{creditsLabel((wallet.hostedCredits??wallet.credits).consumed)} Credits</dd></div></dl>}
+     {wallet&&<dl className="account-balances"><div><dt>可用 Credits</dt><dd>{displayedBalance===null?'待刷新':creditsLabel(displayedBalance)}</dd></div><div><dt>累计消费</dt><dd>{creditsLabel(consumedCredits(wallet))} Credits</dd></div></dl>}
      {status?.cloudConfigured && !requireLogin && <AccountVerification key={profile.id} profile={() => request<Profile>({ action: 'profile' })}/>}
      <label>账户名称<Input aria-label="账户名称" maxLength={60} value={name} onChange={e=>setName(e.target.value)} disabled={busy}/></label><Button type="primary" htmlType="submit" loading={busy} disabled={!name.trim()}>保存资料</Button>
     </form>}
+    {view==='profile'&&profile?.role==='user'&&emailEnabled&&<Button disabled={busy} onClick={()=>void run(async()=>{
+     await request({action:'verify_email',language})
+     setNotice(copy(['请打开邮件中的链接完成验证。','Open the link in your inbox to verify your email.']))
+    })}>{copy(['验证邮箱','Verify email'])}</Button>}
     {view==='profile'&&profile?.role==='user'&&smsEnabled&&<details>
      <summary>{boundPhone ? `手机号 ${boundPhone}` : '绑定手机号码'}</summary>
      <PhoneCodeForm binding start={phone=>startPhone(phone,true)} finish={async proof=>{

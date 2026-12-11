@@ -11,7 +11,8 @@ import { accountApi, hasWebSession, setSessionToken, WebApiError, type Account }
 import { ZsPlan } from './ZsPlan'
 import { ProductDocs } from './ProductDocs'
 import { releases, repository, windowsRelease, userManual } from './publicRelease'
-import { selectLanguage, useSiteLanguage } from './siteLocale'
+import { selectLanguage, useAccountLanguage, useSiteLanguage } from './siteLocale'
+import { webLanguageService } from './api'
 import { useOperation } from './shared'
 import './app.css'
 import './site.css'
@@ -95,6 +96,7 @@ function Site() {
   const [checkoutSku,setCheckoutSku] = useState<string>()
   const [emailLink,setEmailLink] = useState(takeEmailLink)
   const avatar = useAccountAvatar(user?.mustChangePassword ? undefined : user?.id, accountApi.avatar)
+  useAccountLanguage(user?.mustChangePassword ? undefined : user?.id,webLanguageService)
   useEffect(()=>{document.documentElement.lang=language},[language])
   useEffect(()=>{
     function followLink() {

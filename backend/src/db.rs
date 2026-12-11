@@ -179,6 +179,7 @@ impl Db {
             (25, include_str!("../migrations/025_account_avatars.up.sql")),
             (26, include_str!("../migrations/026_phone_verification.up.sql")),
             (27, include_str!("../migrations/027_welcome_credits.up.sql")),
+            (28, include_str!("../migrations/028_account_language.up.sql")),
         ] {
             if tx
                 .query_opt(
@@ -447,13 +448,14 @@ impl Db {
         user_id: Uuid,
         input: &CreateTaskRequest,
     ) -> Result<TaskView, BackendError> {
-        self.create_task_with_nowpay(user_id, input, None).await
+        self.create_task_with_nowpay(user_id, input, false, None).await
     }
 
     pub(crate) async fn create_task_with_nowpay(
         &self,
         user_id: Uuid,
         input: &CreateTaskRequest,
+        welcome_only: bool,
         nowpay_balance: Option<i64>,
     ) -> Result<TaskView, BackendError> {
         if input.idempotency_key.is_empty()
@@ -535,29 +537,30 @@ impl Db {
         let operation = input.operation.as_str();
         let rule = tx.query_opt("SELECT version,reserve,success_charge FROM pricing_rules WHERE operation=$1 AND active=true", &[&operation]).await?.ok_or_else(|| BackendError::ProviderUnavailable("pricing rule is not configured".into()))?;
         let version: String = rule.get(0);
-        let reserve: i64 = rule.get(1);
-        if let Some(balance) = nowpay_balance {
+        let quote: i64 = rule.get(1);
+        let reserve = if welcome_only {
+            quote.min(crate::welcome::available(&tx, user_id).await?)
+        } else {
+            quote
+        };
+        let hosted_reserve = quote - reserve;
+        if hosted_reserve > 0 {
+            let balance = nowpay_balance.ok_or(BackendError::InsufficientCredits)?;
             let configured = tx.query_opt(
                 "SELECT 1 FROM provider_models WHERE operation=$1 AND profile='hosted' AND enabled
                  AND estimate_micros > 0 AND task_max_micros >= estimate_micros
                  AND call_authorization IS NULL AND price_version IS NOT NULL", &[&operation],
             ).await?.is_some();
-            if !configured || reserve <= 0 {
+            if !configured {
                 return Err(BackendError::Unavailable);
             }
-            if balance < reserve {
+            if balance < hosted_reserve {
                 return Err(BackendError::InsufficientCredits);
             }
             if tx.query_opt("SELECT 1 FROM ai_tasks WHERE user_id=$1 AND nowpay_reserve IS NOT NULL
                 AND status IN ('reserved','submitted','cancel_requested','pending_reconciliation','succeeded')", &[&user_id]).await?.is_some() {
                 return Err(BackendError::Conflict("the single Alipay pilot task is already recorded".into()));
             }
-            let id = Uuid::new_v4();
-            tx.execute("INSERT INTO ai_tasks(id,user_id,operation,idempotency_key,payload_sha256,payload_json,rule_version,reserved,nowpay_reserve,status)
-                VALUES($1,$2,$3,$4,$5,$6,$7,0,$8,'reserved')", &[&id,&user_id,&operation,&input.idempotency_key,&input.payload_sha256,&input.payload,&version,&reserve]).await?;
-            tx.commit().await?;
-            drop(client);
-            return self.get_task(user_id, id).await;
         }
         let account = tx
             .query_opt(
@@ -572,8 +575,10 @@ impl Db {
         }
         let id = Uuid::new_v4();
         tx.execute("UPDATE credit_accounts SET available=available-$2,frozen=frozen+$2,updated_at=now() WHERE user_id=$1", &[&user_id, &reserve]).await?;
-        tx.execute("INSERT INTO ai_tasks(id,user_id,operation,idempotency_key,payload_sha256,payload_json,rule_version,reserved,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'reserved')", &[&id, &user_id, &operation, &input.idempotency_key, &input.payload_sha256, &input.payload, &version, &reserve]).await?;
-        crate::commerce::reserve_lots(&tx, user_id, id, reserve).await?;
+        let hosted_reserve = (hosted_reserve > 0).then_some(hosted_reserve);
+        tx.execute("INSERT INTO ai_tasks(id,user_id,operation,idempotency_key,payload_sha256,payload_json,rule_version,reserved,nowpay_reserve,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'reserved')", &[&id, &user_id, &operation, &input.idempotency_key, &input.payload_sha256, &input.payload, &version, &reserve, &hosted_reserve]).await?;
+        if reserve > 0 || hosted_reserve.is_none() {
+        crate::commerce::reserve_lots(&tx, user_id, id, reserve, welcome_only).await?;
         insert_ledger(
             &tx,
             user_id,
@@ -587,6 +592,7 @@ impl Db {
             None,
         )
         .await?;
+        }
         tx.commit().await?;
         drop(client);
         self.get_task(user_id, id).await
@@ -635,7 +641,7 @@ impl Db {
                 &[&id],
             )
             .await?;
-        } else if row.get::<_, Option<i64>>(2).is_some()
+        } else if (row.get::<_, Option<i64>>(2).is_some() && reserved == 0)
             || crate::live_calls::is_acceptance_rule(row.get(3))
         {
             tx.execute("UPDATE ai_tasks SET status='failed',ended_at=now(),safe_error_code='cancelled_before_dispatch' WHERE id=$1", &[&id]).await?;
@@ -772,6 +778,7 @@ impl Db {
                 &tx,
                 task_id,
                 &version,
+                reserved,
                 reserve,
                 provider_name,
                 outcome,

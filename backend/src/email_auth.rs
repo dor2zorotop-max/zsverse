@@ -1,6 +1,5 @@
 use crate::{api::current_user, db::{digest, hash_password, validate_credentials}, error::BackendError, AppState};
 use axum::{Json, extract::State, http::HeaderMap};
-use base64::{Engine, engine::general_purpose::STANDARD};
 use chrono::Utc;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -14,6 +13,8 @@ struct Mail {
     secret: String,
     sender: String,
     region: String,
+    templates: [[u64; 2]; 2],
+    link_variable: String,
 }
 
 impl Mail {
@@ -23,25 +24,37 @@ impl Mail {
             return None;
         }
         let read = |key| std::env::var(key).ok().filter(|value| !value.trim().is_empty());
+        let template = |key| read(key)?.parse::<u64>().ok().filter(|id| *id > 0);
+        let link_variable = read("ZSVERSE_SES_LINK_VARIABLE")?;
+        if link_variable.len() > 64 || !link_variable.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+            return None;
+        }
         Some(Self {
             id: read("ZSVERSE_SES_SECRET_ID")?,
             secret: read("ZSVERSE_SES_SECRET_KEY")?,
             sender: read("ZSVERSE_SES_FROM")?,
             region: read("ZSVERSE_SES_REGION")?,
+            templates: [
+                [template("ZSVERSE_SES_VERIFY_TEMPLATE_ZH")?, template("ZSVERSE_SES_VERIFY_TEMPLATE_EN")?],
+                [template("ZSVERSE_SES_RESET_TEMPLATE_ZH")?, template("ZSVERSE_SES_RESET_TEMPLATE_EN")?],
+            ],
+            link_variable,
         })
     }
 
     async fn send(&self, address: &str, purpose: &str, token: &str, english: bool) -> Result<(), BackendError> {
         let url = format!("https://zhishuverse.cn/#email-{purpose}={token}");
-        let (subject,text) = match (purpose, english) {
-            ("verify", true) => ("Verify your ZSVerse email", "Open this link and confirm ownership of your email address."),
-            ("verify", false) => ("验证 ZSVerse 邮箱", "打开链接后，确认验证你的邮箱地址。"),
-            (_, true) => ("Reset your ZSVerse password", "Open this link to choose a new password."),
-            (_, false) => ("重置 ZSVerse 密码", "打开链接后，设置新密码。"),
+        let subject = match (purpose, english) {
+            ("verify", true) => "Verify your ZSVerse email",
+            ("verify", false) => "验证 ZSVerse 邮箱",
+            (_, true) => "Reset your ZSVerse password",
+            (_, false) => "重置 ZSVerse 密码",
         };
+        let template_id = self.templates[usize::from(purpose == "reset")][usize::from(english)];
+        let variables = json!({ (&self.link_variable): url }).to_string();
         let body = json!({
             "FromEmailAddress":self.sender,"Destination":[address],"Subject":subject,
-            "Simple":{"Text":STANDARD.encode(format!("{text}\n\n{url}"))}
+            "Template":{"TemplateID":template_id,"TemplateData":variables}
         }).to_string();
         let now = Utc::now();
         let signed = crate::sms::authorization(&self.id,&self.secret,("ses",HOST,ACTION),&now.format("%Y-%m-%d").to_string(),now.timestamp(),&body);
@@ -58,7 +71,8 @@ impl Mail {
             .body(body).send().await.map_err(|_| BackendError::Unavailable)?
             .error_for_status().map_err(|_| BackendError::Unavailable)?
             .json::<Value>().await.map_err(|_| BackendError::Unavailable)?;
-        if response["Response"]["MessageId"].as_str().is_none() {
+        if response["Response"]["Error"].is_object()
+            || !response["Response"]["MessageId"].as_str().is_some_and(|id| !id.is_empty()) {
             return Err(BackendError::Unavailable);
         }
         Ok(())
@@ -75,8 +89,9 @@ pub async fn status(State(s): State<AppState>) -> Json<Value> {
 }
 
 pub async fn start_verify(State(s): State<AppState>, headers: HeaderMap, Json(input): Json<Start>) -> Result<Json<Value>,BackendError> {
-    let user = current_user(&s,&headers).await?;
     let mail = Mail::from_state(&s).ok_or(BackendError::Unavailable)?;
+    let user = current_user(&s,&headers).await?;
+    s.db.rate_limit("ses-verify-global",20,60).await?;
     issue(&s,&mail,user.id,&user.email,"verify",input.language.as_deref()==Some("en-US")).await?;
     Ok(Json(json!({"accepted":true})))
 }

@@ -112,6 +112,7 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/auth/alipay/finish", post(alipay_oauth::finish))
         .route("/v1/me", get(api::me))
         .route("/v1/account/profile", post(accounts::update_profile))
+        .route("/v1/account/language", get(accounts::language).put(accounts::set_language))
         .route("/v1/account/avatar", get(accounts::avatar).put(accounts::update_avatar)
             .layer(axum::extract::DefaultBodyLimit::max(527 * 1024)))
         .route("/v1/account/phone", get(phone_auth::profile))

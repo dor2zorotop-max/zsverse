@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Input, InputNumber, Modal, Select, Tag } from 'antd'
 import { ChevronDown, Download, FilePlus, ImagePlus, MessagesSquare, Paperclip, Pencil, Plus, Send, Square, Trash2 } from 'lucide-react'
-import { dateLabel, operationLabel, statusLabel } from '../features/billing/wallet'
+import { dateLabel, operationLabel, statusLabel, taskCredits } from '../features/billing/wallet'
 import type { Draft } from '../mvp/api'
 import { imageAspect, imageSize, routeMessage } from '../mvp/imageChat'
 import { accountApi, assetsApi, createTask, downloadFile, http, post, type AiTask } from './api'
@@ -117,7 +117,8 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
   const pricing = wallet.value?.catalog.pricing.find(rule => rule.operation === kind)
   const acceptance = wallet.value?.aiAcceptance
   const remaining = acceptance?.[kind] ?? 0
-  const canSubmit = acceptance ? remaining > 0 : !!pricing && (wallet.value?.credits.available ?? 0) >= pricing.reserve
+  const available = wallet.value ? taskCredits(wallet.value, kind) : 0
+  const canSubmit = acceptance ? remaining > 0 : !!pricing && available >= pricing.reserve
   const isImage = imageTypes.includes(kind)
   const promptLabel = kind === 'copywriting' ? '主题或商品要点' : naturalChat || kind === 'text_chat' ? '消息' : '提示词'
   const requiresImage = referenceTypes.includes(kind)
@@ -297,7 +298,7 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
             <label>选择图片素材<Select allowClear value={assetId||undefined} loading={assets.busy} options={assets.value?.entries.map(a=>({value:a.id,label:a.name}))} onChange={v=>{setAssetId(v||'');setFile(null)}}/></label>
           </div>}
           {wallet.value && !canSubmit && (acceptance || !pricing) && (!!prompt.trim() || !naturalChat) && <p role="status" className="zv-muted">此操作暂不可用。</p>}
-          {!acceptance && pricing && wallet.value && wallet.value.credits.available < pricing.reserve && <Alert type="warning"
+          {!acceptance && pricing && wallet.value && available < pricing.reserve && <Alert type="warning"
             title="可用 Credits 不足" action={<a href="#recharge">查看充值档位</a>}/>}
           <div className="zv-toolbar zv-composer-actions">
             {naturalChat&&<Button type="text" aria-label="添加图片" title="添加图片" icon={<Paperclip size={18}/>} onClick={()=>attachment.current?.click()}/>}

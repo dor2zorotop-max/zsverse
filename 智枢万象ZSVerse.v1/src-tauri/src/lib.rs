@@ -120,6 +120,7 @@ pub fn run() {
                 billing::client::billing_connect_cloud,
                 billing::client::billing_restore_cloud,
                 billing::client::billing_phone,
+                billing::client::billing_email,
                 billing::client::billing_alipay,
                 billing::client::billing_disconnect,
                 billing::client::billing_snapshot,

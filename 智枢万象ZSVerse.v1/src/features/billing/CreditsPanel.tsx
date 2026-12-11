@@ -1,10 +1,10 @@
 import { RefreshCw } from 'lucide-react'
 import { OperationsPanel } from './OperationsPanel'
-import { MetricCard, productLabel } from './Presentation'
+import { MetricCard, creditsLabel, productLabel } from './Presentation'
 import { RecordExplorer } from './RecordExplorer'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { checkedSnapshot, dateLabel, operationLabel, statusLabel, walletRequest, type Snapshot, type Entry, type Order, type Task, type Draw, type Product } from './wallet'
+import { consumedCredits, availableCredits, checkedSnapshot, dateLabel, operationLabel, statusLabel, walletRequest, type Snapshot, type Entry, type Order, type Task, type Draw, type Product } from './wallet'
 import './wallet.css'
 import { RechargeView, OrdersView, LedgerView, TaskRecords } from './CommercialViews'
 import { wheelTarget } from './wheelGeometry'
@@ -143,17 +143,19 @@ export function CreditsPanel() {
    {tab === '运营管理' && data?.role === 'admin' && <OperationsPanel/>}
    {tab === '钱包' && data.hostedCredits && <>
     <div className="wallet-summary">
-     <MetricCard label="可用 Credits" value={data.hostedCredits.available} primary/>
-     
-     <MetricCard label="已消费 Credits" value={data.hostedCredits.consumed}/>
+     <MetricCard label="可用 Credits" value={availableCredits(data)} primary/>
+     <MetricCard label="已消费 Credits" value={consumedCredits(data)}/>
      <MetricCard label="累计充值到账" value={data.hostedCredits.recharged}/>
     </div>
+    {(data.welcomeCredits??0)>0 && <p>赠送额度 {creditsLabel(data.welcomeCredits!)} Credits</p>}
+    {data.hostedCredits.available===null && <p role="status">支付宝付费额度待刷新</p>}
     <button onClick={() => setTab('充值与订阅')}>充值</button>
     <TaskRecords tasks={data.tasks.entries.slice(0,5)} inspect={id=>void inspectTask(id)}/> 
    </>}
    {tab === '钱包' && !data.hostedCredits && <>
     <div className="wallet-summary">{[['可用 Credits', data.credits.available, 'wallet-card-primary'], ['冻结 Credits', data.credits.frozen, ''], ['已消费 Credits', data.credits.consumed, ''], ['30 天内到期', data.credits.expiringSoon, '']].map(([label, n, className]) => <MetricCard key={label} label={String(label)} value={Number(n)} primary={!!className}/>)}</div>
     <p>总 Credits（可用 + 冻结）：{data.credits.total??data.credits.available+data.credits.frozen} · 累计充值到账：{data.credits.recharged??'待服务端确认'}</p><p>最近到期：{dateLabel(data.credits.expiringAt)}</p><p>累计任务 {data.overview?.total??'—'} · 今日消费 {data.overview?.todayConsumed??'—'} Credits</p>
+    {(data.welcomeCredits??0)>0 && <p>赠送额度 {creditsLabel(data.welcomeCredits!)} Credits</p>}
     <h3>当前订阅</h3><p>{statusLabel(data.subscription.status)} · {productLabel(data.subscription.planVersion, data.catalog.products)}</p><p>生效 {dateLabel(data.subscription.startsAt)} / 到期 {dateLabel(data.subscription.endsAt)}</p>
     <p className="wallet-muted">订阅额度按订单发放；到期不自动扣款。</p>
     <h3>最近订单</h3>{data.orders.entries.slice(0,3).map(o=><p key={o.id}>{productLabel(o.skuVersion, data.catalog.products)} · {statusLabel(o.status)}</p>)}<button onClick={()=>setTab('充值与订阅')}>充值与订阅套餐</button><button onClick={()=>setTab('抽奖活动')}>查看抽奖资格</button><button onClick={()=>setTab('AI 使用记录')}>查看 AI 使用记录</button><button onClick={()=>setTab('Credits 流水')}>查看 Credits 流水</button><h3>近期消费摘要</h3><p>最近 {data.ledger.entries.length} 条流水，已结算消耗 {data.ledger.entries.reduce((n, e) => n + e.deltaConsumed, 0)} Credits。完整明细见消费记录。</p>

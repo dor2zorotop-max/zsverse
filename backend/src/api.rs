@@ -248,39 +248,32 @@ pub async fn create_task(
     } else {
         test_user(&state, &headers).await?
     };
-    let nowpay_balance = if !crate::live_calls::acceptance_account(user.id)
+    let hosted = !crate::live_calls::acceptance_account(user.id)
         && state.config.environment == "production"
         && crate::nowpay_api::pilot_account(user.id)
-        && std::env::var("ALIPAY_NOWPAY_DISPATCH_ENABLED").as_deref() == Ok("true")
-    {
-        if !crate::nowpay_api::ai_enabled() || input.operation != crate::domain::Operation::TextChat
-        {
-            return Err(BackendError::Unavailable);
-        }
+        && std::env::var("ALIPAY_NOWPAY_DISPATCH_ENABLED").as_deref() == Ok("true");
+    let first = state.db.create_task_with_nowpay(user.id, &input, hosted, None).await;
+    let task = if matches!(first, Err(BackendError::InsufficientCredits))
+        && hosted && crate::nowpay_api::ai_enabled()
+        && input.operation == crate::domain::Operation::TextChat {
         state
             .db
             .rate_limit(&format!("nowpay-ai:{}", user.id), 6, 60)
             .await?;
-        Some(
-            crate::alipay_nowpay::quota_query(
+        let balance = crate::alipay_nowpay::quota_query(
                 &crate::nowpay_api::keys()?,
                 crate::alipay_nowpay::Beneficiary {
                     product: crate::alipay_nowpay::PRODUCT,
                     user: user.id,
                 },
             )
-            .await?,
-        )
+            .await?;
+        state.db.create_task_with_nowpay(user.id, &input, true, Some(balance)).await?
     } else {
-        None
+        first?
     };
     Ok(Json(
-        serde_json::to_value(
-            state
-                .db
-                .create_task_with_nowpay(user.id, &input, nowpay_balance)
-                .await?,
-        )
+        serde_json::to_value(task)
         .map_err(|_| BackendError::Internal)?,
     ))
 }

@@ -1,10 +1,19 @@
 use crate::{commerce::lock_account, error::BackendError};
 use chrono::{DateTime, Utc};
-use tokio_postgres::Transaction;
+use tokio_postgres::{GenericClient, Transaction};
 use uuid::Uuid;
 
 pub const CAMPAIGN: &str = "welcome-50-v1";
 const AMOUNT: i64 = 50;
+
+pub async fn available(client: &impl GenericClient, user: Uuid) -> Result<i64, BackendError> {
+    Ok(client.query_one(
+        "SELECT COALESCE(SUM(l.available),0)::bigint FROM welcome_credit_grants g
+         JOIN credit_lots l ON l.id=g.lot_id
+         WHERE g.user_id=$1 AND g.campaign=$2 AND (l.expires_at IS NULL OR l.expires_at>now())",
+        &[&user, &CAMPAIGN],
+    ).await?.get(0))
+}
 
 pub async fn grant_after_verification(tx: &Transaction<'_>, user: Uuid) -> Result<(), BackendError> {
     if std::env::var("ZSVERSE_WELCOME_ENABLED").as_deref() != Ok("true") {
@@ -67,6 +76,7 @@ async fn grant(tx: &Transaction<'_>, user: Uuid, start: DateTime<Utc>, limit: i6
 mod tests {
     use super::*;
     use crate::db::Db;
+    use crate::domain::{CreateTaskRequest, Operation};
     use chrono::Duration;
 
     #[tokio::test]
@@ -83,6 +93,10 @@ mod tests {
         tx.commit().await.unwrap();
         assert_eq!(db.balance(user.id).await.unwrap().available,0);
         c.execute("UPDATE users SET email_verified_at=now() WHERE id=$1",&[&user.id]).await.unwrap();
+        let tx = c.transaction().await.unwrap();
+        grant(&tx,user.id,Utc::now(),i64::MAX).await.unwrap();
+        tx.commit().await.unwrap();
+        assert_eq!(db.balance(user.id).await.unwrap().available,0);
         drop(c);
         let claim = || async {
             let mut c = db.connection().await.unwrap();
@@ -98,5 +112,39 @@ mod tests {
              AND rule_version=$2 AND amount=50 AND expires_at IS NULL",&[&user.id,&CAMPAIGN],
         ).await.unwrap();
         assert_eq!(row.get::<_,i64>(0),1);
+        let rule = db.pricing().await.unwrap().into_iter()
+            .find(|rule| rule.operation == "text_chat").unwrap();
+        assert!(rule.reserve > 0 && rule.reserve <= 50 && rule.usage_pricing.is_none());
+        let payload = serde_json::json!({"prompt":"Isolated welcome-credit test"});
+        let request = CreateTaskRequest {
+            operation: Operation::TextChat,
+            idempotency_key: Uuid::new_v4().to_string(),
+            payload_sha256: crate::db::json_digest(&payload),
+            payload,
+        };
+        let (first, retry) = tokio::join!(
+            db.create_task_with_nowpay(user.id, &request, true, None),
+            db.create_task_with_nowpay(user.id, &request, true, None),
+        );
+        let task = first.unwrap();
+        assert_eq!(task.id, retry.unwrap().id);
+        assert_eq!(available(&*c, user.id).await.unwrap(), 50 - rule.reserve);
+        let split = c.query_one("SELECT nowpay_reserve FROM ai_tasks WHERE id=$1", &[&task.id]).await.unwrap();
+        assert_eq!(split.get::<_,Option<i64>>(0), None);
+        c.execute("UPDATE ai_tasks SET status='submitted',attempts=1,lease_expires_at=now()+interval '1 minute' WHERE id=$1",
+            &[&task.id]).await.unwrap();
+        db.complete_task(task.id, "isolated-test", "success", Some(serde_json::json!({"text":"ok"})), None).await.unwrap();
+        db.complete_task(task.id, "isolated-test", "success", Some(serde_json::json!({"text":"ok"})), None).await.unwrap();
+        let balance = db.balance(user.id).await.unwrap();
+        assert_eq!(balance.consumed, rule.success_charge);
+        assert_eq!(balance.frozen, 0);
+        assert_eq!(available(&*c, user.id).await.unwrap(), 50 - rule.success_charge);
+        let failure = CreateTaskRequest { idempotency_key: Uuid::new_v4().to_string(), ..request };
+        let failed = db.create_task_with_nowpay(user.id, &failure, true, None).await.unwrap();
+        c.execute("UPDATE ai_tasks SET status='submitted',attempts=1,lease_expires_at=now()+interval '1 minute' WHERE id=$1",
+            &[&failed.id]).await.unwrap();
+        db.complete_task(failed.id, "isolated-test", "failure", None, Some("isolated_failure")).await.unwrap();
+        assert_eq!(available(&*c, user.id).await.unwrap(), 50 - rule.success_charge);
+        assert_eq!(db.balance(user.id).await.unwrap().frozen, 0);
     }
 }

@@ -9,6 +9,7 @@ export type Snapshot = {
  overview?:{total:number;consumed:number;todayConsumed:number}; status: 'connected_test' | 'connected_cloud'; testMode: boolean; provider?: string; environment?: string; paymentsEnabled?: boolean; email: string; requestScope: string;
  credits: { total?: number; recharged?: number; available: number; frozen: number; consumed: number; expiringSoon: number; expiringAt: string | null };
  hostedCredits?: { source: 'alipay_ai_pay'; available: number | null; quotaUnit: 'POINT'; frozen: number; consumed: number; recharged: number; aiConsumptionEnabled: boolean } | null;
+ welcomeCredits?: number;
  aiAcceptance?: Record<string, number> | null;
  subscription: { status: string; planVersion?: string; startsAt?: string; endsAt?: string };
  subscriptions?: { entries: {id:string; planVersion:string; status:string; startsAt:string; endsAt:string; orderId?:string}[] };
@@ -17,7 +18,21 @@ export type Snapshot = {
  lottery: { available: boolean; campaign?: { code: string; startsAt: string; endsAt: string; rules: { description?: string; drawsPerAccount: number; rechargeThresholdMinor?:number; rewardValidityDays?:number; weightTotal?:number } }; drawsRemaining?: number; drawsUsed?: number; drawsExpired?: number; prizes?: { code: string; name: string; credits: number; weight: number; remaining?: number }[] };
  lotteryHistory: { entries: Draw[] };
 }
-export const availableCredits = (wallet: Snapshot) => wallet.hostedCredits ? wallet.hostedCredits.available : wallet.credits.available
+export function availableCredits(wallet: Pick<Snapshot,'hostedCredits'|'welcomeCredits'|'credits'>) {
+ const hosted = wallet.hostedCredits
+ if (!hosted) return wallet.credits.available
+ const welcome = wallet.welcomeCredits ?? 0
+ return hosted.available === null ? welcome || null : hosted.available + welcome
+}
+export function consumedCredits(wallet: Pick<Snapshot,'hostedCredits'|'credits'>) {
+ return wallet.credits.consumed + (wallet.hostedCredits?.consumed ?? 0)
+}
+export function taskCredits(wallet: Pick<Snapshot,'hostedCredits'|'welcomeCredits'|'credits'>, operation: string) {
+ const hosted = wallet.hostedCredits
+ if (!hosted) return wallet.credits.available
+ return (wallet.welcomeCredits ?? 0) +
+  (operation === 'text_chat' && hosted.aiConsumptionEnabled ? hosted.available ?? 0 : 0)
+}
 export type WalletAction = { action: 'order'; sku: string; key: string; method?: string } | { action: 'pay' | 'refund_order' | 'cancel_order' | 'order_status' | 'task_status' | 'cancel'; id: string } | { action: 'ledger' | 'orders'; offset: number } | { action: 'draw'; key: string } | { action: 'task'; operation: string; key: string; outcome: string; prompt?: string } | {action:'records';section:string;offset:number;from:string;to:string;kind:string;q:string}
  | { action: 'now_pay_overview' }
  | { action: 'now_pay_create'; sku_version: string; order_id?: string }

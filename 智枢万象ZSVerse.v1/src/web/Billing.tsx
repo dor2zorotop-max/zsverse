@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, Input, Modal, Select, Tag } from 'antd'
-import { dateLabel, operationLabel, statusLabel, type Draw, type Order, type Task } from '../features/billing/wallet'
+import { consumedCredits, availableCredits, dateLabel, operationLabel, statusLabel, type Draw, type Order, type Task } from '../features/billing/wallet'
 import { accountApi, http, post } from './api'
 import { NowPay, approvedCreditsCatalog } from '../features/billing/NowPay'
 import { creditsLabel } from '../features/billing/Presentation'
@@ -135,10 +135,14 @@ export function Billing({page}: {page:'wallet'|'recharge'|'orders'|'usage'|'lott
         {page==='orders' && <p className="zv-muted">智枢万象 ZSVerse</p>}
         {wallet?.hostedCredits && page==='wallet' && <div className="zv-stack">
           <div className="zv-metrics">
-            <Metric credits title="可用 Credits" value={wallet.hostedCredits.available}/>
-            <Metric credits title="已消费 Credits" value={wallet.hostedCredits.consumed}/><Metric credits title="累计充值到账" value={wallet.hostedCredits.recharged}/>
+            <Metric credits title="可用 Credits" value={availableCredits(wallet)}/>
+            <Metric credits title="已消费 Credits" value={consumedCredits(wallet)}/><Metric credits title="累计充值到账" value={wallet.hostedCredits.recharged}/>
           </div>
         </div>}
+        {wallet && page==='wallet' && (wallet.welcomeCredits ?? 0) > 0 &&
+          <p>赠送额度 {creditsLabel(wallet.welcomeCredits!)} Credits</p>}
+        {wallet?.hostedCredits?.available===null && page==='wallet' &&
+          <p role="status">支付宝付费额度待刷新</p>}
         {wallet && !wallet.hostedCredits && page==='wallet' && <div className="zv-metrics">
           <Metric credits title="可用 Credits" value={wallet.credits.available}/>
           <Metric credits title="累计消耗" value={wallet.credits.consumed}/>

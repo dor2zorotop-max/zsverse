@@ -41,9 +41,13 @@ pub async fn reserve_lots(
     user: Uuid,
     task: Uuid,
     amount: i64,
+    welcome_only: bool,
 ) -> Result<(), BackendError> {
     let mut remaining = amount;
-    for r in tx.query("SELECT id,available FROM credit_lots WHERE user_id=$1 AND available>0 AND (expires_at IS NULL OR expires_at>now()) ORDER BY expires_at NULLS LAST,created_at,id FOR UPDATE",&[&user]).await? {
+    for r in tx.query("SELECT id,available FROM credit_lots WHERE user_id=$1 AND available>0
+      AND (expires_at IS NULL OR expires_at>now()) AND (NOT $2 OR rule_version=$3)
+      ORDER BY (rule_version IS NOT DISTINCT FROM $3) DESC,expires_at NULLS LAST,created_at,id FOR UPDATE",
+      &[&user,&welcome_only,&crate::welcome::CAMPAIGN]).await? {
   let id:Uuid=r.get(0); let take=remaining.min(r.get(1)); if take==0 {break;}
   tx.execute("UPDATE credit_lots SET available=available-$2 WHERE id=$1",&[&id,&take]).await?;
   tx.execute("INSERT INTO task_lot_holds(task_id,lot_id,amount) VALUES($1,$2,$3)",&[&task,&id,&take]).await?;
@@ -62,7 +66,9 @@ pub async fn finish_lots(
     charge: i64,
 ) -> Result<(), BackendError> {
     let mut remaining = charge;
-    for r in tx.query("SELECT h.lot_id,h.amount FROM task_lot_holds h JOIN credit_lots l ON l.id=h.lot_id WHERE h.task_id=$1 ORDER BY l.expires_at NULLS LAST,l.created_at,l.id",&[&task]).await?{
+    for r in tx.query("SELECT h.lot_id,h.amount FROM task_lot_holds h JOIN credit_lots l ON l.id=h.lot_id
+       WHERE h.task_id=$1 ORDER BY (l.rule_version IS NOT DISTINCT FROM $2) DESC,l.expires_at NULLS LAST,l.created_at,l.id",
+       &[&task,&crate::welcome::CAMPAIGN]).await?{
   let id:Uuid=r.get(0); let amount:i64=r.get(1); let used=remaining.min(amount);remaining-=used;
   tx.execute("UPDATE credit_lots SET available=available+$2 WHERE id=$1",&[&id,&(amount-used)]).await?;
  }

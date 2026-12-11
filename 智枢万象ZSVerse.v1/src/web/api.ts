@@ -3,7 +3,7 @@ import type { Template } from '../mvp/libraryApi'
 import type { Snapshot, Task } from '../features/billing/wallet'
 import type { AvatarImage } from '../features/billing/AccountAvatar'
 import type { PhoneAction, PhoneChallenge, PhoneProof } from '../features/billing/PhoneCodeForm'
-import { readLanguage, type Translation } from './siteLocale'
+import { readLanguage, type LanguageService, type Translation } from './siteLocale'
 
 export interface Account {
   id: string
@@ -151,6 +151,12 @@ export async function createTask(operation: string, payload: Record<string, unkn
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(serialized))
   const payloadSha256 = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('')
   return post<AiTask>('/v1/tasks', {operation, idempotencyKey, payloadSha256, payload})
+}
+
+export const webLanguageService: LanguageService = {
+  load: () => http('/v1/account/language'),
+  save: (accountId,language) => http('/v1/account/language', {method:'PUT',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({accountId,language})}),
 }
 
 export const accountApi = {

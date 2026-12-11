@@ -25,7 +25,8 @@ import { Workspace } from './Workspace'
 import { accountApi, hasWebSession, openPlatformUrl, post, setSessionToken, WebApiError, type Account, type Session } from './api'
 import { createPublishStorage } from './publishStorage'
 import { useOperation } from './shared'
-import { useSiteLanguage } from './siteLocale'
+import { selectLanguage, useAccountLanguage, useSiteLanguage } from './siteLocale'
+import { webLanguageService } from './api'
 
 configurePlatformTransport({request:input=>post('/v1/platform/action',input),open:openPlatformUrl})
 
@@ -125,6 +126,8 @@ function Workbench({user,onAccount,onSignedOut}: {user: Account;onAccount:(user:
     if(location.hash!==`#${route}`) location.hash = route
   },[])
   const onUseDraft = (draft: Draft) => {setDraft(draft);go('drafts')}
+  const {copy,language} = useSiteLanguage()
+  const labelFor = (label:string) => language==='en-US' ? englishNavigation[label] ?? label : label
   const selected = user.mustChangePassword ? 'settings' : page
   const destination = destinations.find(item=>item.views.some(view=>view.id===selected))!
   const surface = useWorkspaceMotion(selected)
@@ -151,16 +154,17 @@ function Workbench({user,onAccount,onSignedOut}: {user: Account;onAccount:(user:
     <aside className="zv-sidebar">
       <a href="/" className="zv-brand"><BrandMark /><strong>智枢万象<small>ZSVerse</small></strong></a>
       {!user.mustChangePassword && <Nav selected={selected} onSelect={go}/>}
-      <a className="zv-side-link" href="/download/"><Download size={17}/>Windows 下载</a>
+      <a className="zv-side-link" href="/download/"><Download size={17}/>{copy(['Windows 下载','Download for Windows'])}</a>
     </aside>
     <Drawer placement="left" width={268} open={navigation} onClose={()=>setNavigation(false)} title={<span className="zv-brand"><BrandMark size={28} />智枢万象</span>}>
       {!user.mustChangePassword && <Nav selected={selected} onSelect={go}/>}
-      <a className="zv-side-link" href="/download/"><Download size={17}/>Windows 下载</a>
+      <a className="zv-side-link" href="/download/"><Download size={17}/>{copy(['Windows 下载','Download for Windows'])}</a>
     </Drawer>
     <div className="zv-main">
       <header className="zv-topbar">
         <Button className="zv-mobile-nav" type="text" aria-label="打开导航" icon={<Menu size={19}/>} onClick={()=>setNavigation(true)}/>
-        <h1>{destination.label}</h1>
+        <h1>{labelFor(destination.label)}</h1>
+        <Button type="text" onClick={()=>selectLanguage(language==='en-US'?'zh-CN':'en-US')} aria-label={copy(['切换为英文','Switch to Chinese'])}>{language==='en-US'?'中文':'EN'}</Button>
         <Dropdown trigger={['click']} menu={{items:[{key:'settings',label:'账户资料'},{key:'wallet',label:'Credits 钱包'},{key:'logout',label:'退出登录'}],onClick:({key})=>{
           if(key==='settings'||key==='wallet')go(key)
           if(key==='logout')void operation.run(async()=>{await accountApi.logout();onSignedOut()})
@@ -172,7 +176,7 @@ function Workbench({user,onAccount,onSignedOut}: {user: Account;onAccount:(user:
         {operation.feedback}
         {destination.views.length > 1 ? <Tabs className="workspace-tabs" activeKey={selected} onChange={key=>go(key as Route)}
           items={destination.views.map(view=>({
-            key:view.id, label:view.label,
+            key:view.id, label:labelFor(view.label),
             children:view.id===selected ? <div ref={surface} className="zv-route">{content}</div> : undefined,
           }))}
         /> : <div ref={surface} className="zv-route">{content}</div>}
@@ -186,6 +190,7 @@ function App() {
   const [user,setUser] = useState<Account | null>(null)
   const [notice,setNotice] = useState('')
   const [restoring,setRestoring] = useState(hasWebSession)
+  useAccountLanguage(user?.mustChangePassword ? undefined : user?.id,webLanguageService)
   useEffect(()=>{document.documentElement.lang=language},[language])
   useEffect(()=>{
     if(!restoring)return

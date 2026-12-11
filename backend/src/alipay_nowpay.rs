@@ -335,6 +335,7 @@ pub(crate) async fn stage_ai_result(
     tx: &Transaction<'_>,
     id: Uuid,
     version: &str,
+    internal: i64,
     reserved: i64,
     provider: &str,
     outcome: &str,
@@ -362,20 +363,30 @@ pub(crate) async fn stage_ai_result(
                 usage_rule.as_ref(),
                 result.as_ref(),
                 rule.get(0),
-                reserved,
+                internal + reserved,
             )
-            .filter(|amount| *amount > 0 && cost_confirmed);
-            (
-                "pending_reconciliation",
-                amount,
-                Some(if amount.is_some() {
-                    "alipay_settlement_pending"
-                } else {
-                    "alipay_cost_or_usage_unconfirmed"
-                }),
-            )
+            .filter(|amount| cost_confirmed && (*amount > 0 || internal > 0));
+            if let Some(charge) = amount.filter(|charge| *charge <= internal) {
+                finish_internal_reservation(tx, id, charge).await?;
+                tx.execute(
+                    "UPDATE ai_tasks SET settled=$2 WHERE id=$1", &[&id,&charge],
+                ).await?;
+                ("succeeded", None, None)
+            } else {
+                let amount = amount.map(|charge| charge - internal);
+                (
+                    "pending_reconciliation",
+                    amount,
+                    Some(if amount.is_some() {
+                        "alipay_settlement_pending"
+                    } else {
+                        "alipay_cost_or_usage_unconfirmed"
+                    }),
+                )
+            }
         }
         "failure" | "cancelled" => {
+            finish_internal_reservation(tx, id, 0).await?;
             result = None;
             ("failed", None, error)
         }
@@ -387,7 +398,7 @@ pub(crate) async fn stage_ai_result(
     tx.execute(
         "UPDATE ai_tasks SET status=$2,nowpay_charge=$3,result_json=$4,safe_error_code=$5,
         nowpay_check_after=CASE WHEN $3::bigint IS NULL THEN NULL ELSE now() END,
-        ended_at=CASE WHEN $2='failed' THEN now() ELSE NULL END WHERE id=$1",
+        ended_at=CASE WHEN $2 IN ('failed','succeeded') THEN now() ELSE NULL END WHERE id=$1",
         &[&id, &status, &amount, &result, &error],
     )
     .await?;
@@ -395,6 +406,21 @@ pub(crate) async fn stage_ai_result(
         SELECT $1,id,attempts,$2,$3,$4 FROM ai_tasks WHERE id=$5 ON CONFLICT(task_id,attempt_no) DO NOTHING",
         &[&Uuid::new_v4(),&provider,&outcome,&error,&id]).await?;
     Ok(())
+}
+
+async fn finish_internal_reservation(tx: &Transaction<'_>, id: Uuid, charge: i64) -> Result<(), BackendError> {
+    let row = tx.query_one("SELECT user_id,reserved,rule_version FROM ai_tasks WHERE id=$1", &[&id]).await?;
+    let user: Uuid = row.get(0);
+    let reserved: i64 = row.get(1);
+    let version: String = row.get(2);
+    if reserved == 0 { return Ok(()); }
+    crate::commerce::finish_lots(tx, id, charge).await?;
+    let release = reserved - charge;
+    tx.execute("UPDATE credit_accounts SET available=available+$2,frozen=frozen-$3,consumed=consumed+$4,updated_at=now() WHERE user_id=$1",
+        &[&user,&release,&reserved,&charge]).await?;
+    let kind = if charge == 0 {"failure_refund"} else {"settle"};
+    crate::db::insert_ledger(tx, user, Some(id), &format!("nowpay-internal:{id}"),
+        kind, release, -reserved, charge, Some(&version), None).await
 }
 
 pub(crate) async fn settle_ai_once(db: &Db) -> Result<(), BackendError> {
@@ -439,37 +465,88 @@ pub(crate) async fn settle_ai_once(db: &Db) -> Result<(), BackendError> {
         "unknown" | "waiting" => entry.reconcile(db, &keys).await?,
         _ => {}
     }
-    match entry.purchase_status(db).await?.as_str() {
-        "consumed" => {
-            db.connection()
-                .await?
-                .execute(
-                    "UPDATE ai_tasks SET status='succeeded', settled=nowpay_charge,
+    finish_channel_settlement(db, &entry).await
+}
+
+async fn finish_channel_settlement(db: &Db, entry: &JournalEntry) -> Result<(), BackendError> {
+    let id = entry.attempt.business_id;
+    let user = entry.attempt.user;
+    let channel_status = entry.purchase_status(db).await?;
+    if !matches!(channel_status.as_str(), "consumed" | "failed") { return Ok(()); }
+    let mut client = db.connection().await?;
+    let tx = client.transaction().await?;
+    crate::commerce::lock_account(&tx, user).await?;
+    let Some(current) = tx.query_opt("SELECT reserved FROM ai_tasks WHERE id=$1 AND user_id=$2 AND nowpay_charge=$3 AND status='pending_reconciliation' FOR UPDATE", &[&id,&user,&entry.attempt.amount]).await? else {
+        return Ok(());
+    };
+    if channel_status == "consumed" {
+        let internal: i64 = current.get(0);
+        finish_internal_reservation(&tx, id, internal).await?;
+            tx.execute(
+                    "UPDATE ai_tasks SET status='succeeded', settled=nowpay_charge+reserved,
                 ended_at=now(),safe_error_code=NULL,nowpay_check_after=NULL
                 WHERE id=$1 AND status='pending_reconciliation'",
                     &[&id],
                 )
                 .await?;
-        }
-        "failed" => {
-            db.connection()
-                .await?
-                .execute(
+    } else {
+        finish_internal_reservation(&tx, id, 0).await?;
+            tx.execute(
                     "UPDATE ai_tasks SET status='failed',result_json=NULL,
                 ended_at=now(),safe_error_code='alipay_consumption_failed',nowpay_check_after=NULL
                 WHERE id=$1 AND status='pending_reconciliation'",
                     &[&id],
                 )
                 .await?;
-        }
-        _ => {}
     }
+    tx.commit().await?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    #[ignore = "requires marked local PostgreSQL test database"]
+    async fn mixed_settlement_waits_for_evidence_and_posts_once() {
+        let db = Db::connect(&std::env::var("TEST_DATABASE_URL").unwrap()).await.unwrap();
+        db.migrate().await.unwrap();
+        let mut c = db.connection().await.unwrap();
+        for successful in [false,true] {
+            let user = db.register(&format!("split-{}@example.test",Uuid::new_v4().simple()),
+                "isolated-settlement-password").await.unwrap().id;
+            let task = Uuid::new_v4();
+            let lot = Uuid::new_v4();
+            let tx = c.transaction().await.unwrap();
+            tx.execute("INSERT INTO credit_lots(id,user_id,source,amount,available,rule_version,business_ref)
+                VALUES($1,$2,'promotion',50,50,$3,$4)", &[&lot,&user,&crate::welcome::CAMPAIGN,&lot.to_string()]).await.unwrap();
+            tx.execute("UPDATE credit_accounts SET available=48,frozen=2 WHERE user_id=$1",&[&user]).await.unwrap();
+            tx.execute("INSERT INTO ai_tasks(id,user_id,operation,idempotency_key,payload_sha256,payload_json,rule_version,
+                reserved,nowpay_reserve,nowpay_charge,status,result_json)
+                SELECT $1,$2,operation,$3,repeat('0',64),'{}',version,2,3,3,'pending_reconciliation','{\"text\":\"ok\"}'
+                FROM pricing_rules WHERE operation='text_chat' AND active", &[&task,&user,&task.to_string()]).await.unwrap();
+            crate::commerce::reserve_lots(&tx,user,task,2,true).await.unwrap();
+            tx.commit().await.unwrap();
+            let entry = db.prepare_nowpay(Attempt {app_id:APP.into(),product:PRODUCT.into(),user,
+                purpose:"consume",business_id:task,sku:None,amount:Some(3)}).await.unwrap();
+            c.execute("UPDATE alipay_nowpay_attempts SET status='unknown' WHERE request_id=$1",&[&entry.request_id()]).await.unwrap();
+            entry.record_consumption(&db,&json!({"consume_status":"PROCESSING"})).await.unwrap();
+            finish_channel_settlement(&db,&entry).await.unwrap();
+            assert!(db.get_task(user,task).await.unwrap().result.is_none());
+            assert_eq!(db.balance(user).await.unwrap().frozen,2);
+            let result = if successful {json!({"consume_status":"SUCCEEDED","consumed":3,"remaining":97})}
+                else {json!({"consume_status":"FAILED"})};
+            entry.record_consumption(&db,&result).await.unwrap();
+            let (a,b) = tokio::join!(finish_channel_settlement(&db,&entry),finish_channel_settlement(&db,&entry));
+            a.unwrap(); b.unwrap();
+            let balance = db.balance(user).await.unwrap();
+            assert_eq!((balance.available,balance.frozen,balance.consumed),if successful {(48,0,2)} else {(50,0,0)});
+            let result = db.get_task(user,task).await.unwrap();
+            assert_eq!(result.result.is_some(),successful);
+            assert_eq!(result.settled,if successful {5} else {0});
+        }
+    }
 
     #[tokio::test]
     #[ignore = "requires marked local PostgreSQL test database"]

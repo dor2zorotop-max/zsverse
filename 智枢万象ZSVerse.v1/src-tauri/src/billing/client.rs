@@ -519,6 +519,9 @@ pub fn billing_snapshot() -> Result<Value, AppError> {
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 pub enum AccountRequest {
     Profile,
+    VerifyEmail { language: String },
+    Language,
+    SetLanguage { account_id: String, language: String },
     Avatar,
     UpdateAvatar { png: Option<String> },
     UpdateProfile {
@@ -568,6 +571,25 @@ impl PhonePurpose {
             (Self::Reset,true)=>"/v1/auth/phone/reset/finish",
         }
     }
+}
+
+#[tauri::command]
+pub fn billing_email(input: EmailRequest,state: tauri::State<'_,crate::state::AppState>) -> Result<Value,AppError> {
+    let anonymous = Session {
+        base:cloud_base().ok_or_else(||error("BILLING_DISABLED","云端账户服务尚未配置"))?,
+        token:String::new(),email:String::new(),cloud:true,local_runtime:Some(state.runtime.clone()),
+    };
+    match input {
+        EmailRequest::Status => request(&anonymous,"GET","/v1/auth/email/status",None),
+        EmailRequest::Reset {email,language} => request(&anonymous,"POST","/v1/auth/email/reset/start",Some(json!({ "email":email, "language":language }))),
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(tag="action",rename_all="snake_case",deny_unknown_fields)]
+pub enum EmailRequest {
+    Status,
+    Reset { email: String, language: String },
 }
 
 #[tauri::command]
@@ -625,6 +647,11 @@ pub fn billing_account_request(input: AccountRequest) -> Result<Value, AppError>
     let changed = matches!(&input, AccountRequest::ChangePassword { .. });
     let result = match input {
         AccountRequest::Profile => request(&s, "GET", "/v1/me", None),
+        AccountRequest::VerifyEmail { language } => request(&s,"POST","/v1/auth/email/verify/start",Some(json!({"language":language}))),
+        AccountRequest::Language => request(&s, "GET", "/v1/account/language", None),
+        AccountRequest::SetLanguage { account_id, language } => request(
+            &s, "PUT", "/v1/account/language", Some(json!({"accountId":account_id,"language":language})),
+        ),
         AccountRequest::Avatar => request(&s, "GET", "/v1/account/avatar", None),
         AccountRequest::UpdateAvatar { png } => request(
             &s, "PUT", "/v1/account/avatar", Some(json!({"png":png})),
@@ -935,11 +962,11 @@ mod tests {
     #[test]
     fn cloud_origin_requires_https_without_credentials_or_paths() {
         assert_eq!(
-            normalize_cloud_base("https://192.0.2.10:8843/").unwrap(),
-            "https://192.0.2.10:8843"
+            normalize_cloud_base("https://api.example.invalid:8843/").unwrap(),
+            "https://api.example.invalid:8843"
         );
         for url in [
-            "http://192.0.2.10:8843",
+            "http://api.example.invalid:8843",
             "https://user:secret@example.test",
             "https://example.test/v1",
             "https://example.test?key=secret",

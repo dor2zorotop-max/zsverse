@@ -7,6 +7,7 @@ import { AccountVerification } from '../features/billing/AccountVerification'
 import { AccountAvatar } from '../features/billing/AccountAvatar'
 import { PhoneCodeForm, type PhoneAction } from '../features/billing/PhoneCodeForm'
 import { creditsLabel } from '../features/billing/Presentation'
+import { consumedCredits, availableCredits } from '../features/billing/wallet'
 import { accountApi, http, post, rememberedEmail, setRememberedEmail, type Account, type Session } from './api'
 import { Panel, useData, useOperation } from './shared'
 import { useSiteLanguage } from './siteLocale'
@@ -147,7 +148,7 @@ export function AccountSettings({user, avatar, onAccount, onSignedOut}: {user: A
   const security = useOperation()
   const sms = useData(accountApi.phoneStatus)
   const data = useData(accountApi.wallet)
-  const credits = data.value?.hostedCredits ?? data.value?.credits
+  const balance = data.value ? availableCredits(data.value) : null
   const [name, setName] = useState(user.displayName || '')
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -158,8 +159,8 @@ export function AccountSettings({user, avatar, onAccount, onSignedOut}: {user: A
       <div className="zv-toolbar"><AccountAvatar label={user.displayName||user.email} src={avatar} save={accountApi.updateAvatar}/><strong>{user.displayName || 'ZSVerse 账户'}</strong></div>
       <dl className="zv-detail">
         <dt>邮箱</dt><dd>{user.email}</dd>
-        <dt>可用 Credits</dt><dd>{credits?.available == null ? '待刷新' : creditsLabel(credits.available)}</dd>
-        <dt>累计消费</dt><dd>{credits ? creditsLabel(credits.consumed) : '待刷新'}</dd>
+        <dt>可用 Credits</dt><dd>{balance === null ? '待刷新' : creditsLabel(balance)}</dd>
+        <dt>累计消费</dt><dd>{data.value ? creditsLabel(consumedCredits(data.value)) : '待刷新'}</dd>
       </dl>
       <form className="zv-stack zv-small-form" onSubmit={event=>{
         event.preventDefault()

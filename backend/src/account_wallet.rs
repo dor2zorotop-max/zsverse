@@ -27,6 +27,7 @@ pub async fn snapshot(
     } else {
         None
     };
+    let welcome_available = crate::welcome::available(&*state.db.connection().await?, user.id).await?;
     let ai_acceptance = if user.role == "user" && crate::live_calls::acceptance_account(user.id) {
         state.db.connection().await?.query_one(
             "SELECT COALESCE(jsonb_object_agg(m.operation,a.allowed_calls-a.used_calls),'{}'::jsonb)
@@ -40,7 +41,8 @@ pub async fn snapshot(
     // No sandbox catalog, prizes or synthetic balances are used for ordinary accounts.
     Ok(Json(json!({
         "userId":user.id,"email":user.email,"role":user.role,
-        "credits":state.db.balance(user.id).await?,"hostedCredits":hosted,"aiAcceptance":ai_acceptance,"subscription":subscription,
+        "credits":state.db.balance(user.id).await?,"hostedCredits":hosted,"welcomeCredits":welcome_available,
+        "aiAcceptance":ai_acceptance,"subscription":subscription,
         "subscriptions":state.db.subscriptions(user.id).await?,
         "catalog":if sandbox {state.db.catalog().await?} else if state.config.environment == "production" {
             state.db.launch_catalog().await?
