@@ -1,11 +1,11 @@
-param(
+﻿param(
     [Parameter(Mandatory)][string]$OutputDirectory,
     [switch]$ControlledIngress,
     [ValidatePattern('^[a-fA-F0-9]{40}$')][string]$CertificateThumbprint
 )
 
 $ErrorActionPreference = 'Stop'
-$version = '1.0.4'
+$version = '1.0.5'
 $app = Join-Path $PSScriptRoot '智枢万象ZSVerse.v1'
 $output = New-Item -ItemType Directory -Path $OutputDirectory
 $config = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $app 'src-tauri/tauri.conf.json') | ConvertFrom-Json

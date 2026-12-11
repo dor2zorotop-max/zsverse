@@ -65,7 +65,7 @@ export function Workspace({tab, platform, initialDraft}: {
     } catch (error) {
       if (error instanceof WebApiError && [404,405].includes(error.status)) {
         setBatchAvailable(false)
-        throw new Error('当前服务版本还未启用批量操作。')
+        throw new Error(uiLabel("当前服务版本还未启用批量操作。"))
       }
       throw error
     }
@@ -98,7 +98,7 @@ export function Workspace({tab, platform, initialDraft}: {
 
   async function save(asCopy = false) {
     if (!editing?.title.trim() || !editing.body.trim() || (tab === 'template' && !name.trim())) {
-      throw new Error('请填写标题、正文和必填字段。')
+      throw new Error(uiLabel("请填写标题、正文和必填字段。"))
     }
     const copy = asCopy ? newDraft(editing.platform) : editing
     const draft = {...editing, id: copy.id, createdAt: copy.createdAt, topic: editing.topic || editing.title}
@@ -123,7 +123,7 @@ export function Workspace({tab, platform, initialDraft}: {
     if (!editing) return
     const page = await workspaceApi.list()
     const remote = page.entries.find(row => row.kind === tab && row.id === editing.id && row.value !== null)
-    if (!remote) throw new Error('云端版本已删除或无法读取，可以另存当前内容。')
+    if (!remote) throw new Error(uiLabel("云端版本已删除或无法读取，可以另存当前内容。"))
     choose(remote)
     setLoadConfirm(false)
     await data.reload()
@@ -135,12 +135,12 @@ export function Workspace({tab, platform, initialDraft}: {
     setConfirm(false)
     setEditing(null)
     setRevision(0)
-    operation.setNotice('已删除所选记录。')
+    operation.setNotice(uiLabel("已删除所选记录。"))
     await data.reload()
   }
 
   async function saveAs(other: 'draft' | 'template') {
-    if (!editing?.title.trim() || !editing.body.trim()) throw new Error('请先填写标题与正文。')
+    if (!editing?.title.trim() || !editing.body.trim()) throw new Error(uiLabel("请先填写标题与正文。"))
     const draft = {...editing, ...newDraft(editing.platform), title:editing.title, body:editing.body,
       tags:editing.tags, sellingPoints:editing.sellingPoints, imageSuggestion:editing.imageSuggestion,
       cloudAssetIds:editing.cloudAssetIds, topic:editing.topic || editing.title}
@@ -157,12 +157,12 @@ export function Workspace({tab, platform, initialDraft}: {
     {operation.feedback}
     {!!data.value?.incompatibleCount && <Alert type="warning" showIcon title={uiLabel("有些云端记录的格式无法读取。请在原设备核对。")}/>}
     <div className="zv-workspace-columns">
-      <Panel title={tab === 'draft' ? uiLabel("草稿") : uiLabel("模板")} actions={<Button icon={<Plus size={16}/>} onClick={newEntry} type="primary">{tab === 'draft' ? uiLabel("新建草稿") : '新建模板'}</Button>}>
+      <Panel title={tab === 'draft' ? uiLabel("草稿") : uiLabel("模板")} actions={<Button icon={<Plus size={16}/>} onClick={newEntry} type="primary">{tab === 'draft' ? uiLabel("新建草稿") : uiLabel("新建模板")}</Button>}>
         <div className="zv-toolbar">
           <Input allowClear aria-label={uiLabel("搜索标题和正文")} placeholder={uiLabel("搜索标题和正文")} value={search} onChange={e=>setSearch(e.target.value)} />
           <RefreshButton busy={data.busy} onClick={()=>void data.reload()}/>
           {batchAvailable && <Button icon={<Copy size={16}/>} disabled={!selectedRows.length || operation.busy}
-            onClick={()=>void operation.run(copySelection)}>批量复制{selectedRows.length ? `（${selectedRows.length}）` : ''}</Button>}
+            onClick={()=>void operation.run(copySelection)}>{uiLabel("批量复制")}{selectedRows.length ? `（${selectedRows.length}）` : ''}</Button>}
         </div>
         <LoadState error={data.error} busy={data.busy}>{data.value && (filtered.length ?
           <ul className="zv-record-list">{filtered.map(row => {
@@ -175,11 +175,11 @@ export function Workspace({tab, platform, initialDraft}: {
             </li>
           })}</ul> : <EmptyData text={search ? '未找到匹配记录' : uiLabel("暂无记录")}/>)}</LoadState>
       </Panel>
-      <Panel title={editing ? (revision ? '编辑记录' : '新建记录') : '编辑区'} actions={
+      <Panel title={editing ? (revision ? uiLabel("编辑记录") : uiLabel("新建记录")) : uiLabel("编辑区")} actions={
         revision > 0 && editing ? <Button danger icon={<Trash2 size={16}/>} disabled={operation.busy} onClick={()=>setConfirm(true)}>{uiLabel("删除")}</Button> : null}>
-        {!editing ? <EmptyData text="选择一条记录，或新建内容"/> : <>
+        {!editing ? <EmptyData text={uiLabel("选择一条记录，或新建内容")}/> : <>
           {conflict && <Alert type="warning" showIcon title={uiLabel("此记录已在其他设备修改")}
-            description="当前编辑仍保留。可以另存副本，或载入云端版本并替换当前编辑。"
+            description={uiLabel("当前编辑仍保留。可以另存副本，或载入云端版本并替换当前编辑。")}
             action={<div className="zv-toolbar">
               <Button size="small" disabled={operation.busy} onClick={()=>void operation.run(()=>save(true))}>{uiLabel("另存当前编辑")}</Button>
               <Button size="small" disabled={operation.busy} onClick={()=>setLoadConfirm(true)}>{uiLabel("载入云端版本")}</Button>
@@ -189,7 +189,7 @@ export function Workspace({tab, platform, initialDraft}: {
               loading={assets.busy} disabled={!!assets.error}
               options={assets.value?.entries.map(asset=>({value:asset.id,label:asset.name})) ?? []}
               onChange={cloudAssetIds=>setEditing({...editing,cloudAssetIds})}/></label>
-            {!platform && <label>{uiLabel("发布平台")}<Select value={editing.platform} options={[{value:'xiaohongshu',label:'小红书'},{value:'xianyu',label:'闲鱼'}]} onChange={p=>setEditing({...editing,platform:p})}/></label>}
+            {!platform && <label>{uiLabel("发布平台")}<Select value={editing.platform} options={[{value:'xiaohongshu',label:uiLabel("小红书")},{value:'xianyu',label:uiLabel("闲鱼")}]} onChange={p=>setEditing({...editing,platform:p})}/></label>}
             {tab === 'template' && <>
               <label>{uiLabel("模板名称")}<Input maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label>
               <label>{uiLabel("分类")}<Input maxLength={100} value={category} onChange={e=>setCategory(e.target.value)}/></label>

@@ -40,23 +40,23 @@ function AlipayAuthorization({ onSession }: { onSession?: (session: Session) => 
       setPassword('')
       const url = new URL(next.url)
       if (url.origin !== 'https://openauth.alipay.com' || url.pathname !== '/oauth2/publicAppAuthorize.htm') {
-        throw new Error('支付宝授权链接无效。')
+        throw new Error(uiLabel("支付宝授权链接无效。"))
       }
       setAttempt(next)
-    })}>{bind ? '绑定支付宝账号' : uiLabel("支付宝授权登录")}</Button></div> :
+    })}>{bind ? uiLabel("绑定支付宝账号") : uiLabel("支付宝授权登录")}</Button></div> :
       <div className="zv-toolbar">
         <Button href={attempt.url} target="_blank" rel="noopener noreferrer">{uiLabel("打开支付宝授权")}</Button>
         <Button type="primary" loading={operation.busy} onClick={() => void operation.run(async () => {
           const result = await post<{ status: string; session?: Session }>('/v1/auth/alipay/finish', {
             state: attempt.state, verifier: attempt.verifier,
           })
-          if (result.status === 'pending') throw new Error('请先在支付宝完成授权。')
+          if (result.status === 'pending') throw new Error(uiLabel("请先在支付宝完成授权。"))
           setAttempt(undefined)
           if (result.status === 'signed_in' && result.session && onSession) onSession(result.session)
-          else if (result.status === 'bound') operation.setNotice('支付宝账号已绑定。')
-          else if (result.status === 'unlinked') throw new Error('请先用邮箱登录，在账户设置中绑定支付宝。')
-          else throw new Error('支付宝授权未完成，请重新发起。')
-        })}>{bind ? '完成绑定' : '完成登录'}</Button>
+          else if (result.status === 'bound') operation.setNotice(uiLabel("支付宝账号已绑定。"))
+          else if (result.status === 'unlinked') throw new Error(uiLabel("请先用邮箱登录，在账户设置中绑定支付宝。"))
+          else throw new Error(uiLabel("支付宝授权未完成，请重新发起。"))
+        })}>{bind ? uiLabel("完成绑定") : uiLabel("完成登录")}</Button>
         <Button disabled={operation.busy} onClick={() => setAttempt(undefined)}>{uiLabel("取消")}</Button>
       </div>}
   </div>
@@ -155,7 +155,7 @@ export function AccountSettings({user, avatar, onAccount, onSignedOut}: {user: A
     {user.mustChangePassword && <Alert title={uiLabel("请先修改临时密码")} type="warning" showIcon/>}
     {!user.mustChangePassword && <Panel title={uiLabel("个人资料")}>
       {profile.feedback}
-      <div className="zv-toolbar"><AccountAvatar label={user.displayName||user.email} src={avatar} save={accountApi.updateAvatar}/><strong>{user.displayName || 'ZSVerse 账户'}</strong></div>
+      <div className="zv-toolbar"><AccountAvatar label={user.displayName||user.email} src={avatar} save={accountApi.updateAvatar}/><strong>{user.displayName || uiLabel("ZSVerse 账户")}</strong></div>
       <dl className="zv-detail">
         <dt>{uiLabel("邮箱")}</dt><dd>{user.email}</dd>
         <dt>{uiLabel("可用 Credits")}</dt><dd>{balance === null ? uiLabel("待刷新") : creditsLabel(balance)}</dd>
@@ -166,7 +166,7 @@ export function AccountSettings({user, avatar, onAccount, onSignedOut}: {user: A
         void profile.run(async()=>{
           await accountApi.displayName(name.trim())
           onAccount(await accountApi.profile())
-          profile.setNotice('用户资料已更新。')
+          profile.setNotice(uiLabel("用户资料已更新。"))
         })
       }}>
         <label>{uiLabel("显示名称")}<Input value={name} maxLength={60} required onChange={e=>setName(e.target.value)}/></label>

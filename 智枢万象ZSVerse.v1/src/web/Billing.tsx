@@ -32,7 +32,7 @@ function Records({inspect}: {inspect: (id:string)=>void}) {
     <form className="zv-fields" onSubmit={event=>{event.preventDefault();setQuery({...filter,offset:0})}}>
       <label>{uiLabel("开始日期")}<Input type="date" value={filter.from} onChange={e=>setFilter({...filter,from:e.target.value})}/></label>
       <label>{uiLabel("结束日期")}<Input type="date" min={filter.from} value={filter.to} onChange={e=>setFilter({...filter,to:e.target.value})}/></label>
-      <label>{uiLabel("业务类型")}<Select value={filter.kind} options={['','copywriting','text_chat','image_generation','image_edit','vision'].map(value=>({value,label:value?operationLabel(value):'全部'}))} onChange={value=>setFilter({...filter,kind:value})}/></label>
+      <label>{uiLabel("业务类型")}<Select value={filter.kind} options={['','copywriting','text_chat','image_generation','image_edit','vision'].map(value=>({value,label:value?operationLabel(value):uiLabel("全部")}))} onChange={value=>setFilter({...filter,kind:value})}/></label>
       <label>{uiLabel("任务或订单号")}<Input value={filter.q} maxLength={128} onChange={e=>setFilter({...filter,q:e.target.value})}/></label>
       <div className="zv-align-end"><Button htmlType="submit" type="primary" loading={data.busy}>{uiLabel("查询")}</Button></div>
     </form>
@@ -44,10 +44,10 @@ function Records({inspect}: {inspect: (id:string)=>void}) {
           <td><Tag>{task.status==='succeeded'||task.status==='settled'?uiLabel("已完成"):statusLabel(task.status)}</Tag></td>
           <td>{creditsLabel(task.settled)}</td><td><Button type="link" onClick={()=>inspect(task.id)}>{uiLabel("查看")}</Button></td>
         </tr>)}</tbody>
-      </table></div> : <EmptyData text="暂无使用记录"/>}
+      </table></div> : <EmptyData text={uiLabel("暂无使用记录")}/>}
       <div className="zv-toolbar">
         <Button disabled={!query.offset} onClick={()=>setQuery({...query,offset:query.offset-20})}>{uiLabel("上一页")}</Button>
-        <span>第 {query.offset/20+1} 页</span>
+        <span>{uiLabel('第 {page} 页').replace('{page}', String(query.offset/20+1))}</span>
         <Button disabled={query.offset+20>=data.value.total} onClick={()=>setQuery({...query,offset:query.offset+20})}>{uiLabel("下一页")}</Button>
       </div>
     </>}</LoadState>
@@ -131,7 +131,7 @@ export function Billing({page}: {page:'wallet'|'recharge'|'orders'|'usage'|'lott
   const wallet = data.value
   return <div className="zv-stack">
     {operation.feedback}
-    {page!=='usage' && <Panel title={{wallet:'Credits 账户',recharge:'Credits 充值',orders:'订单中心',lottery:'抽奖活动'}[page]} actions={<RefreshButton busy={data.busy} onClick={()=>void data.reload()}/>}>
+    {page!=='usage' && <Panel title={{wallet:uiLabel("Credits 账户"),recharge:uiLabel("Credits 充值"),orders:uiLabel("订单中心"),lottery:uiLabel("抽奖活动")}[page]} actions={<RefreshButton busy={data.busy} onClick={()=>void data.reload()}/>}>
       <LoadState busy={data.busy} error={data.error}>
         {page==='orders' && <p className="zv-muted">{uiLabel("智枢万象 ZSVerse")}</p>}
         {wallet?.hostedCredits && page==='wallet' && <div className="zv-stack">

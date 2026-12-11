@@ -35,12 +35,12 @@ export function AssetUpload({onUploaded}: {onUploaded: (asset: Asset) => void}) 
     if (!file) return
     void operation.run(async()=>{
       if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
-        throw new Error('请选择不超过 8 MiB 的 PNG、JPEG 或 WebP 图片。')
+        throw new Error(uiLabel("请选择不超过 8 MiB 的 PNG、JPEG 或 WebP 图片。"))
       }
       onUploaded(await assetsApi.upload(file,file.name))
       setFile(null)
       setField(current=>current+1)
-      operation.setNotice('图片已保存到素材库。')
+      operation.setNotice(uiLabel("图片已保存到素材库。"))
     })
   }}>
     {operation.feedback}
@@ -68,7 +68,7 @@ export default function Assets() {
               <Button icon={<Download size={15}/>} disabled={operation.busy} onClick={()=>void operation.run(async()=>downloadFile(await assetsApi.read(item.id),item.name))}>{uiLabel("下载原图")}</Button>
               <Button danger icon={<Trash2 size={15}/>} disabled={operation.busy} onClick={()=>setRemove(item)}>{uiLabel("删除")}</Button>
             </div>
-          </article>)}</div> : <EmptyData text="暂无图片素材"/>)}
+          </article>)}</div> : <EmptyData text={uiLabel("暂无图片素材")}/>)}
       </LoadState>
     </Panel>
     <Modal centered open={!!remove} title={uiLabel("确认删除图片？")} okText="删除" cancelText="取消" okButtonProps={{danger:true}} confirmLoading={operation.busy} onCancel={()=>setRemove(null)} onOk={()=>void operation.run(async()=>{

@@ -25,7 +25,7 @@ export function CreditsWheel({lottery, history = [], draw, busy, rotation = 0, s
   const available = !!lottery?.available && weighted.length > 0 && !!onDraw
   return <section className="zv-wheel" aria-label={uiLabel("Credits 幸运转盘")}>
     <div className="zv-wheel-stage">
-      <header><h3>{uiLabel("Credits 幸运转盘")}</h3><p>{lottery?.campaign?.rules.description ?? '充值赠券活动筹备中'}</p></header>
+      <header><h3>{uiLabel("Credits 幸运转盘")}</h3><p>{lottery?.campaign?.rules.description ?? uiLabel("充值赠券活动筹备中")}</p></header>
       <div className="zv-wheel-assembly">
         <svg viewBox="0 0 400 400" aria-hidden="true" className={spinning ? 'zv-wheel-disc spinning' : 'zv-wheel-disc'}
           style={{transform: `rotate(${rotation}deg)`}} onTransitionEnd={onStop}>
@@ -36,7 +36,7 @@ export function CreditsWheel({lottery, history = [], draw, busy, rotation = 0, s
           <circle cx="200" cy="200" r="185" fill="#102a42"/>
           {sectors.map(({start, end, midpoint, percent}, index) => {
             const prize = weighted.length ? prizes[index] : undefined
-            const label = prize ? (prize.credits ? creditsLabel(prize.credits) : '未中奖') : ''
+            const label = prize ? (prize.credits ? creditsLabel(prize.credits) : uiLabel("未中奖")) : ''
             const narrow = percent < 8
             const [x, y] = point(midpoint, narrow ? 139 : 118)
             const angle = narrow ? midpoint + (midpoint > 180 ? 90 : -90) : 0
@@ -62,12 +62,12 @@ export function CreditsWheel({lottery, history = [], draw, busy, rotation = 0, s
       </div>
       <p className="zv-wheel-result" role="status">{spinning ? uiLabel("转盘正在停靠…") : latest ?
         `${latest.prizeName} · ${creditsLabel(latest.credits)} Credits` : available ?
-          (lottery?.drawsRemaining ? '点击转盘开始抽奖' : '暂无可用抽奖券') : uiLabel("活动暂未开放")}</p>
+          (lottery?.drawsRemaining ? uiLabel("点击转盘开始抽奖") : uiLabel("暂无可用抽奖券")) : uiLabel("活动暂未开放")}</p>
     </div>
     <div className="zv-wheel-details">
       <section><h3><Ticket size={18}/>{uiLabel("我的抽奖券")}</h3>
         <dl>{[
-          ['可用', lottery?.drawsRemaining], ['已使用', lottery?.drawsUsed], ['已过期', lottery?.drawsExpired],
+          [uiLabel("可用"), lottery?.drawsRemaining], [uiLabel("已使用"), lottery?.drawsUsed], [uiLabel("已过期"), lottery?.drawsExpired],
         ].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl>
       </section>
       <section><h3><CircleHelp size={18}/>{uiLabel("奖池与概率")}</h3>
@@ -79,7 +79,7 @@ export function CreditsWheel({lottery, history = [], draw, busy, rotation = 0, s
               <td>{creditsLabel(prize.credits)}</td><td>{percent.toLocaleString('zh-CN',{maximumFractionDigits:4})}%</td><td>{prize.remaining ?? '—'}</td></tr>
           })}</tbody>
         </table></div> : <><p>{uiLabel("活动开启后公布奖项与概率。")}</p><div className="zv-wheel-tiers">
-          {ticketTiers.slice(1).map(([amount, tickets])=><span key={amount}>¥{amount}<b>{tickets} 张</b></span>)}
+          {ticketTiers.slice(1).map(([amount, tickets])=><span key={amount}>¥{amount}<b>{uiLabel('{n} 张').replace('{n}',String(tickets))}</b></span>)}
         </div></>}
       </section>
       <section><h3><History size={18}/>{uiLabel("抽奖记录")}</h3>

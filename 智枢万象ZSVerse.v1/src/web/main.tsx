@@ -98,7 +98,7 @@ function PlatformWorkspace({platform,onUseDraft}: {platform:Draft['platform'];on
   const storage = useMemo(createPublishStorage,[])
   return <div className="zv-stack">
     <div><Segmented aria-label={uiLabel("平台工作区")} value={view} onChange={setView} options={[
-      {value:'publish',label:'发布准备'},{value:'copy',label:'创作文案'},{value:'drafts',label:'平台草稿'},
+      {value:'publish',label:uiLabel("发布准备")},{value:'copy',label:uiLabel("创作文案")},{value:'drafts',label:uiLabel("平台草稿")},
     ]}/></div>
     {view==='publish' && <PublishCenter storage={storage} initialPlatform={platform}/>}
     {view==='copy' && <Studio mode="copy" platform={platform} onUseDraft={onUseDraft}/>}
@@ -167,7 +167,7 @@ function Workbench({user,onAccount,onSignedOut}: {user: Account;onAccount:(user:
         <Button className="zv-mobile-nav" type="text" aria-label={uiLabel("打开导航")} icon={<Menu size={19}/>} onClick={()=>setNavigation(true)}/>
         <h1>{labelFor(destination.label)}</h1>
         <Button type="text" onClick={()=>selectLanguage(language==='en-US'?'zh-CN':'en-US')} aria-label={copy(['切换为英文','Switch to Chinese'])}>{language==='en-US'?'中文':'EN'}</Button>
-        <Dropdown trigger={['click']} menu={{items:[{key:'settings',label:'账户资料'},{key:'wallet',label:'Credits 钱包'},{key:'logout',label:'退出登录'}],onClick:({key})=>{
+        <Dropdown trigger={['click']} menu={{items:[{key:'settings',label:uiLabel("账户资料")},{key:'wallet',label:uiLabel("Credits 钱包")},{key:'logout',label:uiLabel("退出登录")}],onClick:({key})=>{
           if(key==='settings'||key==='wallet')go(key)
           if(key==='logout')void operation.run(async()=>{await accountApi.logout();onSignedOut()})
         }}}>
@@ -200,7 +200,7 @@ function App() {
     void accountApi.profile().then(profile=>{if(active)setUser(profile)}).catch(error=>{
       if(!active)return
       if(error instanceof WebApiError && error.status===401)setSessionToken('')
-      else setNotice('暂时无法恢复登录，请重试。')
+      else setNotice(uiLabel('暂时无法恢复登录，请重试。'))
     })
       .finally(()=>{if(active)setRestoring(false)})
     return()=>{active=false}

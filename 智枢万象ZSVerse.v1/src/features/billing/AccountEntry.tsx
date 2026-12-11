@@ -139,9 +139,9 @@ export function AccountEntry({ wallet, openWallet, requireLogin=false, onAuthent
   if(newPassword!==confirm)throw {detail:'两次新密码不一致。'}
   if(newPassword===password)throw {detail:'新密码不能与当前密码相同。'}
   await request({action:'change_password',current_password:password,new_password:newPassword})
-  setPassword('');setNewPassword('');setConfirm('');setProfile(null);setView('login');setNotice('密码已更新，所有旧会话已退出，请重新登录。');changed()
+  setPassword('');setNewPassword('');setConfirm('');setProfile(null);setView('login');setNotice(uiLabel("密码已更新，所有旧会话已退出，请重新登录。"));changed()
  })
- const menu=[{key:'profile',label:'账户资料'},{key:'password',label:'修改密码'},{type:'divider' as const},{key:'钱包',label:'额度钱包'},{key:'消费记录',label:'消费记录'},{key:'订单',label:'订单'},{type:'divider' as const},{key:'logout',label:'退出登录',danger:true}]
+ const menu=[{key:'profile',label:uiLabel("账户资料")},{key:'password',label:'修改密码'},{type:'divider' as const},{key:'钱包',label:'额度钱包'},{key:'消费记录',label:'消费记录'},{key:'订单',label:'订单'},{type:'divider' as const},{key:'logout',label:uiLabel("退出登录"),danger:true}]
  const displayedBalance = wallet ? availableCredits(wallet) : null
  const control=<Button className="account-entry" aria-label={profile?uiLabel("个人账户"):uiLabel("登录或注册")} onClick={()=>{if(!profile){setError('');setView('login')}}}><Avatar size={30} src={avatar} icon={!profile?<UserOutlined/>:undefined}>{profile?(profile.displayName||profile.email).slice(0,1).toUpperCase():null}</Avatar><span>{profile?.displayName||profile?.email||uiLabel("登录 / 注册")}</span>{profile&&wallet&&<small>{displayedBalance === null ? uiLabel("额度待刷新") : `${creditsLabel(displayedBalance)} Credits`}</small>}</Button>
  return <>
@@ -186,7 +186,7 @@ export function AccountEntry({ wallet, openWallet, requireLogin=false, onAuthent
     {view==='login'&&!register&&!phoneLogin&&alipayEnabled&&<div className="account-form">
      <Button disabled={busy} onClick={()=>void run(async()=>{
       await invoke('billing_alipay',{action:'start'})
-      setAlipayPending(true);setNotice('请在浏览器完成支付宝授权。')
+      setAlipayPending(true);setNotice(uiLabel("请在浏览器完成支付宝授权。"))
      })}>{alipayPending?uiLabel("重新打开支付宝授权"):uiLabel("支付宝授权登录")}</Button>
      {alipayPending&&<Button type="primary" disabled={busy} onClick={()=>void run(async()=>{
       const result=await invoke<{status:string}>('billing_alipay',{action:'finish'})
@@ -197,7 +197,7 @@ export function AccountEntry({ wallet, openWallet, requireLogin=false, onAuthent
       setPassword('');setView(null);changed()
      })}>{uiLabel("完成支付宝登录")}</Button>}
     </div>}
-    {view==='profile'&&profile&&<form onSubmit={e=>{e.preventDefault();void run(async()=>{await request({action:'update_profile',display_name:name});const p=await request<Profile>({action:'profile'});setProfile(p);setNotice('账户资料已保存。')})}}>
+    {view==='profile'&&profile&&<form onSubmit={e=>{e.preventDefault();void run(async()=>{await request({action:'update_profile',display_name:name});const p=await request<Profile>({action:'profile'});setProfile(p);setNotice(uiLabel("账户资料已保存。"))})}}>
      <div className="account-profile">{status?.cloudConfigured
        ? <AccountAvatar label={profile.displayName||profile.email} src={avatar} save={saveAvatar}/>
        : <Avatar size={44}>{(profile.displayName||profile.email).slice(0,1).toUpperCase()}</Avatar>}<span>{profile.email}</span></div>

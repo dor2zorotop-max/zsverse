@@ -22,25 +22,25 @@ const imageFormat: Record<string, string> = {png:'image/png',jpg:'image/jpeg',jp
 
 function toImage(image: NonNullable<NonNullable<AiTask['result']>['images']>[number]): Blob {
   const type = imageFormat[image.format]
-  if (!type || !image.base64) throw new Error('生成图片格式不支持。')
+  if (!type || !image.base64) throw new Error(uiLabel("生成图片格式不支持。"))
   return new Blob([Uint8Array.from(atob(image.base64), char => char.charCodeAt(0))], {type})
 }
 
 function referenceAsPng(file: Blob): Promise<string> {
   if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-    return Promise.reject(new Error('请选择不超过 5 MB 的 PNG、JPEG 或 WebP 图片。'))
+    return Promise.reject(new Error(uiLabel("请选择不超过 5 MB 的 PNG、JPEG 或 WebP 图片。")))
   }
   return createImageBitmap(file).then(bitmap => {
     try {
-      if (bitmap.width > 4096 || bitmap.height > 4096) throw new Error('参考图最长边须不超过 4096 像素。')
+      if (bitmap.width > 4096 || bitmap.height > 4096) throw new Error(uiLabel("参考图最长边须不超过 4096 像素。"))
       const canvas = document.createElement('canvas')
       canvas.width = bitmap.width
       canvas.height = bitmap.height
       const context = canvas.getContext('2d')
-      if (!context) throw new Error('无法读取参考图。')
+      if (!context) throw new Error(uiLabel("无法读取参考图。"))
       context.drawImage(bitmap, 0, 0)
       const base64 = canvas.toDataURL('image/png').split(',')[1]
-      if (!base64 || base64.length > 6 * 1024 * 1024) throw new Error('转换后的 PNG 过大，请选更小的参考图。')
+      if (!base64 || base64.length > 6 * 1024 * 1024) throw new Error(uiLabel("转换后的 PNG 过大，请选更小的参考图。"))
       return base64
     } finally {
       bitmap.close()
@@ -75,7 +75,7 @@ function ReturnedImage({item, index, id, onReference}: {
       {onReference && <Button disabled={!preview} icon={<ImagePlus size={15}/>} onClick={()=>onReference(new File([toImage(item)],name,{type:imageFormat[item.format]}))}>{uiLabel("作为参考图")}</Button>}
       <Button disabled={!preview} loading={operation.busy} icon={<ImagePlus size={15}/>} onClick={()=>void operation.run(async()=>{
         await assetsApi.upload(toImage(item),name)
-        operation.setNotice('已保存到素材库。')
+        operation.setNotice(uiLabel("已保存到素材库。"))
       })}>{uiLabel("保存到素材库")}</Button>
     </div>
     {operation.feedback}
@@ -121,7 +121,7 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
   const available = wallet.value ? taskCredits(wallet.value, kind) : 0
   const canSubmit = acceptance ? remaining > 0 : !!pricing && available >= pricing.reserve
   const isImage = imageTypes.includes(kind)
-  const promptLabel = kind === 'copywriting' ? '主题或商品要点' : naturalChat || kind === 'text_chat' ? '消息' : '提示词'
+  const promptLabel = kind === 'copywriting' ? uiLabel("主题或商品要点") : naturalChat || kind === 'text_chat' ? uiLabel("消息") : uiLabel("提示词")
   const requiresImage = referenceTypes.includes(kind)
   const needsCount = ['copywriting','image_generation'].includes(kind)
   const threads = conversations.value?.filter(entry=>entry.value.mode===mode) ?? []
@@ -141,8 +141,8 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
   }
 
   async function submit() {
-    if (!prompt.trim()) throw new Error('请输入消息。')
-    if (!canSubmit) throw new Error('此操作当前没有可用的调用额度。')
+    if (!prompt.trim()) throw new Error(uiLabel("请输入消息。"))
+    if (!canSubmit) throw new Error(uiLabel("此操作当前没有可用的调用额度。"))
     const input = prompt.trim()
     const text = documentFile ? documentPrompt(input,documentFile) : input
     const payload: Record<string, unknown> = {origin:'workbench', prompt:kind==='text_chat' ? await continueText(conversation,text) : text}
@@ -157,7 +157,7 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
         if (image) reference = toImage(image)
       }
       if (!reference && naturalChat && lastReference) reference = await assetsApi.read(lastReference)
-      if (!reference) throw new Error('请选择参考图片。')
+      if (!reference) throw new Error(uiLabel("请选择参考图片。"))
       payload.referenceBase64 = await referenceAsPng(reference)
     }
     const signature = JSON.stringify({kind,payload,conversation:conversation?.id})
@@ -179,7 +179,7 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
     try {
       await saveLink(link)
     } catch {
-      throw new Error('任务已提交。对话保存失败，可重试关联任务。')
+      throw new Error(uiLabel("任务已提交。对话保存失败，可重试关联任务。"))
     }
   }
 
@@ -221,7 +221,7 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
     {operation.feedback}
     {wallet.error && <Alert type="error" title={wallet.error} action={<RefreshButton onClick={()=>void wallet.reload()}/>} />}
     {wallet.value?.provider === 'mock' && <Alert type="warning" title={uiLabel("预览环境，生成内容仅供参考。")}/>}
-    <Panel title={naturalChat ? conversation?.value.title || uiLabel("新对话") : '对话'} actions={<div className="zv-toolbar">
+    <Panel title={naturalChat ? conversation?.value.title || uiLabel("新对话") : uiLabel("对话")} actions={<div className="zv-toolbar">
     {naturalChat&&<Button type="text" aria-label={uiLabel("对话历史")} aria-expanded={historyOpen} title={uiLabel("对话历史")} icon={<ChevronDown size={17}/>} onClick={()=>setHistoryOpen(open=>!open)}/>}
     <Button icon={<Plus size={15}/>} disabled={operation.busy||!!unlinked} onClick={()=>{
       setConversation(undefined)
@@ -272,7 +272,7 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
       </>}
     </Panel>
     <div className="zv-studio-layout">
-      <Panel title={mode === 'copy' ? '创作请求' : uiLabel("发送消息")}>
+      <Panel title={mode === 'copy' ? uiLabel("创作请求") : uiLabel("发送消息")}>
         <form className={naturalChat ? 'zv-composer' : 'zv-stack'} onDragOver={event=>{if(naturalChat)event.preventDefault()}} onDrop={event=>{
           if(!naturalChat)return
           event.preventDefault()
@@ -281,13 +281,13 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
           else if(dropped){setFile(dropped);setAssetId('');setDocumentFile(undefined)}
         }} onSubmit={event=>{event.preventDefault(); void operation.run(submit)}}>
           {!naturalChat && <div className="zv-fields">
-            {mode === 'image' && <label>{uiLabel("操作")}<Select aria-label={uiLabel("操作")} value={kind} options={[{value:'image_generation',label:'生成图片'},{value:'image_edit',label:'编辑图片'}]} onChange={value=>{setKind(value);setCount(1)}}/></label>}
-            {kind === 'copywriting' && !platform && <label>{uiLabel("发布平台")}<Select value={channel} options={[{value:'xianyu',label:'闲鱼'},{value:'xiaohongshu',label:'小红书'}]} onChange={setChannel}/></label>}
-            {kind === 'copywriting' && <label>{uiLabel("风格")}<Select value={style} options={['专业实用','真实分享','简明直接'].map(value=>({value}))} onChange={setStyle}/></label>}
+            {mode === 'image' && <label>{uiLabel("操作")}<Select aria-label={uiLabel("操作")} value={kind} options={[{value:'image_generation',label:uiLabel("生成图片")},{value:'image_edit',label:uiLabel("编辑图片")}]} onChange={value=>{setKind(value);setCount(1)}}/></label>}
+            {kind === 'copywriting' && !platform && <label>{uiLabel("发布平台")}<Select value={channel} options={[{value:'xianyu',label:uiLabel("闲鱼")},{value:'xiaohongshu',label:uiLabel("小红书")}]} onChange={setChannel}/></label>}
+            {kind === 'copywriting' && <label>{uiLabel("风格")}<Select value={style} options={(['专业实用','真实分享','简明直接'] as const).map(value=>({value,label:uiLabel(value)}))} onChange={setStyle}/></label>}
             {isImage && !naturalChat && <label>{uiLabel("图像尺寸")}<Select value={size} options={sizes.map(value=>({value,label:value.replace('x',' × ')}))} onChange={setSize}/></label>}
             {needsCount && !naturalChat && <label>{uiLabel("生成数量")}<InputNumber min={1} max={kind === 'copywriting' ? 3 : acceptance ? 1 : 4} value={kind === 'image_generation' && acceptance ? 1 : count} onChange={value=>setCount(value ?? 1)}/></label>}
           </div>}
-          <label>{!naturalChat && promptLabel}<Input.TextArea aria-label={promptLabel} placeholder={naturalChat ? '输入消息或描述想生成的图片…' : undefined} value={prompt} onChange={e=>setPrompt(e.target.value)} rows={naturalChat ? 3 : 7} maxLength={8000} required
+          <label>{!naturalChat && promptLabel}<Input.TextArea aria-label={promptLabel} placeholder={naturalChat ? uiLabel("输入消息或描述想生成的图片…") : undefined} value={prompt} onChange={e=>setPrompt(e.target.value)} rows={naturalChat ? 3 : 7} maxLength={8000} required
             onPaste={event=>{const attachment=event.clipboardData.files[0];if(naturalChat&&attachment){event.preventDefault();if(isDocumentFile(attachment))attachDocument(attachment);else{setFile(attachment);setAssetId('');setDocumentFile(undefined)}}}}
             onKeyDown={event=>{if(naturalChat&&event.key==='Enter'&&!event.shiftKey&&!event.nativeEvent.isComposing){event.preventDefault();if(canSubmit&&prompt.trim()&&!unlinked)event.currentTarget.form?.requestSubmit()}}}/></label>
           {naturalChat && <input ref={attachment} type="file" hidden accept="image/png,image/jpeg,image/webp" onChange={event=>{
@@ -308,15 +308,15 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
             {file && <Tag closable onClose={()=>setFile(null)}>{file.name}</Tag>}
             <Button type="primary" htmlType="submit" icon={<Send size={16}/>} aria-label={naturalChat?uiLabel("发送"):undefined} title={naturalChat?uiLabel("发送"):undefined}
             disabled={!canSubmit||!prompt.trim()||!!unlinked}
-            loading={operation.busy}>{naturalChat ? null : mode === 'copy' ? '提交任务' : kind === 'image_edit' ? '编辑图片' : uiLabel("生成图片")}</Button></div>
+            loading={operation.busy}>{naturalChat ? null : mode === 'copy' ? uiLabel("提交任务") : kind === 'image_edit' ? uiLabel("编辑图片") : uiLabel("生成图片")}</Button></div>
         </form>
       </Panel>
-      <Panel title={naturalChat ? uiLabel("对话消息") : '任务结果'} actions={!naturalChat && task && <RefreshButton busy={operation.busy} onClick={()=>void operation.run(()=>detail(task.id))}/>}>
+      <Panel title={naturalChat ? uiLabel("对话消息") : uiLabel("任务结果")} actions={!naturalChat && task && <RefreshButton busy={operation.busy} onClick={()=>void operation.run(()=>detail(task.id))}/>}>
         {naturalChat && conversation?.value.turns.map(turn=>{
           const response = turn.taskId===task?.id ? task : list.value?.entries.find(entry=>entry.id===turn.taskId)
           return <article className="zv-chat-turn" key={turn.taskId}><p>{turn.prompt}</p>{response?.id!==task?.id && response?.result?.text && <div>{response.result.text}</div>}</article>
         })}
-        {!task ? (naturalChat ? <p className="zv-assistant-empty">{uiLabel("有什么可以帮你？")}</p> : <EmptyData text="选择记录查看，或提交新的任务"/>) : <>
+        {!task ? (naturalChat ? <p className="zv-assistant-empty">{uiLabel("有什么可以帮你？")}</p> : <EmptyData text={uiLabel("选择记录查看，或提交新的任务")}/>) : <>
           {!naturalChat&&<div className="zv-toolbar"><Tag>{statusLabel(task.status)}</Tag><span>{operationLabel(task.operation)}</span></div>}
           {task.status === 'pending_reconciliation' && <Alert type="warning" title={uiLabel("结果待核对，额度保持冻结。请查询原任务状态。")}/>}
           {task.result?.simulated && <Tag>{uiLabel("预览结果")}</Tag>}
@@ -348,7 +348,7 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
             <button type="button" aria-pressed={item.id === task?.id} onClick={()=>void operation.run(()=>detail(item.id))}>
               <strong>{operationLabel(item.operation)} · {statusLabel(item.status)}</strong><span>{dateLabel(item.createdAt)}</span>
             </button>
-          </li>)}</ul> : <EmptyData text="尚无 AI 任务"/>)}
+          </li>)}</ul> : <EmptyData text={uiLabel("尚无 AI 任务")}/>)}
       </LoadState>
     </Panel>}
     <Modal centered title={uiLabel("重命名对话")} open={rename!==undefined} onCancel={()=>setRename(undefined)} confirmLoading={operation.busy}

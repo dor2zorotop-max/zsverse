@@ -1,3 +1,4 @@
+import {label as uiLabel} from '../../web/siteLocale'
 import { invoke } from '@tauri-apps/api/core'
 export type Platform = 'xiaohongshu' | 'xianyu'
 export type Post = { id:string; platform:Platform; title:string; summary:string; url:string; keyword:string; sourceType:string; authorization:string; acquiredAt:string; publishedAt:string|null; likes:number|null; favorites:number|null; comments:number|null; heat:number|null; completeness:number }
@@ -19,7 +20,7 @@ export const platformRequest=<T,>(input:Record<string,unknown>)=>browserTranspor
   ? browserTransport.request<T>(input) : invoke<T>('platform_request',{input})
 export const openSource=(url:string)=>browserTransport
   ? browserTransport.open(url) : invoke<void>('platform_open_source',{url})
-export const platformLabel=(p:string)=>p==='xianyu'?'闲鱼':'小红书'
+export const platformLabel=(p:string)=>p==='xianyu'?uiLabel('闲鱼'):uiLabel('小红书')
 export const metric=(n:number|null|undefined)=>n==null?'UNKNOWN':Number.isInteger(n)?String(n):n.toFixed(1)
 export const followupLabels:Record<string,string>={pending:'待联系',contacted:'已联系',replied:'已回复',interested:'有合作意向',converted:'已成交',no_demand:'暂无需求',refused:'拒绝联系'}
 export const publishLabels:Record<string,string>={draft:'草稿',review:'待审核',ready:'待发布',publishing:'发布中（人工）',published:'发布成功（人工确认）',failed:'发布失败（人工确认）',manual:'待人工处理'}
