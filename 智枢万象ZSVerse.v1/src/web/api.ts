@@ -281,7 +281,7 @@ export const assetsApi = {
     const {entries} = await http<{entries: Asset[]}>('/v1/assets')
     return {entries:entries.map(displayAssetName)}
   },
-  read: async (id: string) => (await send(`/v1/assets/${encodeURIComponent(id)}`)).blob(),
+  read: async (id: string, signal?: AbortSignal) => (await send(`/v1/assets/${encodeURIComponent(id)}`, {signal})).blob(),
   upload: async (data: Blob, name: string) => displayAssetName(await http<Asset>('/v1/assets', {
     method: 'POST',
     headers: {'Content-Type': data.type, 'X-Asset-Name': encodeURIComponent(name)},

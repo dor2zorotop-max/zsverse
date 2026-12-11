@@ -1,11 +1,12 @@
 import {label as uiLabel} from './siteLocale'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Image, Modal } from 'antd'
 import { Download, Trash2, Upload } from 'lucide-react'
 import { assetsApi, downloadFile, type Asset } from './api'
 import { EmptyData, LoadState, Panel, RefreshButton, useData, useOperation } from './shared'
 
 export function AssetImage({ asset, compact }: {asset: Asset; compact?: boolean}) {
+  const container = useRef<HTMLDivElement>(null)
   const [url, setUrl] = useState('')
   const [error, setError] = useState(false)
   useEffect(() => {
@@ -13,17 +14,32 @@ export function AssetImage({ asset, compact }: {asset: Asset; compact?: boolean}
     let objectUrl: string | undefined
     setUrl('')
     setError(false)
-    void assetsApi.read(asset.id).then(blob=>{
+    const controller = new AbortController()
+    const load = () => void assetsApi.read(asset.id, controller.signal).then(blob=>{
       if (active) {
         objectUrl = URL.createObjectURL(blob)
         setUrl(objectUrl)
       }
     }).catch(()=>{if(active)setError(true)})
-    return ()=>{active=false; if(objectUrl) URL.revokeObjectURL(objectUrl)}
+    const observer = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver(entries=>{
+      if (entries.some(entry=>entry.isIntersecting)) {
+        observer?.disconnect()
+        load()
+      }
+    }, {rootMargin: '200px'})
+    if (observer && container.current) observer.observe(container.current)
+    else load()
+    return ()=>{
+      active=false
+      observer?.disconnect()
+      controller.abort()
+      if(objectUrl) URL.revokeObjectURL(objectUrl)
+    }
   }, [asset.id])
-  if (error) return <div className="zv-asset-placeholder" role="status">{uiLabel("预览无法读取")}</div>
-  if (!url) return <div className="zv-asset-placeholder" role="status">{uiLabel("正在加载图片")}</div>
-  return <Image className={compact ? 'zv-asset-compact' : undefined} src={url} alt={asset.name} loading="lazy"/>
+  return <div ref={container}>{url ?
+    <Image className={compact ? 'zv-asset-compact' : undefined} src={url} alt={asset.name} loading="lazy"/> :
+    <div className="zv-asset-placeholder" role="status">{error ? uiLabel("预览无法读取") : uiLabel("正在加载图片")}</div>}
+  </div>
 }
 
 export function AssetUpload({onUploaded}: {onUploaded: (asset: Asset) => void}) {
