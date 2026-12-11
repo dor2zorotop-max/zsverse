@@ -512,6 +512,7 @@ mod tests {
     async fn mixed_settlement_waits_for_evidence_and_posts_once() {
         let db = Db::connect(&std::env::var("TEST_DATABASE_URL").unwrap()).await.unwrap();
         db.migrate().await.unwrap();
+        db.seed_test_rules().await.unwrap();
         let mut c = db.connection().await.unwrap();
         for successful in [false,true] {
             let user = db.register(&format!("split-{}@example.test",Uuid::new_v4().simple()),

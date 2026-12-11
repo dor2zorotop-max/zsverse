@@ -192,7 +192,10 @@ async fn start(
 }
 
 async fn send_code(s: &AppState, sms: &Sms, id: Uuid, phone: &str, code: &str) -> Result<(),BackendError> {
-    sms.send(phone,code).await?;
+    if let Err(error) = sms.send(phone,code).await {
+        eprintln!("ZSVerse SMS delivery failed");
+        return Err(error.into());
+    }
     s.db.connection().await?.execute(
         "UPDATE phone_verification_attempts SET delivered=TRUE WHERE id=$1",
         &[&id],
@@ -218,6 +221,7 @@ pub async fn finish_bind(
     let user = current_user(&s, &headers).await?;
     if user.role != "user" { return Err(BackendError::Forbidden); }
     let (_,phone,_) = verify(&s,&input,Intent::Bind(user.id)).await?;
+    crate::email_auth::notify_security_change(&s,user.id).await;
     Ok(Json(json!({"phone":mask_phone(&phone)})))
 }
 
@@ -242,8 +246,10 @@ pub async fn unbind(
     {
         return Err(BackendError::Unauthorized);
     }
-    tx.execute("DELETE FROM account_phones WHERE user_id=$1", &[&user.id]).await?;
+    let removed = tx.execute("DELETE FROM account_phones WHERE user_id=$1", &[&user.id]).await?;
     tx.commit().await?;
+    drop(connection);
+    if removed > 0 { crate::email_auth::notify_security_change(&s,user.id).await; }
     Ok(Json(json!({"phone":null})))
 }
 
@@ -338,6 +344,8 @@ pub async fn finish_reset(
     tx.execute("DELETE FROM admin_reauth WHERE user_id=$1",&[&user]).await?;
     mark_used(&tx,input.challenge_id).await?;
     tx.commit().await?;
+    drop(c);
+    crate::email_auth::notify_security_change(&s,user).await;
     Ok(Json(json!({"ok":true})))
 }
 

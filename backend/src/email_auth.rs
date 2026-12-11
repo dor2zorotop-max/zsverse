@@ -72,7 +72,11 @@ impl Mail {
             (_, false) => "重置 ZSVerse 密码",
         };
         let template_id = self.templates[usize::from(english)].ok_or(BackendError::Unavailable)?;
-        let variables = json!({"code":code}).to_string();
+        self.send_template(address, subject, template_id, json!({"code":code})).await
+    }
+
+    async fn send_template(&self, address: &str, subject: &str, template_id: u64, variables: Value) -> Result<(), BackendError> {
+        let variables = variables.to_string();
         let body = json!({
             "FromEmailAddress":format!("{} <{}>",self.alias,self.sender),"Destination":[address],"Subject":subject,
             "Template":{"TemplateID":template_id,"TemplateData":variables}
@@ -116,6 +120,25 @@ impl Mail {
         }
         Ok(())
     }
+}
+
+// Sent only after a committed change. A provider outage must not undo a password reset.
+pub(crate) async fn notify_security_change(state: &AppState, user: Uuid) {
+    let Some(mail) = Mail::from_state(state) else { return };
+    let template = |key| std::env::var(key).ok()?.parse::<u64>().ok().filter(|id| *id > 0);
+    let templates = [template("ZSVERSE_SES_SECURITY_TEMPLATE_ZH"), template("ZSVERSE_SES_SECURITY_TEMPLATE_EN")];
+    if templates.iter().all(Option::is_none) { return; }
+    let result: Result<(), BackendError> = async {
+        let connection = state.db.connection().await?;
+        let account = connection.query_opt("SELECT email,preferred_language FROM users WHERE id=$1 AND role='user' AND status='active' AND email_verified_at IS NOT NULL", &[&user]).await?;
+        drop(connection);
+        let Some(account) = account else { return Ok(()) };
+        let english = account.get::<_,Option<String>>(1).as_deref() == Some("en-US");
+        let Some(id) = templates[usize::from(english)] else {return Ok(())};
+        let subject = if english {"ZSVerse account security notice"} else {"ZSVerse 账户安全提醒"};
+        mail.send_template(account.get(0), subject, id, json!({})).await
+    }.await;
+    if result.is_err() { eprintln!("ZSVerse SES delivery failed"); }
 }
 
 #[derive(Deserialize)]
@@ -236,6 +259,7 @@ async fn issue(
        VALUES($1,$2,$3,now()+interval '5 minutes',$4,$5)", &[&hash,&user,&purpose,&challenge,&email]).await?;
     drop(c);
     if let Err(error) = mail.send(email, purpose, &code, english).await {
+        eprintln!("ZSVerse SES delivery failed");
         s.db.connection()
             .await?
             .execute(
@@ -351,6 +375,8 @@ async fn finish(
     }
     tx.execute("UPDATE email_action_tokens SET used_at=now() WHERE user_id=$1 AND purpose=$2 AND used_at IS NULL",&[&id,&purpose]).await?;
     tx.commit().await?;
+    drop(c);
+    if user.is_none() { notify_security_change(s, id).await; }
     Ok(Json(json!({"ok":true})))
 }
 

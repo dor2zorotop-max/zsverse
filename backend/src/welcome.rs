@@ -85,6 +85,7 @@ mod tests {
         let url = std::env::var("TEST_DATABASE_URL").expect("isolated database required");
         let db = Db::connect(&url).await.unwrap();
         db.migrate().await.unwrap();
+        db.seed_test_rules().await.unwrap();
         let user = db.register(&format!("welcome-{}@example.test",Uuid::new_v4().simple()),"isolated-verification-test-password").await.unwrap();
         let start = Utc::now()-Duration::minutes(1);
         let mut c = db.connection().await.unwrap();
