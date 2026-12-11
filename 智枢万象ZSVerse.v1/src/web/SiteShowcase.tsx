@@ -3,6 +3,7 @@ import { ArrowDown, ArrowRight, Download, Code2 } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
 import { useSiteLanguage } from './siteLocale'
 import { repository } from './publicRelease'
+import { WelcomeOffer } from './WelcomeOffer'
 
 const scenes = [
   { id:'assistant', label:['智枢 AI 助手','AI assistant'], title:['把想法聊成作品','Bring your ideas to life'], detail:['在同一个对话里写文案、看图片，或描述你想要的画面。','Write copy, work with images, and explore ideas in one conversation.'], image:'/product/assistant-v1.0.1.webp' },
@@ -122,6 +123,7 @@ export function SiteShowcase({openLogin}: {openLogin: () => void}) {
         <p>{copy(scene.detail)}</p>
       </div>
       <button className="zv-launch-primary zv-hero-start" onClick={openLogin}>{copy(['开始体验','Get started'])}<ArrowRight size={17}/></button>
+      <WelcomeOffer/>
       <a className="zv-showcase-more" href="#product" aria-label={copy(['浏览产品','Explore the product'])}><ArrowDown size={18}/></a>
     </div>
     </div>

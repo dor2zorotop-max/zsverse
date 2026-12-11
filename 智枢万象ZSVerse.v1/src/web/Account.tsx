@@ -14,6 +14,7 @@ import { consumedCredits, availableCredits } from '../features/billing/wallet'
 import { accountApi, http, post, rememberedEmail, setRememberedEmail, type Account, type Session } from './api'
 import { Panel, useData, useOperation } from './shared'
 import { useSiteLanguage } from './siteLocale'
+import { WelcomeOffer } from './WelcomeOffer'
 
 type AlipayAttempt = { url: string; state: string; verifier: string }
 
@@ -124,6 +125,7 @@ export function AccountGate({onSession, initialTab = 'login', embedded = false}:
         <label>{copy(['邮箱','Email'])}<Input type="email" value={email} autoComplete="username" required maxLength={254} onChange={e=>{setEmail(e.target.value)}}/></label>
         <label>{copy(['密码','Password'])}<Input.Password value={password} autoComplete={registering?'new-password':'current-password'} required minLength={registering?12:1} maxLength={128} onChange={e=>setPassword(e.target.value)}/></label>
         {registering && <p className="zv-muted">{copy(['密码至少 12 个字符。','Use at least 12 characters.'])}</p>}
+        {registering && <WelcomeOffer/>}
         <div className="zv-account-preferences">
           <Checkbox checked={rememberAccount} onChange={event=>{setRememberAccount(event.target.checked);if(!event.target.checked)setRememberedEmail('')}}>{copy(['记住邮箱','Remember email'])}</Checkbox>
           <Checkbox checked={rememberMe} onChange={event=>setRememberMe(event.target.checked)}>{copy(['7 天免登录','Stay signed in for 7 days'])}</Checkbox>

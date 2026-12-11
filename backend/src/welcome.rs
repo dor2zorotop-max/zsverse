@@ -15,16 +15,29 @@ pub async fn available(client: &impl GenericClient, user: Uuid) -> Result<i64, B
     ).await?.get(0))
 }
 
-pub async fn grant_after_verification(tx: &Transaction<'_>, user: Uuid) -> Result<(), BackendError> {
+fn limits() -> Option<(DateTime<Utc>, i64)> {
     if std::env::var("ZSVERSE_WELCOME_ENABLED").as_deref() != Ok("true") {
-        return Ok(());
+        return None;
     }
     let start = std::env::var("ZSVERSE_WELCOME_START").ok()
         .and_then(|value| DateTime::parse_from_rfc3339(&value).ok())
         .map(|date| date.with_timezone(&Utc));
     let limit = std::env::var("ZSVERSE_WELCOME_MAX_GRANTS").ok()
         .and_then(|value| value.parse::<i64>().ok()).filter(|value| *value > 0);
-    let (Some(start), Some(limit)) = (start, limit) else {
+    Some((start?, limit?))
+}
+
+pub async fn status(axum::extract::State(state): axum::extract::State<crate::AppState>) -> Result<axum::Json<bool>, BackendError> {
+    let Some((start, limit)) = limits() else { return Ok(axum::Json(false)) };
+    let row = state.db.connection().await?.query_one(
+        "SELECT now() >= $1 AND count(*) < $2 FROM welcome_credit_grants WHERE campaign=$3",
+        &[&start, &limit, &CAMPAIGN],
+    ).await?;
+    Ok(axum::Json(row.get(0)))
+}
+
+pub async fn grant_after_verification(tx: &Transaction<'_>, user: Uuid) -> Result<(), BackendError> {
+    let Some((start, limit)) = limits() else {
         return Ok(());
     };
     grant(tx, user, start, limit).await

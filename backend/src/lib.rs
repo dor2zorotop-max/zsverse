@@ -134,6 +134,7 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/pricing", get(api::pricing))
         .route("/v1/catalog", get(api::catalog))
         .route("/v1/catalog/public", get(api::public_catalog))
+        .route("/v1/site/welcome", get(welcome::status))
         .route("/v1/orders", post(api::create_order).get(api::orders))
         .route("/v1/orders/{id}", get(api::get_order))
         .route("/v1/orders/{id}/mock-pay", post(api::mock_pay_order))

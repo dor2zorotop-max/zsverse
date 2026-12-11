@@ -1,6 +1,8 @@
 import {useEffect, useState} from 'react'
 import {CircleCheck, Image, MessageSquare, Plus, Search} from 'lucide-react'
 import {http, type accountApi} from './api'
+import {readWelcomeStatus, welcomeTerms} from './WelcomeOffer'
+import {useData} from './shared'
 import {useSiteLanguage, type Translation} from './siteLocale'
 
 const faq: ReadonlyArray<readonly [Translation, Translation]> = [
@@ -28,6 +30,7 @@ export function ZsPlan({checkout}: {checkout:(sku:string,quantity:number)=>void}
   const {language,copy} = useSiteLanguage()
   const [products,setProducts] = useState<Catalog['products']>()
   const [error,setError] = useState(false)
+  const {value:welcomeOpen} = useData(readWelcomeStatus)
   useEffect(()=>{
     let active = true
     void http<Pick<Catalog,'products'>>('/v1/catalog/public').then(result=>{
@@ -67,7 +70,7 @@ export function ZsPlan({checkout}: {checkout:(sku:string,quantity:number)=>void}
     <section className="zv-plan-faq">
       <h2>{copy(['常见问题','Frequently asked questions'])}</h2>
       {faq.map(([question,answer],index)=><details key={question[1]}><summary>{copy(question)}<Plus size={18} aria-hidden="true"/></summary>
-        <p>{copy(answer)} {index===2 && <a href="/docs/?chapter=credits">{copy(['查看 Credits 使用说明','Read the credits guide'])}</a>}</p>
+        <p>{index===1 && welcomeOpen !== false ? copy(welcomeOpen ? welcomeTerms : ['暂时无法确认活动状态。','Offer availability is currently unknown.']) : copy(answer)} {index===2 && <a href="/docs/?chapter=credits">{copy(['查看 Credits 使用说明','Read the credits guide'])}</a>}</p>
       </details>)}
     </section>
   </main>
