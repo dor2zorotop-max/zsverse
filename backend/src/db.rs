@@ -183,6 +183,7 @@ impl Db {
             (29, include_str!("../migrations/029_nowpay_checkout_batches.up.sql")),
             (30, include_str!("../migrations/030_email_codes.up.sql")),
             (31, include_str!("../migrations/031_captcha_registration_receipts.up.sql")),
+            (32, include_str!("../migrations/032_security_mail_outbox.up.sql")),
         ] {
             if tx
                 .query_opt(

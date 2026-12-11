@@ -136,7 +136,6 @@ pub async fn change_password(
         .await?;
     s.db.change_password(&token, &input.current_password, &input.new_password)
         .await?;
-    crate::email_auth::notify_security_change(&s,user.id).await;
     Ok(Json(json!({"ok":true,"reauthenticationRequired":true})))
 }
 impl Db {
@@ -202,6 +201,7 @@ impl Db {
             "self-service password rotation; all sessions revoked",
         )
         .await?;
+        crate::email_auth::enqueue_security_change(&tx, user).await?;
         tx.commit().await?;
         Ok(())
     }

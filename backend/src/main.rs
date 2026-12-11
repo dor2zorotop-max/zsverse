@@ -112,6 +112,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let (stop_tx, stop_rx) = tokio::sync::watch::channel(false);
     let mut handles = Vec::new();
+    handles.push(tokio::spawn(xianyu_commercial_backend::run_security_mail(state.clone(), stop_rx.clone())));
     for _ in 0..workers {
         handles.push(tokio::spawn(xianyu_commercial_backend::worker::run_until(
             state.clone(),

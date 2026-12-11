@@ -44,9 +44,6 @@ impl Mail {
             template("ZSVERSE_SES_VERIFY_TEMPLATE_ZH"),
             template("ZSVERSE_SES_VERIFY_TEMPLATE_EN"),
         ];
-        if templates.iter().all(Option::is_none) {
-            return None;
-        }
         Some(Self {
             id: read("ZSVERSE_SES_SECRET_ID")?,
             secret: read("ZSVERSE_SES_SECRET_KEY")?,
@@ -122,23 +119,72 @@ impl Mail {
     }
 }
 
-// Sent only after a committed change. A provider outage must not undo a password reset.
-pub(crate) async fn notify_security_change(state: &AppState, user: Uuid) {
-    let Some(mail) = Mail::from_state(state) else { return };
-    let template = |key| std::env::var(key).ok()?.parse::<u64>().ok().filter(|id| *id > 0);
-    let templates = [template("ZSVERSE_SES_SECURITY_TEMPLATE_ZH"), template("ZSVERSE_SES_SECURITY_TEMPLATE_EN")];
-    if templates.iter().all(Option::is_none) { return; }
-    let result: Result<(), BackendError> = async {
-        let connection = state.db.connection().await?;
-        let account = connection.query_opt("SELECT email,preferred_language FROM users WHERE id=$1 AND role='user' AND status='active' AND email_verified_at IS NOT NULL", &[&user]).await?;
-        drop(connection);
-        let Some(account) = account else { return Ok(()) };
-        let english = account.get::<_,Option<String>>(1).as_deref() == Some("en-US");
-        let Some(id) = templates[usize::from(english)] else {return Ok(())};
-        let subject = if english {"ZSVerse account security notice"} else {"ZSVerse 账户安全提醒"};
-        mail.send_template(account.get(0), subject, id, json!({})).await
-    }.await;
-    if result.is_err() { eprintln!("ZSVerse SES delivery failed"); }
+fn security_template(english: bool) -> Option<u64> {
+    let key = if english { "ZSVERSE_SES_SECURITY_TEMPLATE_EN" } else { "ZSVERSE_SES_SECURITY_TEMPLATE_ZH" };
+    std::env::var(key).ok()?.parse().ok().filter(|id| *id > 0)
+}
+
+pub(crate) async fn enqueue_security_change(tx: &tokio_postgres::Transaction<'_>, user: Uuid) -> Result<(), BackendError> {
+    if std::env::var("ZSVERSE_SES_ENABLED").as_deref() != Ok("true") { return Ok(()) }
+    tx.execute("INSERT INTO security_mail_outbox(id,user_id,email_hash,english)
+        SELECT $1,id,sha256(convert_to(email,'UTF8')),coalesce(preferred_language='en-US',false)
+        FROM users WHERE id=$2 AND role='user' AND status='active' AND email_verified_at IS NOT NULL
+        AND CASE WHEN preferred_language='en-US' THEN $3::boolean ELSE $4::boolean END",
+        &[&Uuid::new_v4(),&user,&security_template(true).is_some(),&security_template(false).is_some()]).await?;
+    Ok(())
+}
+
+async fn deliver_security_notice<F, Fut>(db: &crate::db::Db, send: F) -> Result<bool, BackendError>
+where F: FnOnce(String,bool,u64) -> Fut, Fut: std::future::Future<Output=Result<(),BackendError>> {
+    let connection = db.connection().await?;
+    // A committed lease survives restarts. Its duration exceeds the eight-second HTTP timeout.
+    let job = connection.query_opt("WITH due AS (SELECT id FROM security_mail_outbox WHERE next_attempt_at<=now()
+        ORDER BY next_attempt_at,id LIMIT 1 FOR UPDATE SKIP LOCKED)
+        UPDATE security_mail_outbox q SET attempts=attempts+1,next_attempt_at=now()+interval '2 minutes'
+        FROM due WHERE q.id=due.id RETURNING q.id,q.user_id,q.email_hash,q.english,q.attempts,
+        q.created_at < now()-interval '24 hours'", &[]).await?;
+    let Some(job) = job else { return Ok(false) };
+    let (id,user,hash,english,attempt,expired): (Uuid,Uuid,Vec<u8>,bool,i32,bool) =
+        (job.get(0),job.get(1),job.get(2),job.get(3),job.get(4),job.get(5));
+    let recipient = connection.query_opt("SELECT email FROM users WHERE id=$1 AND status='active' AND role='user'
+        AND email_verified_at IS NOT NULL AND sha256(convert_to(email,'UTF8'))=$2", &[&user,&hash]).await?;
+    drop(connection);
+    let failed = match (recipient,security_template(english)) {
+        (None,_) => false,
+        (Some(row),Some(template)) if !expired && attempt<=5 => {
+            send(row.get(0),english,template).await.is_err()
+        }
+        _ => true,
+    };
+    let db = db.connection().await?;
+    if failed { eprintln!("ZSVerse SES delivery failed"); }
+    if failed && !expired && attempt<5 {
+        let minutes = [1i32,5,30,120][(attempt-1) as usize];
+        db.execute("UPDATE security_mail_outbox SET next_attempt_at=now()+make_interval(mins=>$3)
+            WHERE id=$1 AND attempts=$2", &[&id,&attempt,&minutes]).await?;
+    } else {
+        db.execute("DELETE FROM security_mail_outbox WHERE id=$1 AND attempts=$2", &[&id,&attempt]).await?;
+    }
+    Ok(true)
+}
+
+pub async fn run_security_mail(state: AppState, mut stop: tokio::sync::watch::Receiver<bool>) {
+    let Some(mail) = Mail::from_state(&state) else { return };
+    while !*stop.borrow() {
+        let mail = &mail;
+        match deliver_security_notice(&state.db, |address,english,template| async move {
+            let subject = if english {"ZSVerse account security notice"} else {"ZSVerse 账户安全提醒"};
+            mail.send_template(&address,subject,template,json!({})).await
+        }).await {
+            Ok(true) => continue,
+            Err(_) => eprintln!("ZSVerse SES delivery failed"),
+            Ok(false) => {}
+        }
+        tokio::select! {
+            _ = tokio::time::sleep(std::time::Duration::from_secs(10)) => (),
+            _ = stop.changed() => break,
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -171,10 +217,10 @@ fn code_mac(key: &[u8], challenge: Uuid, purpose: &str, code: &str) -> Hmac<Sha2
 
 pub async fn status(State(s): State<AppState>) -> Json<Value> {
     match Mail::from_state(&s) {
-        Some(mail) => Json(
+        Some(mail) if mail.templates.iter().any(Option::is_some) => Json(
             json!({"enabled":true,"zh":mail.templates[0].is_some(),"en":mail.templates[1].is_some()}),
         ),
-        None => Json(json!({"enabled":false})),
+        _ => Json(json!({"enabled":false})),
     }
 }
 
@@ -373,10 +419,10 @@ async fn finish(
         )
         .await?;
     }
+    if user.is_none() { enqueue_security_change(&tx,id).await?; }
     tx.execute("UPDATE email_action_tokens SET used_at=now() WHERE user_id=$1 AND purpose=$2 AND used_at IS NULL",&[&id,&purpose]).await?;
     tx.commit().await?;
     drop(c);
-    if user.is_none() { notify_security_change(s, id).await; }
     Ok(Json(json!({"ok":true})))
 }
 
@@ -385,6 +431,45 @@ mod tests {
     use super::*;
     use crate::{config::Config, db::Db, provider::MockProvider};
     use std::sync::Arc;
+
+    #[tokio::test]
+    #[ignore = "requires dedicated empty marked PostgreSQL and isolated SES test flags"]
+    async fn security_outbox_retries_after_restart_and_checks_recipient() {
+        let url = std::env::var("TEST_DATABASE_URL").unwrap();
+        let db = Db::connect(&url).await.unwrap();
+        db.migrate().await.unwrap();
+        let user = db.register(&format!("notice-{}@example.test", Uuid::new_v4()),
+            "isolated-test-account-password").await.unwrap();
+        let mut conn = db.connection().await.unwrap();
+        conn.execute("UPDATE users SET email_verified_at=now() WHERE id=$1", &[&user.id]).await.unwrap();
+        let pending = "SELECT count(*) FROM security_mail_outbox WHERE user_id=$1";
+        let tx = conn.transaction().await.unwrap();
+        enqueue_security_change(&tx,user.id).await.unwrap();
+        tx.rollback().await.unwrap();
+        assert_eq!(conn.query_one(pending,&[&user.id]).await.unwrap().get::<_,i64>(0),0);
+        let tx = conn.transaction().await.unwrap();
+        enqueue_security_change(&tx,user.id).await.unwrap();
+        tx.commit().await.unwrap();
+        let fail = |_:String,_:bool,_:u64| async { Err(BackendError::Unavailable) };
+        let (a,b) = tokio::join!(deliver_security_notice(&db,fail),deliver_security_notice(&db,fail));
+        assert_ne!(a.unwrap(),b.unwrap());
+        let row = conn.query_one("SELECT attempts,next_attempt_at>now() FROM security_mail_outbox WHERE user_id=$1", &[&user.id]).await.unwrap();
+        assert_eq!(row.get::<_,i32>(0),1);
+        assert!(row.get::<_,bool>(1));
+        conn.execute("UPDATE security_mail_outbox SET next_attempt_at=now() WHERE user_id=$1",&[&user.id]).await.unwrap();
+        let restarted = Db::connect(&url).await.unwrap();
+        assert!(deliver_security_notice(&restarted,|address,_,_| async move {
+            assert_eq!(address,user.email);
+            Ok(())
+        }).await.unwrap());
+        assert_eq!(conn.query_one(pending,&[&user.id]).await.unwrap().get::<_,i64>(0),0);
+        let tx = conn.transaction().await.unwrap();
+        enqueue_security_change(&tx,user.id).await.unwrap();
+        tx.execute("UPDATE users SET email_verified_at=NULL WHERE id=$1",&[&user.id]).await.unwrap();
+        tx.commit().await.unwrap();
+        assert!(deliver_security_notice(&db,|_,_,_| async { panic!("recipient no longer verified") }).await.unwrap());
+        assert_eq!(conn.query_one(pending,&[&user.id]).await.unwrap().get::<_,i64>(0),0);
+    }
 
     #[tokio::test]
     #[ignore = "requires explicitly isolated PostgreSQL"]

@@ -221,7 +221,6 @@ pub async fn finish_bind(
     let user = current_user(&s, &headers).await?;
     if user.role != "user" { return Err(BackendError::Forbidden); }
     let (_,phone,_) = verify(&s,&input,Intent::Bind(user.id)).await?;
-    crate::email_auth::notify_security_change(&s,user.id).await;
     Ok(Json(json!({"phone":mask_phone(&phone)})))
 }
 
@@ -247,9 +246,9 @@ pub async fn unbind(
         return Err(BackendError::Unauthorized);
     }
     let removed = tx.execute("DELETE FROM account_phones WHERE user_id=$1", &[&user.id]).await?;
+    if removed > 0 { crate::email_auth::enqueue_security_change(&tx,user.id).await?; }
     tx.commit().await?;
     drop(connection);
-    if removed > 0 { crate::email_auth::notify_security_change(&s,user.id).await; }
     Ok(Json(json!({"phone":null})))
 }
 
@@ -286,6 +285,7 @@ async fn verify(
         ).await {
             return Err(phone_conflict(error));
         }
+        crate::email_auth::enqueue_security_change(&tx,user).await?;
         None
     } else {
         if !still_bound(&tx,user,&phone,input.challenge_id).await? {
@@ -342,10 +342,10 @@ pub async fn finish_reset(
     tx.execute("UPDATE users SET password_hash=$2 WHERE id=$1",&[&user,&hash_password(&input.password)?]).await?;
     tx.execute("UPDATE sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL",&[&user]).await?;
     tx.execute("DELETE FROM admin_reauth WHERE user_id=$1",&[&user]).await?;
+    crate::email_auth::enqueue_security_change(&tx,user).await?;
     mark_used(&tx,input.challenge_id).await?;
     tx.commit().await?;
     drop(c);
-    crate::email_auth::notify_security_change(&s,user).await;
     Ok(Json(json!({"ok":true})))
 }
 

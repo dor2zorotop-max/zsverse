@@ -27,6 +27,7 @@ pub mod payment_providers;
 mod phone_auth;
 mod welcome;
 mod email_auth;
+pub use email_auth::run_security_mail;
 mod sms;
 pub mod payments;
 pub mod platform;
