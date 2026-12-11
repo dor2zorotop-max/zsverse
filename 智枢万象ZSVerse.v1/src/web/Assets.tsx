@@ -1,3 +1,4 @@
+import {label as uiLabel} from './siteLocale'
 import { useEffect, useState } from 'react'
 import { Button, Image, Modal } from 'antd'
 import { Download, Trash2, Upload } from 'lucide-react'
@@ -20,8 +21,8 @@ export function AssetImage({ asset, compact }: {asset: Asset; compact?: boolean}
     }).catch(()=>{if(active)setError(true)})
     return ()=>{active=false; if(objectUrl) URL.revokeObjectURL(objectUrl)}
   }, [asset.id])
-  if (error) return <div className="zv-asset-placeholder" role="status">预览无法读取</div>
-  if (!url) return <div className="zv-asset-placeholder" role="status">正在加载图片</div>
+  if (error) return <div className="zv-asset-placeholder" role="status">{uiLabel("预览无法读取")}</div>
+  if (!url) return <div className="zv-asset-placeholder" role="status">{uiLabel("正在加载图片")}</div>
   return <Image className={compact ? 'zv-asset-compact' : undefined} src={url} alt={asset.name} loading="lazy"/>
 }
 
@@ -44,8 +45,8 @@ export function AssetUpload({onUploaded}: {onUploaded: (asset: Asset) => void}) 
   }}>
     {operation.feedback}
     <div className="zv-toolbar">
-      <label>选择本地图片<input key={field} type="file" accept="image/png,image/jpeg,image/webp" onChange={event=>setFile(event.target.files?.[0] ?? null)}/></label>
-      <Button icon={<Upload size={16}/>} htmlType="submit" disabled={!file} loading={operation.busy}>导入素材库</Button>
+      <label>{uiLabel("选择本地图片")}<input key={field} type="file" accept="image/png,image/jpeg,image/webp" onChange={event=>setFile(event.target.files?.[0] ?? null)}/></label>
+      <Button icon={<Upload size={16}/>} htmlType="submit" disabled={!file} loading={operation.busy}>{uiLabel("导入素材库")}</Button>
     </div>
   </form>
 }
@@ -56,7 +57,7 @@ export default function Assets() {
   const [remove, setRemove] = useState<Asset | null>(null)
   return <div className="zv-stack">
     {operation.feedback}
-    <Panel title="图片素材" actions={<RefreshButton busy={data.busy} onClick={()=>void data.reload()}/>}>
+    <Panel title={uiLabel("图片素材")} actions={<RefreshButton busy={data.busy} onClick={()=>void data.reload()}/>}>
       <AssetUpload onUploaded={()=>void data.reload()}/>
       <LoadState error={data.error} busy={data.busy}>
         {data.value && (data.value.entries.length ?
@@ -64,13 +65,13 @@ export default function Assets() {
             <AssetImage asset={item}/>
             <h3>{item.name}</h3><p className="zv-muted">{(item.sizeBytes / 1024).toFixed(0)} KB</p>
             <div className="zv-toolbar">
-              <Button icon={<Download size={15}/>} disabled={operation.busy} onClick={()=>void operation.run(async()=>downloadFile(await assetsApi.read(item.id),item.name))}>下载原图</Button>
-              <Button danger icon={<Trash2 size={15}/>} disabled={operation.busy} onClick={()=>setRemove(item)}>删除</Button>
+              <Button icon={<Download size={15}/>} disabled={operation.busy} onClick={()=>void operation.run(async()=>downloadFile(await assetsApi.read(item.id),item.name))}>{uiLabel("下载原图")}</Button>
+              <Button danger icon={<Trash2 size={15}/>} disabled={operation.busy} onClick={()=>setRemove(item)}>{uiLabel("删除")}</Button>
             </div>
           </article>)}</div> : <EmptyData text="暂无图片素材"/>)}
       </LoadState>
     </Panel>
-    <Modal centered open={!!remove} title="确认删除图片？" okText="删除" cancelText="取消" okButtonProps={{danger:true}} confirmLoading={operation.busy} onCancel={()=>setRemove(null)} onOk={()=>void operation.run(async()=>{
+    <Modal centered open={!!remove} title={uiLabel("确认删除图片？")} okText="删除" cancelText="取消" okButtonProps={{danger:true}} confirmLoading={operation.busy} onCancel={()=>setRemove(null)} onOk={()=>void operation.run(async()=>{
       if(!remove)return
       await assetsApi.remove(remove.id)
       setRemove(null)

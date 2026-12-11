@@ -1,3 +1,4 @@
+import {label as uiLabel} from './siteLocale'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Input, InputNumber, Modal, Select, Tag } from 'antd'
 import { ChevronDown, Download, FilePlus, ImagePlus, MessagesSquare, Paperclip, Pencil, Plus, Send, Square, Trash2 } from 'lucide-react'
@@ -68,14 +69,14 @@ function ReturnedImage({item, index, id, onReference}: {
     return () => URL.revokeObjectURL(url)
   }, [item])
   return <article className="zv-asset-tile">
-    {preview ? <img alt={`AI 结果 ${index + 1}`} src={preview}/> : <p>图片无法解码</p>}
+    {preview ? <img alt={`AI 结果 ${index + 1}`} src={preview}/> : <p>{uiLabel("图片无法解码")}</p>}
     <div className="zv-toolbar">
-      <Button disabled={!preview || operation.busy} aria-label="下载原图" title="下载原图" icon={<Download size={15}/>} onClick={()=>downloadFile(toImage(item),name)}/>
-      {onReference && <Button disabled={!preview} icon={<ImagePlus size={15}/>} onClick={()=>onReference(new File([toImage(item)],name,{type:imageFormat[item.format]}))}>作为参考图</Button>}
+      <Button disabled={!preview || operation.busy} aria-label={uiLabel("下载原图")} title={uiLabel("下载原图")} icon={<Download size={15}/>} onClick={()=>downloadFile(toImage(item),name)}/>
+      {onReference && <Button disabled={!preview} icon={<ImagePlus size={15}/>} onClick={()=>onReference(new File([toImage(item)],name,{type:imageFormat[item.format]}))}>{uiLabel("作为参考图")}</Button>}
       <Button disabled={!preview} loading={operation.busy} icon={<ImagePlus size={15}/>} onClick={()=>void operation.run(async()=>{
         await assetsApi.upload(toImage(item),name)
         operation.setNotice('已保存到素材库。')
-      })}>保存到素材库</Button>
+      })}>{uiLabel("保存到素材库")}</Button>
     </div>
     {operation.feedback}
   </article>
@@ -219,9 +220,9 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
   return <div className={`zv-stack zv-studio ${naturalChat ? 'zv-assistant' : mode === 'image' ? 'zv-image-studio' : ''}`}>
     {operation.feedback}
     {wallet.error && <Alert type="error" title={wallet.error} action={<RefreshButton onClick={()=>void wallet.reload()}/>} />}
-    {wallet.value?.provider === 'mock' && <Alert type="warning" title="预览环境，生成内容仅供参考。"/>}
+    {wallet.value?.provider === 'mock' && <Alert type="warning" title={uiLabel("预览环境，生成内容仅供参考。")}/>}
     <Panel title={naturalChat ? conversation?.value.title || '新对话' : '对话'} actions={<div className="zv-toolbar">
-    {naturalChat&&<Button type="text" aria-label="对话历史" aria-expanded={historyOpen} title="对话历史" icon={<ChevronDown size={17}/>} onClick={()=>setHistoryOpen(open=>!open)}/>}
+    {naturalChat&&<Button type="text" aria-label={uiLabel("对话历史")} aria-expanded={historyOpen} title={uiLabel("对话历史")} icon={<ChevronDown size={17}/>} onClick={()=>setHistoryOpen(open=>!open)}/>}
     <Button icon={<Plus size={15}/>} disabled={operation.busy||!!unlinked} onClick={()=>{
       setConversation(undefined)
       setTask(undefined)
@@ -232,10 +233,10 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
       setAssetId('')
       setPollError('')
       pending.current=null
-    }}>新对话</Button></div>}>
+    }}>{uiLabel("新对话")}</Button></div>}>
       {(!naturalChat || historyOpen || unlinked) && <>
       <div className="zv-toolbar zv-conversation-tools">
-        <Select aria-label="选择对话" placeholder="选择已保存对话" loading={conversations.busy} value={conversation?.id}
+        <Select aria-label={uiLabel("选择对话")} placeholder={uiLabel("选择已保存对话")} loading={conversations.busy} value={conversation?.id}
           disabled={operation.busy||!!unlinked} options={threads.map(entry=>({value:entry.id,label:entry.value.title}))}
           onChange={id=>void operation.run(async()=>{
             const thread = threads.find(entry=>entry.id===id)
@@ -250,13 +251,13 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
             setAssetId('')
           })}/>
         <RefreshButton busy={conversations.busy} onClick={()=>void conversations.reload()}/>
-        {conversation && <Button aria-label="重命名对话" title="重命名对话" icon={<Pencil size={15}/>} disabled={operation.busy||!!unlinked} onClick={()=>setRename(conversation.value.title)}/>}
-        {conversation && <Button danger aria-label="删除对话" title="删除对话" icon={<Trash2 size={15}/>} disabled={operation.busy||!!unlinked} onClick={()=>setConfirmDelete(true)}/>}
-        {unlinked && <Button icon={<MessagesSquare size={15}/>} loading={operation.busy} onClick={()=>void operation.run(()=>saveLink(unlinked))}>重试关联已提交任务</Button>}
-        {unlinked && <Button disabled={operation.busy} onClick={()=>setUnlinked(undefined)}>关闭关联提示</Button>}
+        {conversation && <Button aria-label={uiLabel("重命名对话")} title={uiLabel("重命名对话")} icon={<Pencil size={15}/>} disabled={operation.busy||!!unlinked} onClick={()=>setRename(conversation.value.title)}/>}
+        {conversation && <Button danger aria-label={uiLabel("删除对话")} title={uiLabel("删除对话")} icon={<Trash2 size={15}/>} disabled={operation.busy||!!unlinked} onClick={()=>setConfirmDelete(true)}/>}
+        {unlinked && <Button icon={<MessagesSquare size={15}/>} loading={operation.busy} onClick={()=>void operation.run(()=>saveLink(unlinked))}>{uiLabel("重试关联已提交任务")}</Button>}
+        {unlinked && <Button disabled={operation.busy} onClick={()=>setUnlinked(undefined)}>{uiLabel("关闭关联提示")}</Button>}
       </div>
-      {conversations.error && <Alert type="error" title="云端对话加载失败，请刷新重试。"/>}
-      {conversation && <ol aria-label="对话任务" className="zv-record-list">
+      {conversations.error && <Alert type="error" title={uiLabel("云端对话加载失败，请刷新重试。")}/>}
+      {conversation && <ol aria-label={uiLabel("对话任务")} className="zv-record-list">
         {conversation.value.turns.map(turn=><li key={turn.taskId}><button type="button" aria-pressed={task?.id===turn.taskId}
           disabled={operation.busy} onClick={()=>void operation.run(async()=>{
             await detail(turn.taskId)
@@ -280,11 +281,11 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
           else if(dropped){setFile(dropped);setAssetId('');setDocumentFile(undefined)}
         }} onSubmit={event=>{event.preventDefault(); void operation.run(submit)}}>
           {!naturalChat && <div className="zv-fields">
-            {mode === 'image' && <label>操作<Select aria-label="操作" value={kind} options={[{value:'image_generation',label:'生成图片'},{value:'image_edit',label:'编辑图片'}]} onChange={value=>{setKind(value);setCount(1)}}/></label>}
-            {kind === 'copywriting' && !platform && <label>发布平台<Select value={channel} options={[{value:'xianyu',label:'闲鱼'},{value:'xiaohongshu',label:'小红书'}]} onChange={setChannel}/></label>}
-            {kind === 'copywriting' && <label>风格<Select value={style} options={['专业实用','真实分享','简明直接'].map(value=>({value}))} onChange={setStyle}/></label>}
-            {isImage && !naturalChat && <label>图像尺寸<Select value={size} options={sizes.map(value=>({value,label:value.replace('x',' × ')}))} onChange={setSize}/></label>}
-            {needsCount && !naturalChat && <label>生成数量<InputNumber min={1} max={kind === 'copywriting' ? 3 : acceptance ? 1 : 4} value={kind === 'image_generation' && acceptance ? 1 : count} onChange={value=>setCount(value ?? 1)}/></label>}
+            {mode === 'image' && <label>{uiLabel("操作")}<Select aria-label={uiLabel("操作")} value={kind} options={[{value:'image_generation',label:'生成图片'},{value:'image_edit',label:'编辑图片'}]} onChange={value=>{setKind(value);setCount(1)}}/></label>}
+            {kind === 'copywriting' && !platform && <label>{uiLabel("发布平台")}<Select value={channel} options={[{value:'xianyu',label:'闲鱼'},{value:'xiaohongshu',label:'小红书'}]} onChange={setChannel}/></label>}
+            {kind === 'copywriting' && <label>{uiLabel("风格")}<Select value={style} options={['专业实用','真实分享','简明直接'].map(value=>({value}))} onChange={setStyle}/></label>}
+            {isImage && !naturalChat && <label>{uiLabel("图像尺寸")}<Select value={size} options={sizes.map(value=>({value,label:value.replace('x',' × ')}))} onChange={setSize}/></label>}
+            {needsCount && !naturalChat && <label>{uiLabel("生成数量")}<InputNumber min={1} max={kind === 'copywriting' ? 3 : acceptance ? 1 : 4} value={kind === 'image_generation' && acceptance ? 1 : count} onChange={value=>setCount(value ?? 1)}/></label>}
           </div>}
           <label>{!naturalChat && promptLabel}<Input.TextArea aria-label={promptLabel} placeholder={naturalChat ? '输入消息或描述想生成的图片…' : undefined} value={prompt} onChange={e=>setPrompt(e.target.value)} rows={naturalChat ? 3 : 7} maxLength={8000} required
             onPaste={event=>{const attachment=event.clipboardData.files[0];if(naturalChat&&attachment){event.preventDefault();if(isDocumentFile(attachment))attachDocument(attachment);else{setFile(attachment);setAssetId('');setDocumentFile(undefined)}}}}
@@ -294,14 +295,14 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
             event.target.value=''
           }}/>}
           {requiresImage && !naturalChat && <div className="zv-fields">
-            <label>上传参考图<input type="file" accept="image/png,image/jpeg,image/webp" onChange={event=>{setFile(event.target.files?.[0] ?? null);setAssetId('')}}/></label>
-            <label>选择图片素材<Select allowClear value={assetId||undefined} loading={assets.busy} options={assets.value?.entries.map(a=>({value:a.id,label:a.name}))} onChange={v=>{setAssetId(v||'');setFile(null)}}/></label>
+            <label>{uiLabel("上传参考图")}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={event=>{setFile(event.target.files?.[0] ?? null);setAssetId('')}}/></label>
+            <label>{uiLabel("选择图片素材")}<Select allowClear value={assetId||undefined} loading={assets.busy} options={assets.value?.entries.map(a=>({value:a.id,label:a.name}))} onChange={v=>{setAssetId(v||'');setFile(null)}}/></label>
           </div>}
-          {wallet.value && !canSubmit && (acceptance || !pricing) && (!!prompt.trim() || !naturalChat) && <p role="status" className="zv-muted">此操作暂不可用。</p>}
+          {wallet.value && !canSubmit && (acceptance || !pricing) && (!!prompt.trim() || !naturalChat) && <p role="status" className="zv-muted">{uiLabel("此操作暂不可用。")}</p>}
           {!acceptance && pricing && wallet.value && available < pricing.reserve && <Alert type="warning"
-            title="可用 Credits 不足" action={<a href="#recharge">查看充值档位</a>}/>}
+            title={uiLabel("可用 Credits 不足")} action={<a href="#recharge">{uiLabel("查看充值档位")}</a>}/>}
           <div className="zv-toolbar zv-composer-actions">
-            {naturalChat&&<Button type="text" aria-label="添加图片" title="添加图片" icon={<Paperclip size={18}/>} onClick={()=>attachment.current?.click()}/>}
+            {naturalChat&&<Button type="text" aria-label={uiLabel("添加图片")} title={uiLabel("添加图片")} icon={<Paperclip size={18}/>} onClick={()=>attachment.current?.click()}/>}
             {naturalChat&&<DocumentAttachment selected={documentFile} onFile={attachDocument} onRemove={()=>setDocumentFile(undefined)} disabled={operation.busy}/>}
             {naturalChat&&<VoiceInput disabled={operation.busy} onText={text=>setPrompt(value=>[value,text].filter(Boolean).join(' ').slice(0,8000))}/>}
             {file && <Tag closable onClose={()=>setFile(null)}>{file.name}</Tag>}
@@ -315,20 +316,20 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
           const response = turn.taskId===task?.id ? task : list.value?.entries.find(entry=>entry.id===turn.taskId)
           return <article className="zv-chat-turn" key={turn.taskId}><p>{turn.prompt}</p>{response?.id!==task?.id && response?.result?.text && <div>{response.result.text}</div>}</article>
         })}
-        {!task ? (naturalChat ? <p className="zv-assistant-empty">有什么可以帮你？</p> : <EmptyData text="选择记录查看，或提交新的任务"/>) : <>
+        {!task ? (naturalChat ? <p className="zv-assistant-empty">{uiLabel("有什么可以帮你？")}</p> : <EmptyData text="选择记录查看，或提交新的任务"/>) : <>
           {!naturalChat&&<div className="zv-toolbar"><Tag>{statusLabel(task.status)}</Tag><span>{operationLabel(task.operation)}</span></div>}
-          {task.status === 'pending_reconciliation' && <Alert type="warning" title="结果待核对，额度保持冻结。请查询原任务状态。"/>}
-          {task.result?.simulated && <Tag>预览结果</Tag>}
+          {task.status === 'pending_reconciliation' && <Alert type="warning" title={uiLabel("结果待核对，额度保持冻结。请查询原任务状态。")}/>}
+          {task.result?.simulated && <Tag>{uiLabel("预览结果")}</Tag>}
           {pollError && <Alert title={pollError} type="warning"/>}
-          {task.errorCode && <p role="status">这次请求未完成。请查看使用记录后重试。</p>}
+          {task.errorCode && <p role="status">{uiLabel("这次请求未完成。请查看使用记录后重试。")}</p>}
           {activeStatuses.includes(task.status) && task.status !== 'cancel_requested' &&
             <Button icon={<Square size={14}/>} danger disabled={operation.busy} onClick={()=>void operation.run(async()=>{
               setTask(await post<AiTask>(`/v1/tasks/${task.id}/cancel`,{}))
               await list.reload()
-            })}>请求取消</Button>}
+            })}>{uiLabel("请求取消")}</Button>}
           {task.result?.posts?.map((post,index)=><article className="zv-output" key={index}>
             <h3>{post.title}</h3><p>{post.body}</p><p>{post.tags}</p>
-            <Button icon={<FilePlus size={16}/>} onClick={()=>startDraftFromPost(post)}>编辑为草稿</Button>
+            <Button icon={<FilePlus size={16}/>} onClick={()=>startDraftFromPost(post)}>{uiLabel("编辑为草稿")}</Button>
           </article>)}
           {task.result?.text && <p className="zv-output-text">{task.result.text}</p>}
           {task.result?.images && <div className="zv-asset-grid">{task.result.images.map((item,index)=><ReturnedImage item={item} index={index} id={task.id} key={index} onReference={mode==='image' && !naturalChat ? reference=>{
@@ -340,7 +341,7 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
         </>}
       </Panel>
     </div>
-    {!naturalChat&&<Panel title="最近 AI 任务" actions={<RefreshButton busy={list.busy} onClick={()=>void list.reload()}/>}>
+    {!naturalChat&&<Panel title={uiLabel("最近 AI 任务")} actions={<RefreshButton busy={list.busy} onClick={()=>void list.reload()}/>}>
       <LoadState error={list.error} busy={list.busy}>
         {list.value && (list.value.entries.length ?
           <ul className="zv-record-list">{list.value.entries.map(item=><li key={item.id}>
@@ -350,7 +351,7 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
           </li>)}</ul> : <EmptyData text="尚无 AI 任务"/>)}
       </LoadState>
     </Panel>}
-    <Modal centered title="重命名对话" open={rename!==undefined} onCancel={()=>setRename(undefined)} confirmLoading={operation.busy}
+    <Modal centered title={uiLabel("重命名对话")} open={rename!==undefined} onCancel={()=>setRename(undefined)} confirmLoading={operation.busy}
       okText="保存" cancelText="取消" okButtonProps={{disabled:!rename?.trim()}} onOk={()=>void operation.run(async()=>{
         if(!conversation || !rename?.trim()) return
         const saved=await saveConversation(conversation.id,conversation.revision,{...conversation.value,title:rename.trim()})
@@ -358,15 +359,15 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
         setRename(undefined)
         await conversations.reload()
       })}>
-      <Input aria-label="对话名称" maxLength={60} value={rename ?? ''} onChange={event=>setRename(event.target.value)}/>
+      <Input aria-label={uiLabel("对话名称")} maxLength={60} value={rename ?? ''} onChange={event=>setRename(event.target.value)}/>
     </Modal>
-    <Modal centered title="删除这条对话？" open={confirmDelete} onCancel={()=>setConfirmDelete(false)} confirmLoading={operation.busy}
+    <Modal centered title={uiLabel("删除这条对话？")} open={confirmDelete} onCancel={()=>setConfirmDelete(false)} confirmLoading={operation.busy}
       okText="删除" cancelText="取消" okButtonProps={{danger:true}} onOk={()=>void operation.run(async()=>{
         if (!conversation) return
         await saveConversation(conversation.id,conversation.revision,null)
         setConversation(undefined)
         setConfirmDelete(false)
         await conversations.reload()
-      })}><p>任务及消费记录仍可在用量页面查询。</p></Modal>
+      })}><p>{uiLabel("任务及消费记录仍可在用量页面查询。")}</p></Modal>
   </div>
 }

@@ -1,3 +1,4 @@
+import studioEnglish from '../locales/studio-en.json'
 import {useEffect, useSyncExternalStore} from 'react'
 
 export type SiteLanguage = 'zh-CN' | 'en-US'
@@ -18,6 +19,10 @@ export function readLanguage(): SiteLanguage {
   const preference = (account && localStorage.getItem(key + ':' + account)) || localStorage.getItem(key)
   if (preference === 'zh-CN' || preference === 'en-US') return preference
   return navigator.language?.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en-US'
+}
+
+export function label(source: keyof typeof studioEnglish) {
+  return readLanguage() === 'en-US' ? studioEnglish[source] : source
 }
 
 export function selectLanguage(value: SiteLanguage) {

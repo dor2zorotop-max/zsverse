@@ -1,3 +1,4 @@
+import {label as uiLabel} from './siteLocale'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Checkbox, Input, Modal, Select } from 'antd'
 import { Copy, FilePlus, Plus, Trash2 } from 'lucide-react'
@@ -154,11 +155,11 @@ export function Workspace({tab, platform, initialDraft}: {
 
   return <div className="zv-stack">
     {operation.feedback}
-    {!!data.value?.incompatibleCount && <Alert type="warning" showIcon title="有些云端记录的格式无法读取。请在原设备核对。"/>}
+    {!!data.value?.incompatibleCount && <Alert type="warning" showIcon title={uiLabel("有些云端记录的格式无法读取。请在原设备核对。")}/>}
     <div className="zv-workspace-columns">
       <Panel title={tab === 'draft' ? '草稿' : '模板'} actions={<Button icon={<Plus size={16}/>} onClick={newEntry} type="primary">{tab === 'draft' ? '新建草稿' : '新建模板'}</Button>}>
         <div className="zv-toolbar">
-          <Input allowClear aria-label="搜索标题和正文" placeholder="搜索标题和正文" value={search} onChange={e=>setSearch(e.target.value)} />
+          <Input allowClear aria-label={uiLabel("搜索标题和正文")} placeholder={uiLabel("搜索标题和正文")} value={search} onChange={e=>setSearch(e.target.value)} />
           <RefreshButton busy={data.busy} onClick={()=>void data.reload()}/>
           {batchAvailable && <Button icon={<Copy size={16}/>} disabled={!selectedRows.length || operation.busy}
             onClick={()=>void operation.run(copySelection)}>批量复制{selectedRows.length ? `（${selectedRows.length}）` : ''}</Button>}
@@ -175,23 +176,23 @@ export function Workspace({tab, platform, initialDraft}: {
           })}</ul> : <EmptyData text={search ? '未找到匹配记录' : '暂无记录'}/>)}</LoadState>
       </Panel>
       <Panel title={editing ? (revision ? '编辑记录' : '新建记录') : '编辑区'} actions={
-        revision > 0 && editing ? <Button danger icon={<Trash2 size={16}/>} disabled={operation.busy} onClick={()=>setConfirm(true)}>删除</Button> : null}>
+        revision > 0 && editing ? <Button danger icon={<Trash2 size={16}/>} disabled={operation.busy} onClick={()=>setConfirm(true)}>{uiLabel("删除")}</Button> : null}>
         {!editing ? <EmptyData text="选择一条记录，或新建内容"/> : <>
-          {conflict && <Alert type="warning" showIcon title="此记录已在其他设备修改"
+          {conflict && <Alert type="warning" showIcon title={uiLabel("此记录已在其他设备修改")}
             description="当前编辑仍保留。可以另存副本，或载入云端版本并替换当前编辑。"
             action={<div className="zv-toolbar">
-              <Button size="small" disabled={operation.busy} onClick={()=>void operation.run(()=>save(true))}>另存当前编辑</Button>
-              <Button size="small" disabled={operation.busy} onClick={()=>setLoadConfirm(true)}>载入云端版本</Button>
+              <Button size="small" disabled={operation.busy} onClick={()=>void operation.run(()=>save(true))}>{uiLabel("另存当前编辑")}</Button>
+              <Button size="small" disabled={operation.busy} onClick={()=>setLoadConfirm(true)}>{uiLabel("载入云端版本")}</Button>
             </div>} />}
           <div className="zv-fields">
-            <label>关联图片素材<Select mode="multiple" maxCount={40} value={editing.cloudAssetIds ?? []}
+            <label>{uiLabel("关联图片素材")}<Select mode="multiple" maxCount={40} value={editing.cloudAssetIds ?? []}
               loading={assets.busy} disabled={!!assets.error}
               options={assets.value?.entries.map(asset=>({value:asset.id,label:asset.name})) ?? []}
               onChange={cloudAssetIds=>setEditing({...editing,cloudAssetIds})}/></label>
-            {!platform && <label>发布平台<Select value={editing.platform} options={[{value:'xiaohongshu',label:'小红书'},{value:'xianyu',label:'闲鱼'}]} onChange={p=>setEditing({...editing,platform:p})}/></label>}
+            {!platform && <label>{uiLabel("发布平台")}<Select value={editing.platform} options={[{value:'xiaohongshu',label:'小红书'},{value:'xianyu',label:'闲鱼'}]} onChange={p=>setEditing({...editing,platform:p})}/></label>}
             {tab === 'template' && <>
-              <label>模板名称<Input maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label>
-              <label>分类<Input maxLength={100} value={category} onChange={e=>setCategory(e.target.value)}/></label>
+              <label>{uiLabel("模板名称")}<Input maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label>
+              <label>{uiLabel("分类")}<Input maxLength={100} value={category} onChange={e=>setCategory(e.target.value)}/></label>
             </>}
           </div>
           <Editor draft={editing} busy={operation.busy} onChange={setEditing} onSave={()=>void operation.run(()=>save())} saveLabel={tab === 'draft' ? '保存草稿' : '保存模板'} />
@@ -201,12 +202,12 @@ export function Workspace({tab, platform, initialDraft}: {
         </>}
       </Panel>
     </div>
-    <Modal centered open={confirm} title="确认删除记录？" okText="删除" cancelText="取消" okButtonProps={{danger:true}} confirmLoading={operation.busy} onCancel={()=>setConfirm(false)} onOk={()=>void operation.run(remove)}>
-      <p>删除后，此记录将从云端列表移除。已另存到设备的副本仍可打开。</p>
+    <Modal centered open={confirm} title={uiLabel("确认删除记录？")} okText="删除" cancelText="取消" okButtonProps={{danger:true}} confirmLoading={operation.busy} onCancel={()=>setConfirm(false)} onOk={()=>void operation.run(remove)}>
+      <p>{uiLabel("删除后，此记录将从云端列表移除。已另存到设备的副本仍可打开。")}</p>
     </Modal>
-    <Modal centered open={loadConfirm} title="载入云端版本？" okText="载入云端版本" cancelText="取消"
+    <Modal centered open={loadConfirm} title={uiLabel("载入云端版本？")} okText="载入云端版本" cancelText="取消"
       confirmLoading={operation.busy} onCancel={()=>setLoadConfirm(false)} onOk={()=>void operation.run(loadCloudVersion)}>
-      <p>当前未保存的编辑将被替换。</p>
+      <p>{uiLabel("当前未保存的编辑将被替换。")}</p>
     </Modal>
   </div>
 }

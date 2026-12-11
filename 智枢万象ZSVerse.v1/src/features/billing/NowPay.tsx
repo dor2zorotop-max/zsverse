@@ -21,13 +21,14 @@ export function approvedCreditsCatalog(catalog: Snapshot['catalog']): Offer[] {
 const money = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
 const orderStates: Record<string, string> = { prepared: '准备中', waiting: '等待付款', payment_observed: '支付宝已确认付款', unknown: '待查询', failed: '未成功' }
 
-export function NowPay({ overview, create, refresh, open, fallback, catalog, initialSku }: {
+export function NowPay({ overview, create, refresh, open, fallback, catalog, initialSku, initialQuantity }: {
   overview: () => Promise<Overview>
   create: (skuVersion: string, orderId?: string) => Promise<Purchase>
   refresh: (id: string) => Promise<Observation>
   open?: (url: string) => Promise<void>
   fallback: React.ReactNode
   catalog?: Offer[]
+  initialQuantity?: number
   initialSku?: string
 }) {
   const [data, setData] = useState<Overview>()
@@ -50,9 +51,12 @@ export function NowPay({ overview, create, refresh, open, fallback, catalog, ini
   useEffect(()=>{
     if (!data || !initialSku || restoredSelection.current) return
     restoredSelection.current = true
-    const selected = (data.catalog ?? catalog)?.find(offer=>offer.sku===initialSku)
-    if (selected) setSelected(selected)
-  },[catalog,data,initialSku])
+    const selected = (data.catalog?.length ? data.catalog : catalog)?.find(offer=>offer.sku===initialSku)
+    if (selected) {
+      setSelected(selected)
+      if(initialQuantity && Number.isInteger(initialQuantity) && initialQuantity >= 1 && initialQuantity <= 20) setQuantity(initialQuantity)
+    }
+  },[catalog,data,initialSku,initialQuantity])
 
   const run = useCallback(async (action: () => Promise<void>) => {
     if (running.current) return

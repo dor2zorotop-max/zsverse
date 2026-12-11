@@ -1,3 +1,4 @@
+import {label as uiLabel} from './siteLocale'
 import { Alert, Button, Empty, Spin } from 'antd'
 import { RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -44,7 +45,7 @@ export function Panel({title, actions, children}: {title: string; actions?: Reac
 }
 
 export function RefreshButton({onClick, busy}: {onClick: () => void; busy?: boolean}) {
-  return <Button onClick={onClick} loading={busy} aria-label="刷新" title="刷新" icon={<RefreshCw size={15} />}/>
+  return <Button onClick={onClick} loading={busy} aria-label={uiLabel("刷新")} title={uiLabel("刷新")} icon={<RefreshCw size={15} />}/>
 }
 
 export function useData<T>(load: () => Promise<T>) {
@@ -75,5 +76,5 @@ export function useData<T>(load: () => Promise<T>) {
 }
 
 export function LoadState({error, busy, children}: {error: string; busy: boolean; children?: ReactNode}) {
-  return <><OperationFeedback error={error}/>{busy && !children ? <div className="zv-loading" role="status"><Spin />正在加载</div> : children}</>
+  return <><OperationFeedback error={error}/>{busy && !children ? <div className="zv-loading" role="status"><Spin />{uiLabel("正在加载")}</div> : children}</>
 }

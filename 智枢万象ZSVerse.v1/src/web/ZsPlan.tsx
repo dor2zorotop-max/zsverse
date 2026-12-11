@@ -24,7 +24,7 @@ const planFeatures = [
 ] as const
 type Catalog = Awaited<ReturnType<typeof accountApi.wallet>>['catalog']
 
-export function ZsPlan({checkout}: {checkout:(sku:string)=>void}) {
+export function ZsPlan({checkout}: {checkout:(sku:string,quantity:number)=>void}) {
   const {language,copy} = useSiteLanguage()
   const [products,setProducts] = useState<Catalog['products']>()
   const [error,setError] = useState(false)
@@ -35,6 +35,7 @@ export function ZsPlan({checkout}: {checkout:(sku:string)=>void}) {
     }).catch(()=>{ if (active) setError(true) })
     return ()=>{active=false}
   },[])
+  const [quantities,setQuantities] = useState<Record<string,string>>({})
   const price = new Intl.NumberFormat(language,{minimumFractionDigits:2,maximumFractionDigits:2})
   const amount = new Intl.NumberFormat(language)
   return <main className="zv-plan">
@@ -46,12 +47,21 @@ export function ZsPlan({checkout}: {checkout:(sku:string)=>void}) {
       </ul>
     </header>
     <section className="zv-plan-grid" aria-label={copy(['充值套餐','Credit packs'])}>
-      {products?.filter(p=>p.sku && skuLabels[p.sku] && p.currency==='CNY').map(product=><article key={product.skuVersion}>
+      {products?.filter(p=>p.sku && skuLabels[p.sku] && p.currency==='CNY').map(product=>{
+        const sku = product.sku!
+        const quantity = quantities[sku] ?? '1'
+        const count = Number(quantity)
+        const valid = Number.isInteger(count) && count>=1 && count<=20
+        return <article key={product.skuVersion}>
         <h2>{copy(skuLabels[product.sku!]!)}</h2>
         <strong className="zv-plan-price"><small>{language==='zh-CN'?'¥':'CNY'}</small> {price.format(product.amountMinor/100)}</strong>
-        <button onClick={()=>checkout(product.sku!)}>{copy(['选择套餐','Choose pack'])}</button>
+        <label className="zv-plan-quantity">{copy(['份数','Quantity'])}
+          <input type="number" min="1" max="20" step="1" value={quantity} onChange={e=>setQuantities({...quantities,[sku]:e.target.value})}/>
+        </label>
+        {valid && count>1 && <p>{copy(['合计','Total'])} CNY {price.format(product.amountMinor*count/100)} · {amount.format(product.credits*count)} Credits</p>}
+        <button disabled={!valid} onClick={()=>checkout(sku,count)}>{copy(['选择套餐','Choose pack'])}</button>
         <div className="zv-plan-entitlement"><p>{amount.format(product.credits)} Credits</p><span><CircleCheck size={15} aria-hidden="true"/>{copy(['使用全套 AI 功能','Access to all AI tools'])}</span></div>
-      </article>)}
+      </article>})}
       {!products && <p role="status">{error ? copy(['暂时无法加载套餐。','Credit packs are temporarily unavailable.']) : copy(['正在加载套餐…','Loading credit packs…'])}</p>}
     </section>
     <section className="zv-plan-faq">

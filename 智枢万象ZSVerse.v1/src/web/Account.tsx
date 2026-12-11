@@ -1,3 +1,4 @@
+import {label as uiLabel} from './siteLocale'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Checkbox, Input, message, Tabs } from 'antd'
 import { LogIn, Save, ShieldCheck } from 'lucide-react'
@@ -31,7 +32,7 @@ function AlipayAuthorization({ onSession }: { onSession?: (session: Session) => 
   return <div className="zv-stack">
     {operation.feedback}
     {!attempt ? <div className="zv-stack zv-small-form">
-      {bind && <label>确认当前密码<Input.Password value={password} autoComplete="current-password" maxLength={200} onChange={event => setPassword(event.target.value)}/></label>}
+      {bind && <label>{uiLabel("确认当前密码")}<Input.Password value={password} autoComplete="current-password" maxLength={200} onChange={event => setPassword(event.target.value)}/></label>}
       <Button disabled={bind && !password} loading={operation.busy} onClick={() => void operation.run(async () => {
       const next = await post<AlipayAttempt>('/v1/auth/alipay/start', { bind, ...(bind ? { password } : {}) })
       setPassword('')
@@ -42,7 +43,7 @@ function AlipayAuthorization({ onSession }: { onSession?: (session: Session) => 
       setAttempt(next)
     })}>{bind ? '绑定支付宝账号' : '支付宝授权登录'}</Button></div> :
       <div className="zv-toolbar">
-        <Button href={attempt.url} target="_blank" rel="noopener noreferrer">打开支付宝授权</Button>
+        <Button href={attempt.url} target="_blank" rel="noopener noreferrer">{uiLabel("打开支付宝授权")}</Button>
         <Button type="primary" loading={operation.busy} onClick={() => void operation.run(async () => {
           const result = await post<{ status: string; session?: Session }>('/v1/auth/alipay/finish', {
             state: attempt.state, verifier: attempt.verifier,
@@ -54,7 +55,7 @@ function AlipayAuthorization({ onSession }: { onSession?: (session: Session) => 
           else if (result.status === 'unlinked') throw new Error('请先用邮箱登录，在账户设置中绑定支付宝。')
           else throw new Error('支付宝授权未完成，请重新发起。')
         })}>{bind ? '完成绑定' : '完成登录'}</Button>
-        <Button disabled={operation.busy} onClick={() => setAttempt(undefined)}>取消</Button>
+        <Button disabled={operation.busy} onClick={() => setAttempt(undefined)}>{uiLabel("取消")}</Button>
       </div>}
   </div>
 }
@@ -153,14 +154,14 @@ export function AccountSettings({user, avatar, onAccount, onSignedOut}: {user: A
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   return <div className="zv-stack">
-    {user.mustChangePassword && <Alert title="请先修改临时密码" type="warning" showIcon/>}
-    {!user.mustChangePassword && <Panel title="个人资料">
+    {user.mustChangePassword && <Alert title={uiLabel("请先修改临时密码")} type="warning" showIcon/>}
+    {!user.mustChangePassword && <Panel title={uiLabel("个人资料")}>
       {profile.feedback}
       <div className="zv-toolbar"><AccountAvatar label={user.displayName||user.email} src={avatar} save={accountApi.updateAvatar}/><strong>{user.displayName || 'ZSVerse 账户'}</strong></div>
       <dl className="zv-detail">
-        <dt>邮箱</dt><dd>{user.email}</dd>
-        <dt>可用 Credits</dt><dd>{balance === null ? '待刷新' : creditsLabel(balance)}</dd>
-        <dt>累计消费</dt><dd>{data.value ? creditsLabel(consumedCredits(data.value)) : '待刷新'}</dd>
+        <dt>{uiLabel("邮箱")}</dt><dd>{user.email}</dd>
+        <dt>{uiLabel("可用 Credits")}</dt><dd>{balance === null ? '待刷新' : creditsLabel(balance)}</dd>
+        <dt>{uiLabel("累计消费")}</dt><dd>{data.value ? creditsLabel(consumedCredits(data.value)) : '待刷新'}</dd>
       </dl>
       <form className="zv-stack zv-small-form" onSubmit={event=>{
         event.preventDefault()
@@ -170,13 +171,13 @@ export function AccountSettings({user, avatar, onAccount, onSignedOut}: {user: A
           profile.setNotice('用户资料已更新。')
         })
       }}>
-        <label>显示名称<Input value={name} maxLength={60} required onChange={e=>setName(e.target.value)}/></label>
-        <div><Button type="primary" htmlType="submit" icon={<Save size={16}/>} loading={profile.busy} disabled={!name.trim()}>保存资料</Button></div>
+        <label>{uiLabel("显示名称")}<Input value={name} maxLength={60} required onChange={e=>setName(e.target.value)}/></label>
+        <div><Button type="primary" htmlType="submit" icon={<Save size={16}/>} loading={profile.busy} disabled={!name.trim()}>{uiLabel("保存资料")}</Button></div>
       </form>
-      <details><summary>账户核对</summary><AccountVerification key={user.id} profile={accountApi.profile}/></details>
+      <details><summary>{uiLabel("账户核对")}</summary><AccountVerification key={user.id} profile={accountApi.profile}/></details>
     </Panel>}
     {!user.mustChangePassword && user.role === 'user' && <AlipayAuthorization/>}
-    <Panel title="账户安全">
+    <Panel title={uiLabel("账户安全")}>
       {security.feedback}
       {email.value?.enabled && user.role==='user' && !user.mustChangePassword &&
         <Button disabled={security.busy} onClick={()=>void security.run(async()=>{
@@ -193,22 +194,22 @@ export function AccountSettings({user, avatar, onAccount, onSignedOut}: {user: A
           onSignedOut('密码已更新，请使用新密码登录。')
         })
       }}>
-        <label>当前密码<Input.Password value={current} autoComplete="current-password" required maxLength={128} onChange={e=>setCurrent(e.target.value)}/></label>
-        <label>新密码<Input.Password value={next} autoComplete="new-password" required minLength={12} maxLength={128} onChange={e=>setNext(e.target.value)}/></label>
-        <div><Button htmlType="submit" icon={<ShieldCheck size={16}/>} loading={security.busy} disabled={!current||next.length<12||current===next}>更新密码</Button></div>
+        <label>{uiLabel("当前密码")}<Input.Password value={current} autoComplete="current-password" required maxLength={128} onChange={e=>setCurrent(e.target.value)}/></label>
+        <label>{uiLabel("新密码")}<Input.Password value={next} autoComplete="new-password" required minLength={12} maxLength={128} onChange={e=>setNext(e.target.value)}/></label>
+        <div><Button htmlType="submit" icon={<ShieldCheck size={16}/>} loading={security.busy} disabled={!current||next.length<12||current===next}>{uiLabel("更新密码")}</Button></div>
       </form>
     </Panel>
     {!user.mustChangePassword && <>
-      <Panel title="隐私与服务">
-        <details><summary>AI 使用与 Credits</summary><p>生成任务会将本次请求和选择的参考资料交给 AI 服务处理。余额与实际消耗可在钱包和使用记录中查看。</p></details>
-        <details><summary>素材、订单与账户帮助</summary><p>可在内容库管理已导入和选定保存的素材。订单、退款或账户注销可联系 <a href={`mailto:${supportEmail}`}>客服</a>。</p></details>
+      <Panel title={uiLabel("隐私与服务")}>
+        <details><summary>{uiLabel("AI 使用与 Credits")}</summary><p>{uiLabel("生成任务会将本次请求和选择的参考资料交给 AI 服务处理。余额与实际消耗可在钱包和使用记录中查看。")}</p></details>
+        <details><summary>{uiLabel("素材、订单与账户帮助")}</summary><p>{uiLabel("可在内容库管理已导入和选定保存的素材。订单、退款或账户注销可联系")}<a href={`mailto:${supportEmail}`}>{uiLabel("客服")}</a>。</p></details>
       </Panel>
-      <Panel title="关于 ZSVerse">
+      <Panel title={uiLabel("关于 ZSVerse")}>
         <dl className="zv-detail">
-          <dt>官方网站</dt><dd><a href="https://zhishuverse.cn/">zhishuverse.cn</a></dd>
-          <dt>ICP备案主体号</dt><dd><a href={icpRegistry} target="_blank" rel="noreferrer">{icpSubject}</a></dd>
-          <dt>客服邮箱</dt><dd><a href={`mailto:${supportEmail}`}>{supportEmail}</a></dd>
-          <dt>微信客服</dt><dd>{supportWechat}</dd>
+          <dt>{uiLabel("官方网站")}</dt><dd><a href="https://zhishuverse.cn/">zhishuverse.cn</a></dd>
+          <dt>{uiLabel("ICP备案主体号")}</dt><dd><a href={icpRegistry} target="_blank" rel="noreferrer">{icpSubject}</a></dd>
+          <dt>{uiLabel("客服邮箱")}</dt><dd><a href={`mailto:${supportEmail}`}>{supportEmail}</a></dd>
+          <dt>{uiLabel("微信客服")}</dt><dd>{supportWechat}</dd>
         </dl>
       </Panel>
     </>}

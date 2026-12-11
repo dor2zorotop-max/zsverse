@@ -21,7 +21,7 @@ import './launch.css'
 export function DownloadLinks() {
   const {copy} = useSiteLanguage()
   return <div className="zv-launch-downloads">
-    <a className="zv-launch-primary" href={windowsRelease.githubUrl}><Download size={18}/>{copy(['下载 Windows 版','Download for Windows'])}</a>
+    <a className="zv-launch-primary" href={windowsRelease.primaryUrl}><Download size={18}/>{copy(['下载 Windows 版','Download for Windows'])}</a>
     <a className="zv-launch-secondary" href={repository}><Code2 size={18}/>{copy(['在 GitHub 查看','View on GitHub'])}</a>
   </div>
 }
@@ -35,6 +35,7 @@ function Downloads() {
     <DownloadLinks/>
     <p>v{windowsRelease.version} · x64 · Windows 10/11 · WebView2 · {(windowsRelease.sizeBytes/1048576).toFixed(1)} MB</p>
     <details className="zv-download-resources"><summary>{copy(['安装与校验','Installation and verification'])}</summary><div>
+      <a href={windowsRelease.githubUrl}>{copy(['从 GitHub 下载','Download from GitHub'])}</a>
       <a href={releases}>{copy(['历史版本','Release history'])}</a>
       <a href={windowsRelease.sha256Url}>SHA256</a>
       <a href="/docs/?chapter=install">{copy(['安装说明','Installation guide'])}</a>
@@ -93,7 +94,7 @@ function Site() {
   const {language,copy} = useSiteLanguage()
   const [auth,setAuth] = useState<'login'|'register'>()
   const [user,setUser] = useState<Account>()
-  const [checkoutSku,setCheckoutSku] = useState<string>()
+  const [checkoutSku,setCheckoutSku] = useState<{sku:string;quantity:number}>()
   const [emailLink,setEmailLink] = useState(takeEmailLink)
   const avatar = useAccountAvatar(user?.mustChangePassword ? undefined : user?.id, accountApi.avatar)
   useAccountLanguage(user?.mustChangePassword ? undefined : user?.id,webLanguageService)
@@ -118,9 +119,9 @@ function Site() {
     return()=>{active=false}
   },[])
   const openLogin = () => user ? location.assign('/app/') : setAuth('login')
-  const checkout = (sku:string) => {
-    if (user) location.assign(`/app/?pack=${encodeURIComponent(sku)}#recharge`)
-    else {setCheckoutSku(sku);setAuth('login')}
+  const checkout = (sku:string,quantity:number) => {
+    if (user) location.assign(`/app/?pack=${encodeURIComponent(sku)}&quantity=${quantity}#recharge`)
+    else {setCheckoutSku({sku,quantity});setAuth('login')}
   }
   const page = location.pathname.replace(/\/$/,'')
   const menu = [
@@ -157,7 +158,7 @@ function Site() {
         setSessionToken(session.token,session.remembered)
         setUser(session.user)
         setAuth(undefined)
-        if (checkoutSku) location.assign(`/app/?pack=${encodeURIComponent(checkoutSku)}#recharge`)
+        if (checkoutSku) location.assign(`/app/?pack=${encodeURIComponent(checkoutSku.sku)}&quantity=${checkoutSku.quantity}#recharge`)
       }}/>}
     </Modal>
   </div>

@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { invoke } from '@tauri-apps/api/core'
 import { Billing } from '../../web/Billing'
 import { CreditsPanel } from './CreditsPanel'
@@ -14,6 +14,8 @@ vi.mock('../../web/api', () => ({
 
 import { accountApi } from '../../web/api'
 
+afterEach(()=>localStorage.removeItem('studio-language'))
+
 const wallet: Snapshot = {
   status: 'connected_cloud', testMode: false, environment: 'production', email: 'fixture@example.test', requestScope: 'fixture',
   credits: { available: 0, frozen: 0, consumed: 0, recharged: 0, expiringSoon: 0, expiringAt: null },
@@ -23,9 +25,12 @@ const wallet: Snapshot = {
 }
 
 it.each([
-  ['Web', () => <Billing page="wallet"/>],
-  ['Windows', () => <CreditsPanel/>],
-] as const)('%s wallet displays hosted amounts, with unknown kept separate from zero', async (_name, component) => {
+  ['Web', 'zh-CN', () => <Billing page="wallet"/>],
+  ['Web','en-US', () => <Billing page="wallet"/>],
+  ['Windows', 'zh-CN', () => <CreditsPanel/>],
+] as const)('%s wallet displays hosted amounts, with unknown kept separate from zero', async (_name, language, component) => {
+  localStorage.setItem('studio-language',language)
+  const en=language==='en-US'
   const balance = (available: number | null): Snapshot => ({
     ...wallet,
     hostedCredits: { source: 'alipay_ai_pay', available, quotaUnit: 'POINT', frozen: 0, consumed: 0, recharged: 100, aiConsumptionEnabled: false },
@@ -41,14 +46,14 @@ it.each([
 
   provide(balance(100))
   const view = render(component())
-  expect((await screen.findByText('可用 Credits')).parentElement).toHaveTextContent('100.0')
-  expect(screen.getByText('累计充值到账').parentElement).toHaveTextContent('100.0')
-  expect(screen.getByText('已消费 Credits').parentElement).toHaveTextContent('0.0')
+  expect((await screen.findByText(en?'Available credits':'可用 Credits')).parentElement).toHaveTextContent('100.0')
+  expect(screen.getByText(en?'Total credits purchased':'累计充值到账').parentElement).toHaveTextContent('100.0')
+  expect(screen.getByText(en?'Credits spent':'已消费 Credits').parentElement).toHaveTextContent('0.0')
   view.unmount()
 
   provide(balance(null))
   render(component())
-  expect((await screen.findByText('可用 Credits')).parentElement).toHaveTextContent('待刷新')
-  expect(screen.getByText('可用 Credits').parentElement).not.toHaveTextContent('0')
-  expect(screen.getByText('累计充值到账').parentElement).toHaveTextContent('100.0')
+  expect((await screen.findByText(en?'Available credits':'可用 Credits')).parentElement).toHaveTextContent(en?'Refresh needed':'待刷新')
+  expect(screen.getByText(en?'Available credits':'可用 Credits').parentElement).not.toHaveTextContent('0')
+  expect(screen.getByText(en?'Total credits purchased':'累计充值到账').parentElement).toHaveTextContent('100.0')
 })
