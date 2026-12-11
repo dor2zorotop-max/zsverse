@@ -66,6 +66,17 @@ async fn remembered_sessions_keep_secrets_out_of_web_json_and_expire_or_revoke()
     assert_eq!(profile.status(),200);
     let profile:Value=serde_json::from_slice(&profile.into_body().collect().await.unwrap().to_bytes()).unwrap();
     assert_eq!(profile["id"], account.id.to_string());
+    let native = db.login(&email,password,&config).await.unwrap();
+    let native_put = |account_id:Uuid,lang:&str| Request::put("/v1/account/language")
+        .header("authorization",format!("Bearer {}",native.token))
+        .header("content-type","application/json")
+        .body(Body::from(json!({"accountId":account_id,"language":lang}).to_string())).unwrap();
+    assert_eq!(app.clone().oneshot(native_put(Uuid::new_v4(),"en-US")).await.unwrap().status(),403);
+    assert_eq!(app.clone().oneshot(native_put(account.id,"unrecognized")).await.unwrap().status(),400);
+    assert_eq!(app.clone().oneshot(native_put(account.id,"en-US")).await.unwrap().status(),200);
+    let web=app.clone().oneshot(request("GET","/v1/account/language","same-origin")).await.unwrap();
+    let preference:Value=serde_json::from_slice(&web.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(preference,json!({"accountId":account.id,"language":"en-US"}));
     assert_eq!(app.clone().oneshot(request("GET","/v1/me","cross-site")).await.unwrap().status(),401);
     let logout=app.clone().oneshot(request("POST","/v1/auth/logout","same-origin")).await.unwrap();
     assert_eq!(logout.status(),200);
