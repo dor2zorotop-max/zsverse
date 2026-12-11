@@ -1,9 +1,9 @@
+import { loadRegionalLanguage } from './siteLocale'
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Download, Code2, Menu } from 'lucide-react'
 import { Avatar, Button, Dropdown, Input, Modal, message } from 'antd'
 import { BrandMark } from '../components/BrandMark'
-import { icpRegistry, supportEmail, supportWechat } from '../components/productInfo'
 import { AccountGate } from './Account'
 import { SiteShowcase } from './SiteShowcase'
 import { useAccountAvatar } from '../features/billing/AccountAvatar'
@@ -17,6 +17,8 @@ import { useOperation } from './shared'
 import './app.css'
 import './site.css'
 import './launch.css'
+import { PublicLegal } from './PublicLegal'
+import { SiteFooter } from './SiteFooter'
 
 export function DownloadLinks() {
   const {copy} = useSiteLanguage()
@@ -146,9 +148,9 @@ function Site() {
         : <button className="zv-launch-sign-in" onClick={()=>{setCheckoutSku(undefined);setAuth('login')}}>{copy(['登录','Sign in'])}</button>}
       </div>
     </header>
-    {page==='/plan' ? <ZsPlan checkout={checkout}/> : page==='/docs' ? <ProductDocs/> : page==='/download' ? <Downloads/> :
+    {page==='/privacy'||page==='/terms' ? <PublicLegal privacy={page==='/privacy'}/> : page==='/plan' ? <ZsPlan checkout={checkout}/> : page==='/docs' ? <ProductDocs/> : page==='/download' ? <Downloads/> :
       <main><SiteShowcase openLogin={openLogin}/></main>}
-    <footer className="zv-launch-footer"><strong>智枢万象 ZSVerse</strong><a href="/docs/">Docs</a>{page!=='' && page!=='/download' && <a href="/download/">{copy(['下载','Downloads'])}</a>}<a href={`mailto:${supportEmail}`}>{supportEmail}</a><span>{copy(['微信客服','WeChat support'])} {supportWechat}</span><a href={icpRegistry} rel="noreferrer" target="_blank">浙ICP备2026106116号-2</a></footer>
+    <SiteFooter />
     {emailLink && !auth && <EmailLink link={emailLink} signedIn={!!user} login={()=>setAuth('login')} close={done=>{
       setEmailLink(undefined)
       if(done && emailLink.purpose==='reset') {setSessionToken('');setUser(undefined);setAuth('login')}
@@ -164,4 +166,4 @@ function Site() {
   </div>
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><Site /></StrictMode>)
+void loadRegionalLanguage().then(() => createRoot(document.getElementById('root')!).render(<StrictMode><Site /></StrictMode>))

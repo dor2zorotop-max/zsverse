@@ -166,14 +166,14 @@ export const accountApi = {
   profile: () => http<Account>('/v1/me'),
   avatar: () => http<AvatarImage>('/v1/account/avatar'),
   emailStatus: async () => {
-    try { return await http<{enabled:boolean}>('/v1/auth/email/status') }
+    try { return await http<{enabled:boolean;zh?:boolean;en?:boolean}>('/v1/auth/email/status') }
     catch (error) {
       if (error instanceof WebApiError && error.status===404) return {enabled:false}
       throw error
     }
   },
-  requestEmailVerification: (language:string) => post<{accepted:boolean}>('/v1/auth/email/verify/start',{language}),
-  requestEmailReset: (email:string,language:string) => post<{accepted:boolean}>('/v1/auth/email/reset/start',{email,language}),
+  requestEmailVerification: (language:string) => post<{accepted:boolean;challengeId:string}>('/v1/auth/email/verify/start',{language}),
+  requestEmailReset: (email:string,language:string) => post<{accepted:boolean;challengeId:string}>('/v1/auth/email/reset/start',{email,language}),
   finishEmailVerification: (token:string) => post<{ok:boolean}>('/v1/auth/email/verify/finish',{token}),
   finishEmailReset: (token:string,password:string) => post<{ok:boolean}>('/v1/auth/email/reset/finish',{token,password}),
   phoneStatus: async () => {

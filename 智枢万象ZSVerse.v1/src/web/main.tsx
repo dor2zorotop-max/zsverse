@@ -1,3 +1,5 @@
+import {label as uiLabel} from './siteLocale'
+import { loadRegionalLanguage } from './siteLocale'
 import { StrictMode, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Alert, Avatar, Button, ConfigProvider, Drawer, Dropdown, Segmented, Tabs } from 'antd'
@@ -95,7 +97,7 @@ function PlatformWorkspace({platform,onUseDraft}: {platform:Draft['platform'];on
   const [view,setView] = useState('publish')
   const storage = useMemo(createPublishStorage,[])
   return <div className="zv-stack">
-    <div><Segmented aria-label="平台工作区" value={view} onChange={setView} options={[
+    <div><Segmented aria-label={uiLabel("平台工作区")} value={view} onChange={setView} options={[
       {value:'publish',label:'发布准备'},{value:'copy',label:'创作文案'},{value:'drafts',label:'平台草稿'},
     ]}/></div>
     {view==='publish' && <PublishCenter storage={storage} initialPlatform={platform}/>}
@@ -152,24 +154,24 @@ function Workbench({user,onAccount,onSignedOut}: {user: Account;onAccount:(user:
   }
   return <div className="zv-app mvp-shell">
     <aside className="zv-sidebar">
-      <a href="/" className="zv-brand"><BrandMark /><strong>智枢万象<small>ZSVerse</small></strong></a>
+      <a href="/" className="zv-brand"><BrandMark /><strong>{uiLabel("智枢万象")}<small>ZSVerse</small></strong></a>
       {!user.mustChangePassword && <Nav selected={selected} onSelect={go}/>}
       <a className="zv-side-link" href="/download/"><Download size={17}/>{copy(['Windows 下载','Download for Windows'])}</a>
     </aside>
-    <Drawer placement="left" width={268} open={navigation} onClose={()=>setNavigation(false)} title={<span className="zv-brand"><BrandMark size={28} />智枢万象</span>}>
+    <Drawer placement="left" width={268} open={navigation} onClose={()=>setNavigation(false)} title={<span className="zv-brand"><BrandMark size={28} />{uiLabel("智枢万象")}</span>}>
       {!user.mustChangePassword && <Nav selected={selected} onSelect={go}/>}
       <a className="zv-side-link" href="/download/"><Download size={17}/>{copy(['Windows 下载','Download for Windows'])}</a>
     </Drawer>
     <div className="zv-main">
       <header className="zv-topbar">
-        <Button className="zv-mobile-nav" type="text" aria-label="打开导航" icon={<Menu size={19}/>} onClick={()=>setNavigation(true)}/>
+        <Button className="zv-mobile-nav" type="text" aria-label={uiLabel("打开导航")} icon={<Menu size={19}/>} onClick={()=>setNavigation(true)}/>
         <h1>{labelFor(destination.label)}</h1>
         <Button type="text" onClick={()=>selectLanguage(language==='en-US'?'zh-CN':'en-US')} aria-label={copy(['切换为英文','Switch to Chinese'])}>{language==='en-US'?'中文':'EN'}</Button>
         <Dropdown trigger={['click']} menu={{items:[{key:'settings',label:'账户资料'},{key:'wallet',label:'Credits 钱包'},{key:'logout',label:'退出登录'}],onClick:({key})=>{
           if(key==='settings'||key==='wallet')go(key)
           if(key==='logout')void operation.run(async()=>{await accountApi.logout();onSignedOut()})
         }}}>
-          <Button type="text" aria-label="个人账户" className="zv-profile-button"><Avatar size={28} src={avatar}>{(user.displayName||user.email).slice(0,1).toUpperCase()}</Avatar><span className="zv-account-name">{user.displayName||user.email}</span></Button>
+          <Button type="text" aria-label={uiLabel("个人账户")} className="zv-profile-button"><Avatar size={28} src={avatar}>{(user.displayName||user.email).slice(0,1).toUpperCase()}</Avatar><span className="zv-account-name">{user.displayName||user.email}</span></Button>
         </Dropdown>
       </header>
       <main className="zv-content">
@@ -219,11 +221,11 @@ function App() {
   }</ConfigProvider>
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary>
+void loadRegionalLanguage().then(() => createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary>
   <ConfigProvider locale={zhCN} theme={{token:{
     fontFamily:'"Microsoft YaHei UI", "Segoe UI", Arial, sans-serif',
     colorPrimary:'#145ca1',colorText:'#172334',borderRadius:8,
     colorBgBase:'#ffffff',colorBorder:'#d6dee8',colorBgLayout:'#f5f7fa',
     controlHeight:36,
   }}}><App/></ConfigProvider>
-</ErrorBoundary></StrictMode>)
+</ErrorBoundary></StrictMode>))

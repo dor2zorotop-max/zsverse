@@ -1,3 +1,4 @@
+import {label as uiLabel} from '../../web/siteLocale'
 import { useId } from 'react'
 import { CircleHelp, Gift, History, Ticket } from 'lucide-react'
 import { creditsLabel } from './Presentation'
@@ -22,9 +23,9 @@ export function CreditsWheel({lottery, history = [], draw, busy, rotation = 0, s
   const sectors = weighted.length ? weighted : wheelSectors(palette.map(() => 1))
   const latest = draw ?? history[0]
   const available = !!lottery?.available && weighted.length > 0 && !!onDraw
-  return <section className="zv-wheel" aria-label="Credits 幸运转盘">
+  return <section className="zv-wheel" aria-label={uiLabel("Credits 幸运转盘")}>
     <div className="zv-wheel-stage">
-      <header><h3>Credits 幸运转盘</h3><p>{lottery?.campaign?.rules.description ?? '充值赠券活动筹备中'}</p></header>
+      <header><h3>{uiLabel("Credits 幸运转盘")}</h3><p>{lottery?.campaign?.rules.description ?? '充值赠券活动筹备中'}</p></header>
       <div className="zv-wheel-assembly">
         <svg viewBox="0 0 400 400" aria-hidden="true" className={spinning ? 'zv-wheel-disc spinning' : 'zv-wheel-disc'}
           style={{transform: `rotate(${rotation}deg)`}} onTransitionEnd={onStop}>
@@ -57,32 +58,32 @@ export function CreditsWheel({lottery, history = [], draw, busy, rotation = 0, s
         </svg>
         <div className="zv-wheel-pin" aria-hidden="true"/>
         <button type="button" className="zv-wheel-button" onClick={onDraw}
-          disabled={!available || busy || spinning || !lottery?.drawsRemaining}><Gift size={20}/>抽奖</button>
+          disabled={!available || busy || spinning || !lottery?.drawsRemaining}><Gift size={20}/>{uiLabel("抽奖")}</button>
       </div>
-      <p className="zv-wheel-result" role="status">{spinning ? '转盘正在停靠…' : latest ?
+      <p className="zv-wheel-result" role="status">{spinning ? uiLabel("转盘正在停靠…") : latest ?
         `${latest.prizeName} · ${creditsLabel(latest.credits)} Credits` : available ?
-          (lottery?.drawsRemaining ? '点击转盘开始抽奖' : '暂无可用抽奖券') : '活动暂未开放'}</p>
+          (lottery?.drawsRemaining ? '点击转盘开始抽奖' : '暂无可用抽奖券') : uiLabel("活动暂未开放")}</p>
     </div>
     <div className="zv-wheel-details">
-      <section><h3><Ticket size={18}/>我的抽奖券</h3>
+      <section><h3><Ticket size={18}/>{uiLabel("我的抽奖券")}</h3>
         <dl>{[
           ['可用', lottery?.drawsRemaining], ['已使用', lottery?.drawsUsed], ['已过期', lottery?.drawsExpired],
         ].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl>
       </section>
-      <section><h3><CircleHelp size={18}/>奖池与概率</h3>
+      <section><h3><CircleHelp size={18}/>{uiLabel("奖池与概率")}</h3>
         {weighted.length > 0 ? <div className="zv-wheel-table"><table>
-          <thead><tr><th>奖项</th><th>Credits</th><th>概率</th><th>剩余</th></tr></thead>
+          <thead><tr><th>{uiLabel("奖项")}</th><th>Credits</th><th>{uiLabel("概率")}</th><th>{uiLabel("剩余")}</th></tr></thead>
           <tbody>{weighted.map(({percent},index)=>{
             const prize=prizes[index]!
             return <tr key={prize.code}><td><i style={{background:palette[index % palette.length]}}/>{prize.name}</td>
               <td>{creditsLabel(prize.credits)}</td><td>{percent.toLocaleString('zh-CN',{maximumFractionDigits:4})}%</td><td>{prize.remaining ?? '—'}</td></tr>
           })}</tbody>
-        </table></div> : <><p>活动开启后公布奖项与概率。</p><div className="zv-wheel-tiers">
+        </table></div> : <><p>{uiLabel("活动开启后公布奖项与概率。")}</p><div className="zv-wheel-tiers">
           {ticketTiers.slice(1).map(([amount, tickets])=><span key={amount}>¥{amount}<b>{tickets} 张</b></span>)}
         </div></>}
       </section>
-      <section><h3><History size={18}/>抽奖记录</h3>
-        {history.length ? <ol>{history.map(item=><li key={item.id}><span>{item.prizeName}</span><span>{dateLabel(item.createdAt)}</span></li>)}</ol> : <p>暂无记录</p>}
+      <section><h3><History size={18}/>{uiLabel("抽奖记录")}</h3>
+        {history.length ? <ol>{history.map(item=><li key={item.id}><span>{item.prizeName}</span><span>{dateLabel(item.createdAt)}</span></li>)}</ol> : <p>{uiLabel("暂无记录")}</p>}
       </section>
     </div>
   </section>

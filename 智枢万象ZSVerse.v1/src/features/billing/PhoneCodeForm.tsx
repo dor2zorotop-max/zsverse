@@ -1,3 +1,4 @@
+import {label as uiLabel} from '../../web/siteLocale'
 import { useState } from 'react'
 import { Button, Input, message } from 'antd'
 
@@ -38,23 +39,23 @@ export function PhoneCodeForm({start, finish, binding = false, action = 'login'}
   }
 
   return <div className="account-phone-form" style={{display:'grid',gap:10}}>
-    <label>手机号码<Input inputMode="tel" autoComplete="tel" value={phone} maxLength={14}
+    <label>{uiLabel("手机号码")}<Input inputMode="tel" autoComplete="tel" value={phone} maxLength={14}
       onChange={event=>{setPhone(event.target.value);setChallenge(undefined);setCode('')}}/></label>
     <div style={{display:'flex',alignItems:'end',gap:8}}>
-      <label style={{flex:1,minWidth:0}}>短信验证码<Input inputMode="numeric" autoComplete="one-time-code" value={code}
+      <label style={{flex:1,minWidth:0}}>{uiLabel("短信验证码")}<Input inputMode="numeric" autoComplete="one-time-code" value={code}
         maxLength={6} onChange={event=>setCode(event.target.value.replace(/[^0-9]/g,''))}/></label>
       <Button disabled={!validPhone || busy} onClick={()=>void run(async()=>{
         const next=await start(phone.trim())
         setChallenge({id:next.challengeId,expires:Date.now()+next.expiresIn*1000})
         setCode('')
         setHint(binding||action==='register' ? '请查收验证码。' : '若手机号已绑定，将收到验证码。')
-      })}>{challenge?'重新获取':'获取验证码'}</Button>
+      })}>{challenge?uiLabel("重新获取"):uiLabel("获取验证码")}</Button>
     </div>
-    {binding&&<label>当前密码<Input.Password autoComplete="current-password" value={password} maxLength={200}
+    {binding&&<label>{uiLabel("当前密码")}<Input.Password autoComplete="current-password" value={password} maxLength={200}
       onChange={event=>setPassword(event.target.value)}/></label>}
-    {action==='register'&&<label>账户邮箱<Input type="email" autoComplete="email" value={email} maxLength={254}
+    {action==='register'&&<label>{uiLabel("账户邮箱")}<Input type="email" autoComplete="email" value={email} maxLength={254}
       onChange={event=>setEmail(event.target.value)}/></label>}
-    {hasNewPassword&&<label>新密码<Input.Password autoComplete="new-password" value={password} maxLength={128} placeholder="至少 12 个字符"
+    {hasNewPassword&&<label>{uiLabel("新密码")}<Input.Password autoComplete="new-password" value={password} maxLength={128} placeholder={uiLabel("至少 12 个字符")}
       onChange={event=>setPassword(event.target.value)}/></label>}
     {hint&&<p role="status">{hint}</p>}
     <Button type="primary" loading={busy} disabled={!challenge || code.length!==6 || !validFields}
@@ -66,6 +67,6 @@ export function PhoneCodeForm({start, finish, binding = false, action = 'login'}
         setCode('')
         setChallenge(undefined)
         if (binding) void message.success('手机号已绑定。')
-      })}>{binding?'确认绑定':action==='register'?'注册并登录':action==='reset'?'重置密码':'验证码登录'}</Button>
+      })}>{binding?uiLabel("确认绑定"):action==='register'?uiLabel("注册并登录"):action==='reset'?uiLabel("重置密码"):uiLabel("验证码登录")}</Button>
   </div>
 }

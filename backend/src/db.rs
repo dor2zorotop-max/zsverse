@@ -180,6 +180,8 @@ impl Db {
             (26, include_str!("../migrations/026_phone_verification.up.sql")),
             (27, include_str!("../migrations/027_welcome_credits.up.sql")),
             (28, include_str!("../migrations/028_account_language.up.sql")),
+            (29, include_str!("../migrations/029_nowpay_checkout_batches.up.sql")),
+            (30, include_str!("../migrations/030_email_codes.up.sql")),
         ] {
             if tx
                 .query_opt(

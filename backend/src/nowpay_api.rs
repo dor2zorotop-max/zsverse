@@ -137,12 +137,27 @@ pub async fn overview(
          FROM alipay_nowpay_attempts WHERE user_id=$1 AND app_id=$2 AND product_id=$3 AND purpose='purchase'
          ORDER BY created_at DESC LIMIT 20) recent", &[&user,&APP,&PRODUCT],
     ).await?.get(0);
+    let batch: Option<Value> = conn.query_opt(
+        "SELECT jsonb_build_object('skuVersion',sku_version,'quantity',quantity,'orderIds',order_ids,
+          'statuses',(SELECT jsonb_object_agg(a.business_id::text,a.status) FROM alipay_nowpay_attempts a
+            WHERE a.user_id=b.user_id AND a.app_id=b.app_id AND a.product_id=b.product_id
+              AND a.purpose='purchase' AND a.business_id=ANY(b.order_ids)))
+          || jsonb_build_object('entries',(SELECT coalesce(jsonb_object_agg(a.business_id::text,a.purchase_entry)
+            FILTER (WHERE a.purchase_entry IS NOT NULL),'{}'::jsonb) FROM alipay_nowpay_attempts a
+            WHERE a.user_id=b.user_id AND a.app_id=b.app_id AND a.product_id=b.product_id
+              AND a.purpose='purchase' AND a.business_id=ANY(b.order_ids)))
+         FROM nowpay_checkout_batches b WHERE user_id=$1 AND app_id=$2 AND product_id=$3
+         AND EXISTS(SELECT 1 FROM alipay_nowpay_attempts a WHERE a.user_id=b.user_id AND a.purpose='purchase'
+             AND a.business_id=b.order_ids[cardinality(b.order_ids)] AND a.status <> 'failed'
+             AND (cardinality(b.order_ids)<b.quantity OR a.status <> 'payment_observed'))
+         ORDER BY created_at DESC LIMIT 1", &[&user,&APP,&PRODUCT],
+    ).await?.map(|row| row.get(0));
     drop(conn);
     let balance = hosted_balance(user).await;
     let repeat = repeat_purchases_approved();
     Ok(Json(
         json!({"enabled":true,"catalog":catalog,"orders":orders,"balance":balance,
-                   "purchaseApproved":purchase_approved(),"repeatPurchases":repeat,
+                   "purchaseApproved":purchase_approved(),"repeatPurchases":repeat,"batch":batch,
                    "purchaseSkuVersion":(!repeat).then_some("ZV-C100-nowpay-v1")}),
     ))
 }
@@ -150,8 +165,17 @@ pub async fn overview(
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PurchaseInput {
+    batch: Option<Part>,
     sku_version: String,
     order_id: Option<Uuid>,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Part {
+    id: Uuid,
+    quantity: i16,
+    number: i16,
 }
 
 pub async fn create(
@@ -167,10 +191,10 @@ pub async fn create(
             return Err(BackendError::Forbidden);
         }
         return Ok(Json(
-            create_mapped_purchase(&state.db, user, order_id, &input.sku_version).await?,
+            create_mapped_purchase(&state.db, user, order_id, &input.sku_version, input.batch).await?,
         ));
     }
-    if !purchase_approved() || input.sku_version != "ZV-C100-nowpay-v1" {
+    if input.batch.is_some() || !purchase_approved() || input.sku_version != "ZV-C100-nowpay-v1" {
         return Err(BackendError::Forbidden);
     }
     Ok(Json(create_pilot_purchase(&state.db, user).await?))
@@ -181,11 +205,12 @@ async fn create_mapped_purchase(
     user: Uuid,
     order_id: Uuid,
     sku_version: &str,
+    batch: Option<Part>,
 ) -> Result<Value, BackendError> {
     db.rate_limit(&format!("nowpay-purchase:{user}"), 5, 60)
         .await?;
     let keys = keys()?;
-    let entry = prepare_mapped_purchase(db, user, order_id, sku_version).await?;
+    let entry = prepare_mapped_purchase(db, user, order_id, sku_version, batch).await?;
     dispatch_purchase(db, &keys, &entry, order_id).await
 }
 
@@ -194,6 +219,7 @@ async fn prepare_mapped_purchase(
     user: Uuid,
     order_id: Uuid,
     sku_version: &str,
+    batch: Option<Part>,
 ) -> Result<alipay_nowpay::JournalEntry, BackendError> {
     let mut connection = db.connection().await?;
     let tx = connection.transaction().await?;
@@ -230,6 +256,9 @@ async fn prepare_mapped_purchase(
     ).await?.is_none() {
         return Err(BackendError::Conflict("purchase request does not match original parameters".into()));
     }
+    if let Some(part) = batch {
+        save_part(&tx, user, sku_version, order_id, part).await?;
+    }
     tx.commit().await?;
     drop(connection);
     db.prepare_nowpay(Attempt {
@@ -242,6 +271,43 @@ async fn prepare_mapped_purchase(
         amount: None,
     })
     .await
+}
+
+async fn save_part(tx: &tokio_postgres::Transaction<'_>, user: Uuid, sku: &str, order: Uuid, part: Part) -> Result<(), BackendError> {
+    let conflict = || BackendError::Conflict("refresh the original checkout".into());
+    if !(1..=20).contains(&part.quantity) || !(1..=part.quantity).contains(&part.number)
+        || (part.number == 1) != (part.id == order) {
+        return Err(BackendError::Invalid("invalid installment".into()));
+    }
+    let existing = tx.query_opt("SELECT batch_id,sku_version,quantity,order_ids FROM nowpay_checkout_batches
+        WHERE user_id=$1 AND app_id=$2 AND product_id=$3 ORDER BY created_at DESC LIMIT 1", &[&user,&APP,&PRODUCT]).await?;
+    if let Some(row) = existing {
+        let id: Uuid = row.get(0);
+        let ids: Vec<Uuid> = row.get(3);
+        let quantity: i16 = row.get(2);
+        let status: String = tx.query_one("SELECT status FROM alipay_nowpay_attempts WHERE user_id=$1
+            AND app_id=$2 AND product_id=$3 AND purpose='purchase' AND business_id=$4",
+            &[&user,&APP,&PRODUCT,&ids.last().ok_or_else(conflict)?]).await?.get(0);
+        if part.id == id {
+            if row.get::<_,String>(1) != sku || quantity != part.quantity { return Err(conflict()); }
+            if let Some(saved) = ids.get((part.number - 1) as usize) {
+                return if *saved == order {Ok(())} else {Err(conflict())};
+            }
+            if part.number as usize != ids.len()+1 || status != "payment_observed" || ids.contains(&order) {
+                return Err(conflict());
+            }
+            tx.execute("UPDATE nowpay_checkout_batches SET order_ids=array_append(order_ids,$2) WHERE batch_id=$1",
+                &[&id,&order]).await?;
+            return Ok(());
+        }
+        if status != "failed" && (ids.len() != quantity as usize || status != "payment_observed") {
+            return Err(conflict());
+        }
+    }
+    if part.number != 1 { return Err(conflict()); }
+    tx.execute("INSERT INTO nowpay_checkout_batches(batch_id,user_id,app_id,product_id,sku_version,quantity,order_ids)
+        VALUES ($1,$2,$3,$4,$5,$6,ARRAY[$1]::uuid[])", &[&part.id,&user,&APP,&PRODUCT,&sku,&part.quantity]).await?;
+    Ok(())
 }
 
 pub async fn create_pilot_purchase(db: &Db, user: Uuid) -> Result<Value, BackendError> {
@@ -344,7 +410,13 @@ pub async fn refresh_pilot_purchase(db: &Db, user: Uuid, id: Uuid) -> Result<Val
     let keys = keys()?;
     entry.reconcile(db, &keys).await?;
     let balance = hosted_balance(user).await;
-    Ok(json!({"id":id,"status":entry.purchase_status(db).await?,"balance":balance}))
+    let status = entry.purchase_status(db).await?;
+    let purchase_entry = if status == "payment_observed" {
+        None
+    } else {
+        entry.purchase_entry(db).await?
+    };
+    Ok(json!({"id":id,"status":status,"balance":balance,"entry":purchase_entry}))
 }
 
 /// Production operator command for the original authorized one-off purchase.
@@ -412,7 +484,12 @@ mod tests {
              SELECT sku_version,'test-merchant',$1,$2,'fixture-' || sku_version,
                 amount_minor,'CNY','isolated-repeat-purchase-test','{}'::jsonb
              FROM billing_products WHERE sku_version IN ('ZV-C100-nowpay-v1','ZV-C500-nowpay-v1')
-             ON CONFLICT(sku_version) DO NOTHING",
+             ON CONFLICT(sku_version) DO UPDATE SET merchant_id=EXCLUDED.merchant_id,
+                app_id=EXCLUDED.app_id, out_product_id=EXCLUDED.out_product_id,
+                alipay_sku_id=EXCLUDED.alipay_sku_id, amount_minor=EXCLUDED.amount_minor,
+                currency=EXCLUDED.currency, approval_reference=EXCLUDED.approval_reference,
+                reviewed_terms=EXCLUDED.reviewed_terms
+             WHERE alipay_sku_mappings.approval_reference='isolated-repeat-purchase-test'",
                 &[&APP, &PRODUCT],
             )
             .await
@@ -427,22 +504,34 @@ mod tests {
         let first = Uuid::new_v4();
         let second = Uuid::new_v4();
         let (a, b) = tokio::join!(
-            prepare_mapped_purchase(&db, user.id, first, "ZV-C100-nowpay-v1"),
-            prepare_mapped_purchase(&db, user.id, second, "ZV-C100-nowpay-v1"),
+            prepare_mapped_purchase(&db, user.id, first, "ZV-C100-nowpay-v1", None),
+            prepare_mapped_purchase(&db, user.id, second, "ZV-C100-nowpay-v1", None),
         );
         let (id, original) = match (a, b) {
             (Ok(entry), Err(BackendError::Conflict(_))) => (first, entry),
             (Err(BackendError::Conflict(_)), Ok(entry)) => (second, entry),
-            _ => panic!("only one pending order should be prepared"),
+            (a,b) => panic!("unexpected concurrent results: {:?}, {:?}", a.err(), b.err()),
         };
-        let replay = prepare_mapped_purchase(&db, user.id, id, "ZV-C100-nowpay-v1")
+        let replay = prepare_mapped_purchase(&db, user.id, id, "ZV-C100-nowpay-v1", None)
             .await
             .unwrap();
         assert_eq!(replay.request_id(), original.request_id());
         assert!(matches!(
-            prepare_mapped_purchase(&db, user.id, id, "ZV-C500-nowpay-v1").await,
+            prepare_mapped_purchase(&db, user.id, id, "ZV-C500-nowpay-v1", None).await,
             Err(BackendError::Conflict(_))
         ));
+        let batch = Part {id,quantity:2,number:1};
+        prepare_mapped_purchase(&db,user.id,id,"ZV-C100-nowpay-v1",Some(batch)).await.unwrap();
+        let next = Uuid::new_v4();
+        let second = Part {number:2,..batch};
+        assert!(prepare_mapped_purchase(&db,user.id,next,"ZV-C100-nowpay-v1",Some(second)).await.is_err());
+        db.connection().await.unwrap().execute("UPDATE alipay_nowpay_attempts SET status='payment_observed'
+            WHERE user_id=$1 AND business_id=$2", &[&user.id,&id]).await.unwrap();
+        prepare_mapped_purchase(&db,user.id,next,"ZV-C100-nowpay-v1",Some(second)).await.unwrap();
+        prepare_mapped_purchase(&db,user.id,next,"ZV-C100-nowpay-v1",Some(second)).await.unwrap();
+        let saved: Vec<Uuid> = db.connection().await.unwrap().query_one(
+            "SELECT order_ids FROM nowpay_checkout_batches WHERE user_id=$1 AND batch_id=$2", &[&user.id,&id]).await.unwrap().get(0);
+        assert_eq!(saved,vec![id,next]);
         assert_eq!(db.balance(user.id).await.unwrap().available, 0);
     }
 }

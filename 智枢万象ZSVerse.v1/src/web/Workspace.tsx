@@ -157,7 +157,7 @@ export function Workspace({tab, platform, initialDraft}: {
     {operation.feedback}
     {!!data.value?.incompatibleCount && <Alert type="warning" showIcon title={uiLabel("有些云端记录的格式无法读取。请在原设备核对。")}/>}
     <div className="zv-workspace-columns">
-      <Panel title={tab === 'draft' ? '草稿' : '模板'} actions={<Button icon={<Plus size={16}/>} onClick={newEntry} type="primary">{tab === 'draft' ? '新建草稿' : '新建模板'}</Button>}>
+      <Panel title={tab === 'draft' ? uiLabel("草稿") : uiLabel("模板")} actions={<Button icon={<Plus size={16}/>} onClick={newEntry} type="primary">{tab === 'draft' ? uiLabel("新建草稿") : '新建模板'}</Button>}>
         <div className="zv-toolbar">
           <Input allowClear aria-label={uiLabel("搜索标题和正文")} placeholder={uiLabel("搜索标题和正文")} value={search} onChange={e=>setSearch(e.target.value)} />
           <RefreshButton busy={data.busy} onClick={()=>void data.reload()}/>
@@ -171,9 +171,9 @@ export function Workspace({tab, platform, initialDraft}: {
               {batchAvailable && <Checkbox aria-label={`选择${item.name || item.title}`} checked={selected.includes(row.id)}
                 disabled={operation.busy || (selected.length>=20 && !selected.includes(row.id))}
                 onChange={e=>setSelected(value=>e.target.checked ? [...value,row.id] : value.filter(id=>id!==row.id))}/>}
-              <button type="button" aria-pressed={row.id === editing?.id} onClick={()=>choose(row)}><strong>{item.name || item.title}</strong><span>{item.platform === 'xianyu' ? '闲鱼' : '小红书'} · {new Date(row.updatedAt).toLocaleDateString('zh-CN')}</span></button>
+              <button type="button" aria-pressed={row.id === editing?.id} onClick={()=>choose(row)}><strong>{item.name || item.title}</strong><span>{item.platform === 'xianyu' ? uiLabel("闲鱼") : uiLabel("小红书")} · {new Date(row.updatedAt).toLocaleDateString('zh-CN')}</span></button>
             </li>
-          })}</ul> : <EmptyData text={search ? '未找到匹配记录' : '暂无记录'}/>)}</LoadState>
+          })}</ul> : <EmptyData text={search ? '未找到匹配记录' : uiLabel("暂无记录")}/>)}</LoadState>
       </Panel>
       <Panel title={editing ? (revision ? '编辑记录' : '新建记录') : '编辑区'} actions={
         revision > 0 && editing ? <Button danger icon={<Trash2 size={16}/>} disabled={operation.busy} onClick={()=>setConfirm(true)}>{uiLabel("删除")}</Button> : null}>

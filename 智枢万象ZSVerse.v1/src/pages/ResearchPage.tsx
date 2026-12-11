@@ -1,3 +1,4 @@
+import {label as uiLabel} from '../web/siteLocale'
 import { ExternalLink, LoaderCircle, Search } from 'lucide-react'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -141,7 +142,7 @@ export function ResearchPage({ onGenerateImage, onViewProduct, onConfigure, onBa
           {request ? <p className="field-hint">{request.region} · {t(`researchWorkspace.platforms.${request.targetPlatform}`)} · {t(`researchWorkspace.windows.${request.timeWindow}`)}<br />{request.userIntent}</p> : null}
           {session?.status === 'draft' ? <button className="button button-primary" type="button" disabled={busy} onClick={() => void requestExecution()}>{t('researchWorkspace.preview')}</button> : null}
           {session?.status === 'running' ? <p>{t('researchWorkspace.running')} <button className="button button-secondary" type="button" disabled={busy} onClick={() => void openSession(session.id)}>{t('researchWorkspace.refresh')}</button></p> : null}
-          {session?.status === 'failed' ? <div role="alert" className="route-failure"><strong>{t('researchWorkspace.failed')}</strong><p>{t(`research.errors.${session.errorCode}`, { defaultValue: t('errors.unknown') })}</p><details><summary>技术详情</summary><code>{session.errorCode}</code></details></div> : null}
+          {session?.status === 'failed' ? <div role="alert" className="route-failure"><strong>{t('researchWorkspace.failed')}</strong><p>{t(`research.errors.${session.errorCode}`, { defaultValue: t('errors.unknown') })}</p><details><summary>{uiLabel("技术详情")}</summary><code>{session.errorCode}</code></details></div> : null}
           {!results.length ? <p className="no-results">{session?.status === 'completed' ? t('researchWorkspace.noResults') : t('researchWorkspace.empty')}</p> : <div className="research-result-list">{results.map(result => <article key={result.id}>
             <label className="checkbox-line"><input type="checkbox" disabled={busy || (!selected.includes(result.id) && selected.length >= 20)} checked={selected.includes(result.id)} onChange={e => setSelected(values => e.target.checked ? [...values, result.id] : values.filter(id => id !== result.id))} />{result.query}</label>
             <h3>{result.title}</h3><p>{result.snippet ?? t('researchWorkspace.noSummary')}</p>

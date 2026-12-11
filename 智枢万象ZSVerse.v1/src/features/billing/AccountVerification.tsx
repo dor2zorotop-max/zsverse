@@ -1,3 +1,4 @@
+import {label as uiLabel} from '../../web/siteLocale'
 import { useState } from 'react'
 
 export function AccountVerification({ profile }: { profile: () => Promise<{ id: string }> }) {
@@ -21,7 +22,7 @@ export function AccountVerification({ profile }: { profile: () => Promise<{ id: 
   }
 
   return <div>
-    <button type="button" disabled={busy} onClick={() => void verify()}>获取账户核对码</button>
+    <button type="button" disabled={busy} onClick={() => void verify()}>{uiLabel("获取账户核对码")}</button>
     {code && <p role="status" style={{ overflowWrap: 'anywhere' }}>{code}</p>}
   </div>
 }

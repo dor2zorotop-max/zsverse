@@ -1,3 +1,4 @@
+import { loadRegionalLanguage } from './web/siteLocale'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './i18n'
@@ -6,7 +7,7 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { ToastProvider } from './components/ToastProvider.tsx'
 import { AntdProvider } from './components/AntdProvider.tsx'
 
-createRoot(document.getElementById('root')!).render(
+void loadRegionalLanguage(true).then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
       <ToastProvider>
@@ -16,4 +17,4 @@ createRoot(document.getElementById('root')!).render(
       </ToastProvider>
     </ErrorBoundary>
   </StrictMode>,
-)
+))

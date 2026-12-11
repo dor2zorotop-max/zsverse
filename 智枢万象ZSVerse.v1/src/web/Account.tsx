@@ -4,6 +4,7 @@ import { Alert, Button, Checkbox, Input, message, Tabs } from 'antd'
 import { LogIn, Save, ShieldCheck } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
 import { icpRegistry, icpSubject, supportEmail, supportWechat } from '../components/productInfo'
+import {EmailCode, emailAvailable} from '../features/billing/EmailCode'
 import { AccountVerification } from '../features/billing/AccountVerification'
 import { AccountAvatar } from '../features/billing/AccountAvatar'
 import { PhoneCodeForm, type PhoneAction } from '../features/billing/PhoneCodeForm'
@@ -41,7 +42,7 @@ function AlipayAuthorization({ onSession }: { onSession?: (session: Session) => 
         throw new Error('支付宝授权链接无效。')
       }
       setAttempt(next)
-    })}>{bind ? '绑定支付宝账号' : '支付宝授权登录'}</Button></div> :
+    })}>{bind ? '绑定支付宝账号' : uiLabel("支付宝授权登录")}</Button></div> :
       <div className="zv-toolbar">
         <Button href={attempt.url} target="_blank" rel="noopener noreferrer">{uiLabel("打开支付宝授权")}</Button>
         <Button type="primary" loading={operation.busy} onClick={() => void operation.run(async () => {
@@ -75,7 +76,6 @@ export function AccountGate({onSession, initialTab = 'login', embedded = false}:
   const registering = tab === 'register'
   const phoneLogin = tab === 'phone'
   const emailStatus = useData(accountApi.emailStatus)
-  const [resetRequested,setResetRequested] = useState(false)
   const heading = phoneLogin ? ({
     login:copy(['手机号登录','Sign in with phone']),
     register:copy(['手机号注册','Register with phone']),
@@ -83,9 +83,9 @@ export function AccountGate({onSession, initialTab = 'login', embedded = false}:
   })[phoneAction] : registering ? copy(['创建账户','Create an account']) : copy(['登录工作台','Sign in to ZSVerse'])
   const form = <>
     <section className="zv-auth-form" aria-label={copy(['智枢万象账户','ZSVerse account'])}>
-      <a href="/" className="zv-brand"><BrandMark /><strong>智枢万象<small>ZSVerse</small></strong></a>
+      <a href="/" className="zv-brand"><BrandMark /><strong>{uiLabel("智枢万象")}<small>ZSVerse</small></strong></a>
       <h1>{heading}</h1>
-      <Tabs activeKey={tab} onChange={key=>{if(key==='phone')setPhoneAction(registering?'register':'login');setTab(key);setPassword('');setResetRequested(false)}} items={[
+      <Tabs activeKey={tab} onChange={key=>{if(key==='phone')setPhoneAction(registering?'register':'login');setTab(key);setPassword('')}} items={[
         {key:'login',label:copy(['邮箱登录','Email sign-in'])},{key:'register',label:copy(['邮箱注册','Email sign-up'])},{key:'phone',label:copy(['手机验证码','Text message'])},
       ]}/>
       {operation.feedback}
@@ -120,7 +120,7 @@ export function AccountGate({onSession, initialTab = 'login', embedded = false}:
           setPassword('')
         })
       }}>
-        <label>{copy(['邮箱','Email'])}<Input type="email" value={email} autoComplete="username" required maxLength={254} onChange={e=>{setEmail(e.target.value);setResetRequested(false)}}/></label>
+        <label>{copy(['邮箱','Email'])}<Input type="email" value={email} autoComplete="username" required maxLength={254} onChange={e=>{setEmail(e.target.value)}}/></label>
         <label>{copy(['密码','Password'])}<Input.Password value={password} autoComplete={registering?'new-password':'current-password'} required minLength={registering?12:1} maxLength={128} onChange={e=>setPassword(e.target.value)}/></label>
         {registering && <p className="zv-muted">{copy(['密码至少 12 个字符。','Use at least 12 characters.'])}</p>}
         <div className="zv-account-preferences">
@@ -128,13 +128,10 @@ export function AccountGate({onSession, initialTab = 'login', embedded = false}:
           <Checkbox checked={rememberMe} onChange={event=>setRememberMe(event.target.checked)}>{copy(['7 天免登录','Stay signed in for 7 days'])}</Checkbox>
         </div>
         <Button block type="primary" htmlType="submit" icon={<LogIn size={16}/>} loading={operation.busy}>{registering?copy(['注册并登录','Create account and sign in']):copy(['登录','Sign in'])}</Button>
-        {!registering && emailStatus.value?.enabled && <Button type="link" htmlType="button"
-          disabled={operation.busy || resetRequested || !email.includes('@')} onClick={()=>void operation.run(async()=>{
-            await accountApi.requestEmailReset(email.trim(),language)
-            setResetRequested(true)
-            operation.setNotice(copy(['若邮箱符合重置条件，请查看收件箱。','Check your inbox if this email is eligible for a reset.']))
-          })}>{copy(['发送密码重置邮件','Email a password reset link'])}</Button>}
       </form>}
+      {!registering && !phoneLogin && email.includes('@') && emailAvailable(emailStatus.value,language) &&
+        <EmailCode key={email} reset start={()=>accountApi.requestEmailReset(email.trim(),language)}
+          finish={(challengeId,code,password)=>post('/v1/auth/email/reset/finish',{challengeId,code,password})}/>}
       {!registering && !phoneLogin && <AlipayAuthorization onSession={onSession}/>}
       {!embedded&&<div className="zv-toolbar zv-auth-footer"><a href="/">{copy(['返回官网','Back to the website'])}</a><a href="/download/">{copy(['Windows 下载','Windows downloads'])}</a></div>}
     </section>
@@ -143,7 +140,7 @@ export function AccountGate({onSession, initialTab = 'login', embedded = false}:
 }
 
 export function AccountSettings({user, avatar, onAccount, onSignedOut}: {user: Account; avatar?: string; onAccount: (user: Account) => void; onSignedOut: (message?: string) => void}) {
-  const {copy,language} = useSiteLanguage()
+  const {language} = useSiteLanguage()
   const email = useData(accountApi.emailStatus)
   const profile = useOperation()
   const security = useOperation()
@@ -160,8 +157,8 @@ export function AccountSettings({user, avatar, onAccount, onSignedOut}: {user: A
       <div className="zv-toolbar"><AccountAvatar label={user.displayName||user.email} src={avatar} save={accountApi.updateAvatar}/><strong>{user.displayName || 'ZSVerse 账户'}</strong></div>
       <dl className="zv-detail">
         <dt>{uiLabel("邮箱")}</dt><dd>{user.email}</dd>
-        <dt>{uiLabel("可用 Credits")}</dt><dd>{balance === null ? '待刷新' : creditsLabel(balance)}</dd>
-        <dt>{uiLabel("累计消费")}</dt><dd>{data.value ? creditsLabel(consumedCredits(data.value)) : '待刷新'}</dd>
+        <dt>{uiLabel("可用 Credits")}</dt><dd>{balance === null ? uiLabel("待刷新") : creditsLabel(balance)}</dd>
+        <dt>{uiLabel("累计消费")}</dt><dd>{data.value ? creditsLabel(consumedCredits(data.value)) : uiLabel("待刷新")}</dd>
       </dl>
       <form className="zv-stack zv-small-form" onSubmit={event=>{
         event.preventDefault()
@@ -179,11 +176,9 @@ export function AccountSettings({user, avatar, onAccount, onSignedOut}: {user: A
     {!user.mustChangePassword && user.role === 'user' && <AlipayAuthorization/>}
     <Panel title={uiLabel("账户安全")}>
       {security.feedback}
-      {email.value?.enabled && user.role==='user' && !user.mustChangePassword &&
-        <Button disabled={security.busy} onClick={()=>void security.run(async()=>{
-          await accountApi.requestEmailVerification(language)
-          security.setNotice(copy(['验证链接已发送。请打开邮件完成验证。','Open the link sent to your email to verify your address.']))
-        })}>{copy(['验证邮箱','Verify email'])}</Button>}
+      {emailAvailable(email.value,language) && user.role==='user' && !user.mustChangePassword &&
+        <EmailCode key={user.id} start={()=>accountApi.requestEmailVerification(language)}
+          finish={(challengeId,code)=>post('/v1/auth/email/verify/finish',{challengeId,code})}/>}
       {sms.value?.enabled && user.role==='user' && !user.mustChangePassword && <PhoneBinding/>}
       <form className="zv-stack zv-small-form" onSubmit={event=>{
         event.preventDefault()
@@ -218,7 +213,7 @@ export function AccountSettings({user, avatar, onAccount, onSignedOut}: {user: A
 
 function PhoneBinding() {
   const phone = useData(accountApi.phone)
-  return <details><summary>{phone.value?.phone ? `手机号 ${phone.value.phone}` : '绑定手机号码'}</summary>
+  return <details><summary>{phone.value?.phone ? `手机号 ${phone.value.phone}` : uiLabel("绑定手机号码")}</summary>
     <PhoneCodeForm binding start={number=>accountApi.startPhone(number,'bind')} finish={async proof=>{
       await accountApi.bindPhone(proof)
       await phone.reload()

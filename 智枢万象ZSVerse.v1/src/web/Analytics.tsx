@@ -1,3 +1,4 @@
+import {label as uiLabel} from './siteLocale'
 import { useMemo, useState } from 'react'
 import { Button, Input, InputNumber, Select } from 'antd'
 import { Download, Save } from 'lucide-react'
@@ -97,8 +98,8 @@ export default function Analytics() {
       <LoadState busy={releases.busy} error={releases.error}>
         {releases.value && (creationPolicy.length ? <form className="zv-stack" onSubmit={event=>{event.preventDefault();void operation.run(save)}}>
           <div className="zv-fields">
-            <label>已发布内容<Select value={publishId||undefined} options={creationPolicy.map(row=>({value:row.id,label:`${platformLabel(row.document.platform)} · ${row.document.title}`}))} onChange={setPublishId}/></label>
-            <label>采样日<Input type="date" required value={day} max={dayInChina()} onChange={e=>setDay(e.target.value)}/></label>
+            <label>{uiLabel("已发布内容")}<Select value={publishId||undefined} options={creationPolicy.map(row=>({value:row.id,label:`${platformLabel(row.document.platform)} · ${row.document.title}`}))} onChange={setPublishId}/></label>
+            <label>{uiLabel("采样日")}<Input type="date" required value={day} max={dayInChina()} onChange={e=>setDay(e.target.value)}/></label>
           </div>
           <div className="zv-fields">{metricFields.map(([key,label])=><label key={key}>{label}<InputNumber value={metrics[key]??null} min={0} max={Number.MAX_SAFE_INTEGER} precision={0} onChange={value=>setMetrics(previous=>{
             const next={...previous}
@@ -106,15 +107,15 @@ export default function Analytics() {
             else next[key]=value
             return next
           })}/></label>)}</div>
-          <div><Button type="primary" htmlType="submit" icon={<Save size={16}/>} loading={operation.busy} disabled={!publishId||!Object.keys(metrics).length}>保存指标快照</Button></div>
+          <div><Button type="primary" htmlType="submit" icon={<Save size={16}/>} loading={operation.busy} disabled={!publishId||!Object.keys(metrics).length}>{uiLabel("保存指标快照")}</Button></div>
         </form> : <EmptyData text="最近 20 条发布记录中暂无已确认发布内容"/>)}
       </LoadState>
     </Panel>
-    <Panel title="发布表现" actions={<Button icon={<Download size={16}/>} disabled={!filtered.length} onClick={exportCsv}>导出 CSV</Button>}>
+    <Panel title="发布表现" actions={<Button icon={<Download size={16}/>} disabled={!filtered.length} onClick={exportCsv}>{uiLabel("导出 CSV")}</Button>}>
       <div className="zv-fields">
-        <label>平台<Select value={platform} options={[{value:'',label:'全部平台'},{value:'xiaohongshu',label:'小红书'},{value:'xianyu',label:'闲鱼'}]} onChange={setPlatform}/></label>
-        <label>开始日期<Input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
-        <label>结束日期<Input type="date" min={from} value={to} onChange={e=>setTo(e.target.value)}/></label>
+        <label>{uiLabel("平台")}<Select value={platform} options={[{value:'',label:'全部平台'},{value:'xiaohongshu',label:'小红书'},{value:'xianyu',label:'闲鱼'}]} onChange={setPlatform}/></label>
+        <label>{uiLabel("开始日期")}<Input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
+        <label>{uiLabel("结束日期")}<Input type="date" min={from} value={to} onChange={e=>setTo(e.target.value)}/></label>
       </div>
       <LoadState error={data.error} busy={data.busy}>
         {data.value && (!filtered.length ? <EmptyData text="暂无匹配的指标快照"/> : <>
@@ -123,25 +124,25 @@ export default function Analytics() {
             return <div className="zv-metric" key={key}><span>{label}（各帖最近快照）</span><strong>{values.length?values.reduce((sum,value)=>sum+value,0).toLocaleString('zh-CN'):'—'}</strong></div>
           })}</div>
           <div className="zv-fields">
-            <label>趋势内容<Select value={chartTarget||undefined} options={chartTargets.map(row=>({value:row.publishId,label:row.title}))} onChange={setChartTarget}/></label>
-            <label>趋势指标<Select value={chartField} options={metricFields.map(([value,label])=>({value,label}))} onChange={setChartField}/></label>
+            <label>{uiLabel("趋势内容")}<Select value={chartTarget||undefined} options={chartTargets.map(row=>({value:row.publishId,label:row.title}))} onChange={setChartTarget}/></label>
+            <label>{uiLabel("趋势指标")}<Select value={chartField} options={metricFields.map(([value,label])=>({value,label}))} onChange={setChartField}/></label>
           </div>
           {points.length>0 && <ul className="zv-chart" aria-label="所选内容最近二十个有值快照">
             {points.map(row=><li key={row.id}><span>{row.day}</span><meter min={0} max={maximum} value={row.metrics[chartField]??0}/><strong>{row.metrics[chartField]}</strong></li>)}
           </ul>}
           <div className="platform-table"><table className="zv-table">
             <caption>{metricLabel} · 筛选区间首末快照对照</caption>
-            <thead><tr><th>平台 / 内容</th><th>首次采样</th><th>末次采样</th><th>净变化</th></tr></thead>
+            <thead><tr><th>{uiLabel("平台 / 内容")}</th><th>{uiLabel("首次采样")}</th><th>{uiLabel("末次采样")}</th><th>{uiLabel("净变化")}</th></tr></thead>
             <tbody>{comparison.length ? comparison.map(row=>{
               const change = row.last-row.first
               return <tr key={row.id}><td>{platformLabel(row.platform)}<small>{row.title}</small></td>
                 <td>{row.first.toLocaleString('zh-CN')}<small>{row.from}</small></td>
                 <td>{row.last.toLocaleString('zh-CN')}<small>{row.to}</small></td>
                 <td>{change>0 ? '+' : ''}{change.toLocaleString('zh-CN')}</td></tr>
-            }) : <tr><td colSpan={4}>当前筛选范围内没有两日以上的可比较数据</td></tr>}</tbody>
+            }) : <tr><td colSpan={4}>{uiLabel("当前筛选范围内没有两日以上的可比较数据")}</td></tr>}</tbody>
           </table></div>
           <div className="platform-table"><table className="zv-table">
-            <thead><tr><th>采样日</th><th>平台 / 内容</th>{metricFields.map(([key,label])=><th key={key}>{label}</th>)}</tr></thead>
+            <thead><tr><th>{uiLabel("采样日")}</th><th>{uiLabel("平台 / 内容")}</th>{metricFields.map(([key,label])=><th key={key}>{label}</th>)}</tr></thead>
             <tbody>{filtered.map(row=><tr key={row.id}><td>{row.day}</td><td>{platformLabel(row.platform)}<small>{row.title}</small></td>{metricFields.map(([key])=><td key={key}>{row.metrics[key]??'—'}</td>)}</tr>)}</tbody>
           </table></div>
         </>)}

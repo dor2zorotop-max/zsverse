@@ -1,3 +1,4 @@
+import {label as uiLabel} from '../web/siteLocale'
 import { Check, ClipboardCheck, ExternalLink, FileSearch, Image, LoaderCircle, MonitorUp, Play, Power, RefreshCw, ShieldAlert, X } from 'lucide-react'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { useCallback, useEffect, useState } from 'react'
@@ -273,6 +274,6 @@ export function PlatformCapabilityBanner({ capability }: { capability: PlatformC
   const title = capability.platform === 'xianyu' ? '闲鱼发布能力' : '小红书发布能力'
   return <section className="publish-capability-banner" aria-label={title}>
     <div><strong>{title}</strong><p>{capability.reason}</p></div>
-    <dl><div><dt>账号</dt><dd>{capability.connected ? '已连接' : '未连接'}</dd></div><div><dt>授权</dt><dd>{capability.authorized ? '已授权' : '未授权'}</dd></div><div><dt>自动发布</dt><dd>{capability.automaticPublish ? '已获批' : '不可用'}</dd></div><div><dt>当前模式</dt><dd>{capability.executionMode === 'approved_api' ? '获批 API' : '人工确认'}</dd></div></dl>
+    <dl><div><dt>账号</dt><dd>{capability.connected ? uiLabel("已连接") : uiLabel("未连接")}</dd></div><div><dt>授权</dt><dd>{capability.authorized ? '已授权' : '未授权'}</dd></div><div><dt>自动发布</dt><dd>{capability.automaticPublish ? '已获批' : '不可用'}</dd></div><div><dt>当前模式</dt><dd>{capability.executionMode === 'approved_api' ? '获批 API' : '人工确认'}</dd></div></dl>
   </section>
 }

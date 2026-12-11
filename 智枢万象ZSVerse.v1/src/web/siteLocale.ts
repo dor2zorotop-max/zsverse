@@ -5,6 +5,7 @@ export type SiteLanguage = 'zh-CN' | 'en-US'
 export type Translation = readonly [string, string]
 const key = 'studio-language'
 const event = 'zsverse-language-change'
+let regionalLanguage: SiteLanguage | undefined
 let account: string | undefined
 let onSelection: (() => void) | undefined
 const isLanguage = (value: unknown): value is SiteLanguage => value === 'zh-CN' || value === 'en-US'
@@ -18,7 +19,21 @@ export type LanguageService = {
 export function readLanguage(): SiteLanguage {
   const preference = (account && localStorage.getItem(key + ':' + account)) || localStorage.getItem(key)
   if (preference === 'zh-CN' || preference === 'en-US') return preference
+  if (regionalLanguage) return regionalLanguage
   return navigator.language?.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en-US'
+}
+
+// The server maps the connection peer locally. No client-supplied IP or location permission.
+export async function loadRegionalLanguage(native = false) {
+  if (isLanguage(localStorage.getItem(key))) return
+  const path = native ? 'https://zhishuverse.cn/v1/site/locale' : '/v1/site/locale'
+  try {
+    const response = await fetch(path, {credentials:'omit', cache:'no-store', redirect:'error',
+      signal:AbortSignal.timeout(900)})
+    if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return
+    const result = await response.json()
+    if (isLanguage(result.language)) regionalLanguage = result.language
+  } catch { /* Offline and unknown regions use the system language. */ }
 }
 
 export function label(source: keyof typeof studioEnglish) {

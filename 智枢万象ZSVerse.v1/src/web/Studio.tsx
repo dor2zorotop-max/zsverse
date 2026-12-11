@@ -221,7 +221,7 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
     {operation.feedback}
     {wallet.error && <Alert type="error" title={wallet.error} action={<RefreshButton onClick={()=>void wallet.reload()}/>} />}
     {wallet.value?.provider === 'mock' && <Alert type="warning" title={uiLabel("预览环境，生成内容仅供参考。")}/>}
-    <Panel title={naturalChat ? conversation?.value.title || '新对话' : '对话'} actions={<div className="zv-toolbar">
+    <Panel title={naturalChat ? conversation?.value.title || uiLabel("新对话") : '对话'} actions={<div className="zv-toolbar">
     {naturalChat&&<Button type="text" aria-label={uiLabel("对话历史")} aria-expanded={historyOpen} title={uiLabel("对话历史")} icon={<ChevronDown size={17}/>} onClick={()=>setHistoryOpen(open=>!open)}/>}
     <Button icon={<Plus size={15}/>} disabled={operation.busy||!!unlinked} onClick={()=>{
       setConversation(undefined)
@@ -272,7 +272,7 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
       </>}
     </Panel>
     <div className="zv-studio-layout">
-      <Panel title={mode === 'copy' ? '创作请求' : '发送消息'}>
+      <Panel title={mode === 'copy' ? '创作请求' : uiLabel("发送消息")}>
         <form className={naturalChat ? 'zv-composer' : 'zv-stack'} onDragOver={event=>{if(naturalChat)event.preventDefault()}} onDrop={event=>{
           if(!naturalChat)return
           event.preventDefault()
@@ -306,12 +306,12 @@ export function Studio({mode, platform, onUseDraft, naturalChat = false}: {
             {naturalChat&&<DocumentAttachment selected={documentFile} onFile={attachDocument} onRemove={()=>setDocumentFile(undefined)} disabled={operation.busy}/>}
             {naturalChat&&<VoiceInput disabled={operation.busy} onText={text=>setPrompt(value=>[value,text].filter(Boolean).join(' ').slice(0,8000))}/>}
             {file && <Tag closable onClose={()=>setFile(null)}>{file.name}</Tag>}
-            <Button type="primary" htmlType="submit" icon={<Send size={16}/>} aria-label={naturalChat?'发送':undefined} title={naturalChat?'发送':undefined}
+            <Button type="primary" htmlType="submit" icon={<Send size={16}/>} aria-label={naturalChat?uiLabel("发送"):undefined} title={naturalChat?uiLabel("发送"):undefined}
             disabled={!canSubmit||!prompt.trim()||!!unlinked}
-            loading={operation.busy}>{naturalChat ? null : mode === 'copy' ? '提交任务' : kind === 'image_edit' ? '编辑图片' : '生成图片'}</Button></div>
+            loading={operation.busy}>{naturalChat ? null : mode === 'copy' ? '提交任务' : kind === 'image_edit' ? '编辑图片' : uiLabel("生成图片")}</Button></div>
         </form>
       </Panel>
-      <Panel title={naturalChat ? '对话消息' : '任务结果'} actions={!naturalChat && task && <RefreshButton busy={operation.busy} onClick={()=>void operation.run(()=>detail(task.id))}/>}>
+      <Panel title={naturalChat ? uiLabel("对话消息") : '任务结果'} actions={!naturalChat && task && <RefreshButton busy={operation.busy} onClick={()=>void operation.run(()=>detail(task.id))}/>}>
         {naturalChat && conversation?.value.turns.map(turn=>{
           const response = turn.taskId===task?.id ? task : list.value?.entries.find(entry=>entry.id===turn.taskId)
           return <article className="zv-chat-turn" key={turn.taskId}><p>{turn.prompt}</p>{response?.id!==task?.id && response?.result?.text && <div>{response.result.text}</div>}</article>

@@ -1,3 +1,4 @@
+import {label as uiLabel} from '../web/siteLocale'
 import { open } from '@tauri-apps/plugin-dialog'
 import { OpenFolderButton } from '../components/OpenFolderButton'
 import {
@@ -154,11 +155,11 @@ function PlatformSettings() {
   const [checking, setChecking] = useState(false)
   const refresh = useCallback(async () => { setChecking(true); try { setStatuses(await api.detectPlatformStatus()) } catch (error) { notify(t(asAppError(error).messageKey), 'error') } finally { setChecking(false) } }, [notify, t])
   useEffect(() => { void refresh() }, [refresh])
-  return <SettingSection title="平台与数据源" description="保留独立浏览器登录；状态以当前页面检测为准。"><SettingCard><div className="detail-list">{[['qianfan', '小红书千帆'], ['xiaohongshu', '小红书'], ['xianyu', '闲鱼']].map(([id, title]) => <div key={id}><span>{title}</span><strong>{checking ? '正在检测' : statuses.find(item => item.id === id)?.state === 'authenticated' ? '已登录' : statuses.find(item => item.id === id)?.state === 'auth_required' ? '未登录' : '打开平台后可检测登录状态'}</strong><button className="text-button" disabled={checking} onClick={() => void refresh()}>重新验证</button><button className="text-button" onClick={() => void api.openPlatform(id!).catch(error => notify(t(asAppError(error).messageKey), 'error'))}>打开平台</button></div>)}</div></SettingCard></SettingSection>
+  return <SettingSection title={uiLabel("平台与数据源")} description="保留独立浏览器登录；状态以当前页面检测为准。"><SettingCard><div className="detail-list">{[['qianfan', '小红书千帆'], ['xiaohongshu', '小红书'], ['xianyu', '闲鱼']].map(([id, title]) => <div key={id}><span>{title}</span><strong>{checking ? '正在检测' : statuses.find(item => item.id === id)?.state === 'authenticated' ? uiLabel("已登录") : statuses.find(item => item.id === id)?.state === 'auth_required' ? uiLabel("未登录") : '打开平台后可检测登录状态'}</strong><button className="text-button" disabled={checking} onClick={() => void refresh()}>重新验证</button><button className="text-button" onClick={() => void api.openPlatform(id!).catch(error => notify(t(asAppError(error).messageKey), 'error'))}>打开平台</button></div>)}</div></SettingCard></SettingSection>
 }
 
 function SafetySettings() {
-  return <SettingSection title="发布安全" description="发布前必须人工确认，应用不会替你提交最终发布。"><SettingCard><div className="detail-list"><div><span>闲鱼</span><strong>最终提交始终由你确认</strong></div><div><span>小红书</span><strong>仅支持人工发布</strong></div><div><span>自动发布</span><strong>已关闭</strong></div></div></SettingCard></SettingSection>
+  return <SettingSection title={uiLabel("发布安全")} description="发布前必须人工确认，应用不会替你提交最终发布。"><SettingCard><div className="detail-list"><div><span>{uiLabel("闲鱼")}</span><strong>最终提交始终由你确认</strong></div><div><span>{uiLabel("小红书")}</span><strong>仅支持人工发布</strong></div><div><span>自动发布</span><strong>已关闭</strong></div></div></SettingCard></SettingSection>
 }
 
 function AdvancedSettings({ settings }: { settings: AppSettings }) {

@@ -581,6 +581,8 @@ pub fn billing_email(input: EmailRequest,state: tauri::State<'_,crate::state::Ap
     };
     match input {
         EmailRequest::Status => request(&anonymous,"GET","/v1/auth/email/status",None),
+        EmailRequest::FinishVerify {challenge_id,code} => request(&session()?,"POST","/v1/auth/email/verify/finish",Some(json!({"challengeId":challenge_id,"code":code}))),
+        EmailRequest::FinishReset {challenge_id,code,password} => request(&anonymous,"POST","/v1/auth/email/reset/finish",Some(json!({"challengeId":challenge_id,"code":code,"password":password}))),
         EmailRequest::Reset {email,language} => request(&anonymous,"POST","/v1/auth/email/reset/start",Some(json!({ "email":email, "language":language }))),
     }
 }
@@ -588,6 +590,8 @@ pub fn billing_email(input: EmailRequest,state: tauri::State<'_,crate::state::Ap
 #[derive(Deserialize)]
 #[serde(tag="action",rename_all="snake_case",deny_unknown_fields)]
 pub enum EmailRequest {
+    FinishVerify { challenge_id:String, code:String },
+    FinishReset { challenge_id:String, code:String, password:String },
     Status,
     Reset { email: String, language: String },
 }
@@ -692,7 +696,7 @@ pub fn billing_account_request(input: AccountRequest) -> Result<Value, AppError>
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 pub enum WalletRequest {
     NowPayOverview,
-    NowPayCreate { sku_version: String, order_id: Option<uuid::Uuid> },
+    NowPayCreate { sku_version: String, order_id: Option<uuid::Uuid>, batch: Option<Value> },
     NowPayRefresh { id: uuid::Uuid },
     Order {
         #[serde(default)]
@@ -754,8 +758,9 @@ pub enum TestOutcome {
 fn route(input: WalletRequest) -> Result<(&'static str, String, Option<Value>), AppError> {
     Ok(match input {
         WalletRequest::NowPayOverview => ("GET", "/v1/payments/nowpay".into(), None),
-        WalletRequest::NowPayCreate { sku_version, order_id } => (
+        WalletRequest::NowPayCreate { sku_version, order_id, batch } => (
             "POST", "/v1/payments/nowpay".into(), Some(match order_id {
+                Some(id) if batch.is_some() => json!({"skuVersion":sku_version,"orderId":id,"batch":batch}),
                 Some(id) => json!({"skuVersion":sku_version,"orderId":id}),
                 None => json!({"skuVersion":sku_version}),
             }),

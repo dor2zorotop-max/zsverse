@@ -1,3 +1,4 @@
+import {label as uiLabel} from '../../web/siteLocale'
 import { useEffect, useRef, useState } from 'react'
 import { Avatar, Button, message } from 'antd'
 import { Camera, X } from 'lucide-react'
@@ -67,12 +68,12 @@ export function AccountAvatar({label, src, save}: {
   }
   return <div style={{display:'inline-flex',alignItems:'center',gap:8}}>
     <Avatar size={44} src={src} alt="账户头像">{label.slice(0,1).toUpperCase()}</Avatar>
-    <input ref={input} aria-label="选择头像文件" type="file" hidden accept={imageTypes.join(',')} onChange={event=>{
+    <input ref={input} aria-label={uiLabel("选择头像文件")} type="file" hidden accept={imageTypes.join(',')} onChange={event=>{
       const file = event.currentTarget.files?.[0]
       event.currentTarget.value = ''
       if (file) void update(file)
     }}/>
-    <Button type="text" aria-label="更换头像" title="更换头像" icon={<Camera size={17}/>} loading={busy} onClick={()=>input.current?.click()}/>
-    {src && <Button type="text" aria-label="移除头像" title="移除头像" icon={<X size={16}/>} disabled={busy} onClick={()=>void update()}/>}
+    <Button type="text" aria-label={uiLabel("更换头像")} title={uiLabel("更换头像")} icon={<Camera size={17}/>} loading={busy} onClick={()=>input.current?.click()}/>
+    {src && <Button type="text" aria-label={uiLabel("移除头像")} title={uiLabel("移除头像")} icon={<X size={16}/>} disabled={busy} onClick={()=>void update()}/>}
   </div>
 }

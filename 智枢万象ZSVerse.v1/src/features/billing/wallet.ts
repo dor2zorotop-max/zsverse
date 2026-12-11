@@ -35,7 +35,7 @@ export function taskCredits(wallet: Pick<Snapshot,'hostedCredits'|'welcomeCredit
 }
 export type WalletAction = { action: 'order'; sku: string; key: string; method?: string } | { action: 'pay' | 'refund_order' | 'cancel_order' | 'order_status' | 'task_status' | 'cancel'; id: string } | { action: 'ledger' | 'orders'; offset: number } | { action: 'draw'; key: string } | { action: 'task'; operation: string; key: string; outcome: string; prompt?: string } | {action:'records';section:string;offset:number;from:string;to:string;kind:string;q:string}
  | { action: 'now_pay_overview' }
- | { action: 'now_pay_create'; sku_version: string; order_id?: string }
+ | { action: 'now_pay_create'; sku_version: string; order_id?: string; batch?: import('./NowPay').Installment }
  | { action: 'now_pay_refresh'; id: string }
 export const walletRequest = <T,>(input: WalletAction) => invoke<T>('billing_wallet_request', { input })
 export function checkedSnapshot(value: unknown): Snapshot {
