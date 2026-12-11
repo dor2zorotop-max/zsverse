@@ -3,7 +3,7 @@ import {beforeEach,expect,it,vi} from 'vitest'
 import {invoke} from '@tauri-apps/api/core'
 import {AccountEntry} from './AccountEntry'
 vi.mock('@tauri-apps/api/core',()=>({invoke:vi.fn()}))
-beforeEach(()=>vi.resetAllMocks())
+beforeEach(()=>{vi.resetAllMocks();localStorage.setItem('studio-language','zh-CN')})
 it('keeps phone login and registration discoverable when the SMS API is unavailable',async()=>{
  vi.mocked(invoke).mockImplementation(async(command)=>{
   if(command==='billing_phone')throw {httpStatus:404}
