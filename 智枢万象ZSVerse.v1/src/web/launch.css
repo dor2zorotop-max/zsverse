@@ -17,7 +17,7 @@
 .zv-launch-hero-inner .zv-showcase-story p{font-size:18px;line-height:1.65;margin:9px auto 5px}
 .zv-launch-hero-inner .zv-hero-start{border-radius:999px;min-height:48px;padding-inline:23px}
 .zv-launch-preview{position:relative;padding:0 20px 68px;text-align:center;scroll-margin-top:14px}
-.zv-launch-preview .zv-showcase-window{width:min(100%,1080px);margin:14px auto 22px;aspect-ratio:931/560;height:auto}
+.zv-launch-preview .zv-showcase-window{width:min(100%,1080px);margin:14px auto 22px;aspect-ratio:1180/779;height:auto}
 .zv-launch-preview .zv-showcase-window img{object-fit:contain}
 .zv-launch-download{text-align:center;padding:58px 20px 74px;background:#0c1118}.zv-launch-download h1{font-size:52px;margin:15px 0}.zv-launch-download p{color:#b9c8dc}
 .zv-launch-downloads{flex-wrap:wrap;justify-content:center}.zv-download-resources{margin:24px auto 0;max-width:600px}.zv-download-resources a,.zv-docs a{color:#a6d8ff}

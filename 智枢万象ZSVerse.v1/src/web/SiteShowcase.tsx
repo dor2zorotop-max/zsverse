@@ -5,9 +5,9 @@ import { useSiteLanguage } from './siteLocale'
 import { repository } from './publicRelease'
 
 const scenes = [
-  { id:'assistant', label:['智枢 AI 助手','AI assistant'], title:['把想法聊成作品','Bring your ideas to life'], detail:['在同一个对话里写文案、看图片，或描述你想要的画面。','Write copy, work with images, and explore ideas in one conversation.'], image:'/product/assistant.webp' },
-  { id:'research', label:['市场研究','Market research'], title:['找到值得做的选题','Find ideas worth pursuing'], detail:['整理闲鱼与小红书的帖子和互动数据。','Review posts and engagement from Xianyu and Xiaohongshu.'], image:'/product/research.webp' },
-  { id:'copywriting', label:['内容创作','Copywriting'], title:['把选题写成可发布的内容','Take an idea from draft to publish'], detail:['生成适合平台的文案，编辑成稿，再整理发布素材。','Draft platform-specific copy and prepare it for publication.'], image:'/product/copywriting.webp' },
+  { id:'assistant', label:['智枢 AI 助手','AI assistant'], title:['把想法聊成作品','Bring your ideas to life'], detail:['在同一个对话里写文案、看图片，或描述你想要的画面。','Write copy, work with images, and explore ideas in one conversation.'], image:'/product/assistant-v1.0.1.webp' },
+  { id:'research', label:['市场研究','Market research'], title:['找到值得做的选题','Find ideas worth pursuing'], detail:['整理闲鱼与小红书的帖子和互动数据。','Review posts and engagement from Xianyu and Xiaohongshu.'], image:'/product/research-v1.0.1.webp' },
+  { id:'copywriting', label:['内容创作','Copywriting'], title:['把选题写成可发布的内容','Take an idea from draft to publish'], detail:['生成适合平台的文案，编辑成稿，再整理发布素材。','Draft platform-specific copy and prepare it for publication.'], image:'/product/copywriting-v1.0.1.webp' },
 ] as const
 
 const dwell = 6500
@@ -132,7 +132,7 @@ export function SiteShowcase({openLogin}: {openLogin: () => void}) {
       </div>
       <figure className="zv-showcase-window" id="zv-showcase-product" aria-label={copy(scene.label)}>
         <div className="zv-showcase-window-bar"><span></span><span></span><span></span></div>
-        <img key={scene.id} src={scene.image} alt={copy(scene.label)} width={931} height={540} fetchPriority={index===0?'high':'auto'}/>
+        <img key={scene.id} src={scene.image} alt={copy(scene.label)} width={1180} height={750} fetchPriority={index===0?'high':'auto'}/>
       </figure>
       <div className="zv-launch-downloads">
         <a className="zv-launch-primary" href="/download/"><Download size={17}/>{copy(['下载 Windows 版','Download for Windows'])}</a>
