@@ -12,6 +12,45 @@
   gap: 10px;
 }
 
+.zs-xhs-library .zs-folder-tools {
+  gap: 6px;
+  align-items: center;
+}
+
+.zs-xhs-library .zs-folder-tools button,
+.zs-xhs-library .zs-folder-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 6px 10px;
+  gap: 6px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  background: transparent;
+  color: var(--zv-ink-secondary);
+  cursor: pointer;
+}
+
+.zs-xhs-library .zs-folder-tools button:is(:hover, [aria-pressed=true]),
+.zs-xhs-library .zs-folder-back:hover {
+  color: var(--zv-accent);
+  background: var(--zv-accent-soft);
+}
+
+.zs-xhs-library .zs-folder-current {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .zs-xhs-toolbar .ant-input-affix-wrapper { order: -1; flex-basis: 100%; }
+  .zs-xhs-toolbar, .zs-xhs-library .zs-folder-tools { gap: 4px; }
+  .zs-xhs-library .zs-folder-tools button { padding-inline: 7px; }
+}
+
 .zs-xhs-toolbar .ant-input-affix-wrapper {
   flex: 1 1 240px;
   border-radius: 999px;

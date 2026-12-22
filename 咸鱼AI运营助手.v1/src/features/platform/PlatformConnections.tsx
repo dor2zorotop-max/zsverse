@@ -3,6 +3,7 @@ import { Alert, Tag } from 'antd'
 import { CheckCircle2, ExternalLink, Lock, RefreshCw, RotateCcw, Settings, ShieldAlert } from 'lucide-react'
 import { Button } from '../../components/GlassControls'
 import { useSiteLanguage } from '../../web/siteLocale'
+import './publish.css'
 import {
   openSource,
   platformLabel,
@@ -362,24 +363,69 @@ export function PlatformConnectionNotice({
  * Hard gate for Social Platform Operations & Smart Publish (#15).
  * Blocks actions per current account + platform whenever backend connected !== true AND user has not explicitly confirmed (or confirmation expired).
  */
+function PublishSignIns({ access }: { access: ReturnType<typeof usePlatformAccess> }) {
+  const { copy } = useSiteLanguage()
+  const [error, setError] = useState('')
+  return (
+    <section className="publish-signins" aria-label={copy(['发布账号', 'Publishing accounts'])}>
+      {access.entries.map(item => {
+        const name = platformLabel(item.platform)
+        const confirmable = item.serverConnected === null && item.openedAt && !item.allowed && access.scope
+        return (
+          <div key={item.platform} className="publish-signin">
+            <strong>{name}</strong>
+            {item.allowed && <CheckCircle2 size={16} aria-label={copy(['已确认', 'Confirmed'])} />}
+            <Button
+              size="small"
+              icon={<ExternalLink size={14} />}
+              disabled={access.loading}
+              aria-label={copy([`登录${name}官网`, `Sign in to ${name}`])}
+              onClick={async () => {
+                setError('')
+                try {
+                  await access.openOfficialLogin(item.platform)
+                } catch {
+                  setError(copy([`无法打开${name}官网`, `Could not open ${name}`]))
+                }
+              }}
+            >
+              {item.allowed ? copy(['官网', 'Website']) : copy(['登录', 'Sign in'])}
+            </Button>
+            {confirmable && (
+              <Button size="small" disabled={access.loading} onClick={() => access.confirmLoggedIn(item.platform)}
+                aria-label={copy([`我已登录${name}`, `Confirm ${name} sign-in`])}>
+                {copy(['我已登录', 'Confirm'])}
+              </Button>
+            )}
+          </div>
+        )
+      })}
+      {error && <span role="alert">{error}</span>}
+    </section>
+  )
+}
+
 export function PlatformAccessGate({
   platform,
+  publishLogin = false,
   onOpenSettings,
   children,
 }: {
   platform: Platform
   onOpenSettings?: () => void
   children: ReactNode
+  publishLogin?: boolean
 }) {
   const { copy } = useSiteLanguage()
-  const { getState, loading, refresh } = usePlatformAccess()
+  const access = usePlatformAccess()
+  const { getState, loading, refresh } = access
   const state = getState(platform)
   const name = platformLabel(platform)
 
   if (state.allowed) {
     return (
       <>
-        <PlatformConnectionNotice platform={platform} onOpenSettings={onOpenSettings} />
+        {publishLogin ? <PublishSignIns access={access} /> : <PlatformConnectionNotice platform={platform} onOpenSettings={onOpenSettings} />}
         {children}
       </>
     )
@@ -393,6 +439,7 @@ export function PlatformAccessGate({
       role="region"
       aria-label={copy([`${name}登录前置拦截`, `${name} sign-in required`])}
     >
+      {publishLogin && <PublishSignIns access={access} />}
       <div className="zv-ops-gate-icon" aria-hidden="true">
         {isRevoked || isExpired ? <ShieldAlert size={26} /> : <Lock size={26} />}
       </div>
@@ -401,12 +448,14 @@ export function PlatformAccessGate({
           ? copy([`${name}登录状态已失效，已拦截运营与发布操作`, `${name} sign-in revoked — operations blocked`])
           : isExpired
             ? copy([`${name}官网登录确认已过期，请重新登录并确认`, `${name} sign-in confirmation expired — please re-confirm`])
+          : publishLogin
+            ? copy([`请先登录「${name}」并确认`, `Sign in to ${name} and confirm`])
             : copy([`请先在系统设置确认「${name}」官网登录，再启用运营与智能发布`, `Confirm ${name} sign-in in Settings before using operations`])}
       </h3>
       <p>
         {state.serverConnected === false
           ? copy([`请重新授权「${name}」，再刷新登录状态。`, `Reconnect ${name}, then refresh your sign-in status.`])
-          : copy([
+          : publishLogin ? copy(['本次登录确认有效期为 12 小时。', 'Sign-in confirmation lasts 12 hours.']) : copy([
             `登录「${name}」官网后，请返回系统设置确认。确认后 12 小时内可使用选题运营与智能发布。`,
             `Sign in on the ${name} website, then confirm in Settings. Operations and publishing will be available for 12 hours.`,
           ])}

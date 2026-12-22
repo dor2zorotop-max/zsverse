@@ -1,3 +1,11 @@
+.zs-message-actions {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:4px;
+  margin-block-start:6px;
+}
+.zv-user-bubble .zs-message-actions, .chat-message.user .zs-message-actions { justify-content:flex-end; }
 .zs-message-copy {
   display: inline-grid;
   place-items: center;

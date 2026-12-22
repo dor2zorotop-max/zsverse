@@ -301,9 +301,25 @@ function knownWorkspaceShape(entry: WorkspaceEntry<unknown>): boolean {
       ['product','service','reference'].includes(image.purpose)))
 }
 
+function restoreShortDraft(entry: WorkspaceEntry<WorkspaceValue>): WorkspaceEntry<WorkspaceValue> {
+  if (entry?.kind !== 'draft' || !entry.value || typeof entry.value !== 'object') return entry
+  const value = entry.value as Record<string, unknown>
+  if (value.id !== undefined || typeof value.title !== 'string' || typeof value.body !== 'string' ||
+      typeof value.tags !== 'string' || !Array.isArray(value.assetIds) ||
+      !value.assetIds.every(id => typeof id === 'string')) return entry
+  return {
+    ...entry,
+    value: {
+      id: entry.id, topic: value.title, titleOptions: [], imageSuggestion: '', sellingPoints: '',
+      createdAt: entry.updatedAt, updatedAt: entry.updatedAt, cloudAssetIds: value.assetIds,
+      ...value,
+    },
+  }
+}
+
 function workspaceListResult(page: WorkspacePage) {
   if (!Array.isArray(page.entries)) throw new Error('云端工作区返回格式不受支持。')
-  const entries = page.entries.filter(knownWorkspaceShape)
+  const entries = page.entries.map(restoreShortDraft).filter(knownWorkspaceShape)
   return {entries, incompatibleCount:page.entries.length-entries.length}
 }
 

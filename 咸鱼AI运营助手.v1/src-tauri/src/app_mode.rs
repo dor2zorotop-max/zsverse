@@ -53,6 +53,8 @@ impl Mode {
                 | "platform_request"
                 | "workspace_list_drafts"
                 | "workspace_list_all"
+                | "local_library"
+                | "save_library_zip"
                 | "workspace_save_entry"
                 | "workspace_list_assets"
                 | "workspace_read_asset"

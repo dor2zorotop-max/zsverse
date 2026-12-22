@@ -97,7 +97,11 @@ export function createPublishStorage(): PublishStorage {
         downloadFile(lastBundle.blob,lastBundle.name)
       },
       openPlatform(platform) {
-        return openPlatformUrl(platform==='xianyu'?'https://www.goofish.com/':'https://www.xiaohongshu.com/explore')
+        return openPlatformUrl({
+          xiaohongshu: 'https://creator.xiaohongshu.com/publish/publish?target=image',
+          xianyu: 'https://www.goofish.com/publish',
+          douyin: 'https://creator.douyin.com/creator-micro/content/upload',
+        }[platform])
       },
     },
   }

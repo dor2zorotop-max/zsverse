@@ -132,7 +132,7 @@ export function AssistantComposer({
     >
       {attachmentList.length > 0 && (
         <div className="zs-composer-attachments" role="list" aria-label={copy(['已添加附件', 'Attached files'])}>
-          {chat && typeof CanvasRenderingContext2D !== 'undefined' ? (
+          {onRemoveAttachment && typeof CanvasRenderingContext2D !== 'undefined' ? (
             <div className="zs-chat-tray" inert={busy}>
               <UploadTray
                 locale={copy(['zh', 'en']) as 'zh' | 'en'}

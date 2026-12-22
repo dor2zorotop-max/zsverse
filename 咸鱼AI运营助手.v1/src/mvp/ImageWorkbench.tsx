@@ -1,6 +1,5 @@
 import { StudioBackdrop } from '../components/StudioBackdrop'
 import { ActionButton } from '../components/GlassControls'
-import { ImageQuality, type Quality } from '../components/ImageQuality'
 import { useTaskModel } from '../features/billing/TaskModel'
 import { QuoteAmount } from '../features/billing/TaskAmounts'
 import { quoteChanged, unresolved } from '../features/billing/taskQuote'
@@ -12,8 +11,8 @@ import { DesktopTask } from './DesktopTask'
 import { SampleGallery } from '../web/SampleGallery'
 import { useSamples, type SampleCard } from '../web/samples'
 import { invoke } from '@tauri-apps/api/core'
-import { FolderPlus, Images, ImagePlus, Sparkles } from 'lucide-react'
-import { SaveToCloudFolderModal, createDesktopCloudBackend, type ArchivableImage } from '../components/SaveToCloudFolderModal'
+import { FolderPlus, Images, ImagePlus, Pencil, Sparkles } from 'lucide-react'
+import { SaveToCloudFolderModal, createDesktopLocalBackend, type ArchivableImage } from '../components/SaveToCloudFolderModal'
 import { label as uiLabel, readLanguage } from '../web/siteLocale'
 import './image-workbench-v3.css'
 import './image-studio-workbench.css'
@@ -65,9 +64,9 @@ function StudioGallery({ onApply, inlineLabel }: { inlineLabel?: string; onApply
 
 export default function ImageWorkbench({onSettings,imageStudio=false}:{onSettings:()=>void;imageStudio?:boolean}){
  const [galleryOpen, setGalleryOpen] = useState(false)
- const desktopCloudBackend = useMemo(createDesktopCloudBackend, [])
  const [archiveModal, setArchiveModal] = useState<{ title: string; text: string; images: ArchivableImage[] } | null>(null)
  const {snapshot:billing,cloud}=useWorkbenchAccount('image-workbench')
+ const localLibrary = useMemo(createDesktopLocalBackend, [billing?.requestScope])
  const [accepted,setAccepted]=useState<Record<string,string>>({})
  const [lastOperation,setLastOperation]=useState('')
  const {copy}=useSiteLanguage()
@@ -122,8 +121,7 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
  const trialImages=billing?.taskAccess?.image_generation ? billing.taskAccess.image_generation.source==='acceptance' : !!billing?.aiAcceptance
  const quoteCount = billedOperation === 'image_edit' ? 1 : (billedOperation === 'image_generation' ? (() => { try { return imageCount(trimmedComposerText, trialImages?1:composer.count) } catch { return composer.count } })() : 1)
  const quoteAspect = billedOperation === 'image_generation' || billedOperation === 'image_edit' ? (() => { try { return imageAspect(trimmedComposerText, composer.aspect) } catch { return composer.aspect } })() : composer.aspect
- const [quality,setQuality]=useState<Quality>('high')
- const managedQuality=managed&&!trialImages?quality:IMAGE_GENERATION_QUALITY
+ const managedQuality=IMAGE_GENERATION_QUALITY
  const taskModel = useTaskModel(managed ? billing?.catalog?.pricing?.find(p => p.operation === billedOperation) : undefined)
  const quoteSig = JSON.stringify([taskModel.params,managedQuality,quoteRefresh,billing?.requestScope,active,current?.updatedAt,composer.constraints,composer.selected,composer.items.map(item => item.id),composer.refs.map(ref=>ref.path),`${billedOperation ?? ''}:${quoteInputText}:${quoteCount}:${quoteAspect}:${hasCurrentImage}:${quoteRuleVersion}`])
  latestQuoteSigRef.current = quoteSig
@@ -205,19 +203,21 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
  useEffect(() => {
   const container = flow.current
   if (!container) return
+  const indicator = container.querySelector('.zs-thinking')
   const scrollToLatest = () => {
     container.scrollTop = container.scrollHeight
-    if (imageStudio && !running) {
+    if (imageStudio && indicator) {
+      indicator.scrollIntoView?.({ block: 'nearest' })
+    } else if (imageStudio && !running) {
       const results = container.querySelectorAll('.image-dust-disintegration img')
       results[results.length - 1]?.scrollIntoView?.({ block: 'nearest' })
     }
   }
   scrollToLatest()
-  if (imageStudio && !running) {
+  if (imageStudio && !running && !indicator) {
     container.addEventListener('load', scrollToLatest, true)
     return () => container.removeEventListener('load', scrollToLatest, true)
   }
-  const indicator = container.querySelector('.zs-thinking')
   if (!indicator || !window.ResizeObserver) return
   const observer = new ResizeObserver(scrollToLatest)
   observer.observe(indicator)
@@ -435,8 +435,7 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
  </header>}
  {PERSONAL_API&&billedOperation&&<WorkbenchBilling snapshot={billing} operation={billedOperation}/>}<div className="chat-flow" ref={flow} role="log" aria-label={imageStudio?'Image Studio':tx('对话消息')} aria-live="polite">{error&&<p role="alert">{error}<UIButton onClick={()=>void refresh()}>{tx('重试')}</UIButton></p>}{loading?<p role="status">{tx('正在读取…')}</p>:!running&&!current?.messages.length&&(imageStudio?<div className="chat-empty"><h2>{tx('描述你想生成的图片')}</h2></div>:<div className="chat-empty zv-desk-welcome"><div className="zv-desk-aurora-orb" aria-hidden="true"/><span className="zv-desk-welcome-chip"><Sparkles size={13}/>{copy(['智枢 AI 助手 · 支持对话、文档、语音与自然语言生图','ZSVerse AI Assistant · Chat, docs, voice & imagery'])}</span><h2>{greeting}</h2><p>{copy(['直接描述你的电商运营、自媒体选题、文案打磨或生图需求，也可上传图片、PDF/Word 文档或语音输入。','Describe your e-commerce, content, or image idea—or attach images, documents, or voice.'])}</p><div className="zv-desk-starter-chips">{desktopStarterChips.map((chip,idx)=><ActionButton key={idx} type="button" className="zv-desk-starter-chip" onClick={()=>patch({text:copy(chip)})}>{copy(chip)}</ActionButton>)}</div></div>)}
  {current?.messages.map(message=><article key={message.id} className={`chat-message ${message.role}`}><span className="chat-role">{message.role==='user'?tx('你'):imageStudio?'Image Studio':tx('AI 助手')}</span>
- {message.text && <MessageCopy text={message.text} fromUser={message.role === 'user'} />}
- {message.text&&<p>{message.text}</p>}{PERSONAL_API&&message.role==='user'&&message.intent==='text'&&message.requestedQuality&&<small>{tx('当次请求参数：{{quality}} · {{count}} 张 · {{size}}',{quality:message.requestedQuality,count:message.requestedCount,size:imageSize(message.requestedAspect??'1:1')})}</small>}{message.role==='user'&&<UIButton disabled={running} onClick={()=>{patch({text:message.text,refs:[],selected:message.selectedImageId??message.imageIds[0],intent:message.intent==='chat'?'chat':'auto',replacesMessageId:message.id,count:message.requestedCount??composer.count,aspect:message.requestedAspect??composer.aspect});document.querySelector<HTMLTextAreaElement>('.chat-composer textarea')?.focus()}}>{tx('编辑并重新发送')}</UIButton>}{message.role==='assistant'&&(PERSONAL_API||message.status!=='success')&&<p role={message.status==='error'?'alert':'status'}>{message.status==='running'?tx(message.intent==='vision'?'正在分析图片，可停止本地请求。':message.intent==='chat'?'正在回复，可停止本地请求。':'正在生成图片，可停止本地请求。'):message.status==='error'?libraryError(message.error):message.status==='cancelled'?tx('已停止本地请求；上游可能仍在处理或计费。'):message.status==='interrupted'?tx('任务已中断。服务端可能已计费，请核对后再发送。'):message.status==='local'?tx('图片已存入本地，未发送给模型。'):(message.intent==='vision'||message.intent==='chat')?tx('回答已保存'):tx('已保存 {{count}} 张图片',{count:message.imageIds.length})}</p>}
+  {message.text&&<p>{message.text}</p>}{PERSONAL_API&&message.role==='user'&&message.intent==='text'&&message.requestedQuality&&<small>{tx('当次请求参数：{{quality}} · {{count}} 张 · {{size}}',{quality:message.requestedQuality,count:message.requestedCount,size:imageSize(message.requestedAspect??'1:1')})}</small>}{message.role==='assistant'&&(PERSONAL_API||message.status!=='success')&&<p role={message.status==='error'?'alert':'status'}>{message.status==='running'?tx(message.intent==='vision'?'正在分析图片，可停止本地请求。':message.intent==='chat'?'正在回复，可停止本地请求。':'正在生成图片，可停止本地请求。'):message.status==='error'?libraryError(message.error):message.status==='cancelled'?tx('已停止本地请求；上游可能仍在处理或计费。'):message.status==='interrupted'?tx('任务已中断。服务端可能已计费，请核对后再发送。'):message.status==='local'?tx('图片已存入本地，未发送给模型。'):(message.intent==='vision'||message.intent==='chat')?tx('回答已保存'):tx('已保存 {{count}} 张图片',{count:message.imageIds.length})}</p>}
  <div className="chat-message-images">{messageImages(message.imageIds).map(image=><div key={image.id}>{message.role === 'assistant' && message.status === 'success' ?
    <AiImageReveal>
     <LibraryImageMove.Provider value={() => {
@@ -451,7 +450,8 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
     </LibraryImageMove.Provider>
    </AiImageReveal> : <ImageThumbnail image={image} group={conversationImages}/>}{PERSONAL_API&&<ImageName image={image}/>}<div className="chat-image-actions">{(message.role !== 'assistant' || message.status !== 'success') && <DownloadImage image={image} iconOnly={!PERSONAL_API}/>}{!PERSONAL_API&&image.metadata?.referenceOnly&&<UIButton aria-label={uiLabel("保存至素材库")} title={uiLabel("保存至素材库")} onClick={()=>void libraryApi.saveToLibrary(image.id).then(()=>{imagesChanged();notify(copy(['已保存至素材库','Saved to your library']))}).catch(e=>notify(libraryError(e),'error'))}><PlusOutlined aria-hidden="true"/></UIButton>}{imageStudio&&message.role!=='assistant'&&<UIButton onClick={()=>patch({selected:image.id,intent:'auto',refs:[]})}>{tx('选择此图编辑')}</UIButton>}{PERSONAL_API&&!imageStudio&&<><UIButton onClick={()=>patch({selected:image.id,intent:'vision',refs:[]})}>{tx('询问这张图片')}</UIButton>{message.role!=='assistant'&&<UIButton onClick={()=>patch({selected:image.id,intent:'auto',refs:[]})}>{tx('以此图继续')}</UIButton>}</>}</div></div>)}</div>{message.imageIds.some(id=>!imagesById.has(id))&&<small>{tx('部分图片已从图片库删除，消息仍保留。')}</small>}
  {PERSONAL_API&&message.role==='assistant'&&message.context&&<details><summary>{tx(message.intent==='vision'?'本次问答上下文（另附图片）':'本次文字上下文')}</summary><pre>{message.context}</pre></details>}
- {billing?.status==='connected_cloud'&&message.role==='assistant'&&message.status==='success'&&(message.text||message.imageIds.length>0)&&<div className="mvp-actions"><UIButton onClick={()=>{const imgs=messageImages(message.imageIds);setArchiveModal({title:current?.title||(imageStudio?'Image Studio 作品':'智枢 AI 助手作品'),text:message.text||'',images:imgs.map(img=>({id:img.id,name:img.name,getBlob:async()=>{const src=await libraryApi.preview(img.id,false);return(await fetch(src)).blob()}}))})}}><FolderPlus size={14}/>{copy(['存到云端文件夹','Save to cloud folder'])}</UIButton></div>}</article>)}
+ <div className="zs-message-actions">{message.text && <MessageCopy text={message.text} fromUser={message.role === 'user'} />}{message.role==='user'&&<button type="button" className="zs-message-copy" aria-label={tx('编辑并重新发送')} title={tx('编辑并重新发送')} disabled={running} onClick={()=>{patch({text:message.text,refs:[],selected:message.selectedImageId??message.imageIds[0],intent:message.intent==='chat'?'chat':'auto',replacesMessageId:message.id,count:message.requestedCount??composer.count,aspect:message.requestedAspect??composer.aspect});document.querySelector<HTMLTextAreaElement>('.chat-composer textarea')?.focus()}}><Pencil size={15} aria-hidden="true"/></button>}</div>
+ {billing?.status==='connected_cloud'&&message.role==='assistant'&&message.status==='success'&&(message.text||message.imageIds.length>0)&&<div className="mvp-actions"><UIButton onClick={()=>{const imgs=messageImages(message.imageIds);setArchiveModal({title:current?.title||(imageStudio?'Image Studio 作品':'智枢 AI 助手作品'),text:message.text||'',images:imgs.map(img=>({id:img.id,name:img.name,getBlob:async()=>{const src=await libraryApi.preview(img.id,false);return(await fetch(src)).blob()}}))})}}><FolderPlus size={14}/>{copy(['保存到内容库','Save to library'])}</UIButton></div>}</article>)}
  {(running || runningMessage) && <AiGenerationState key={runningMessage?.id ?? active}
    startedAt={runningMessage?.createdAt} image={pendingImage}/>}
  </div>
@@ -477,13 +477,11 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
     onChange={e=>patch({count:Number(e.target.value)})}>
     {(resolvedIntent==='edit'||trialImages||cap?.config?.protocol==='responses_image_tool'?[1]:[1,2,3,4]).map(n=><option value={n} key={n}>{n}</option>)}
   </UISelect></label>
-  <small>{imageSize(composer.aspect)} · {cap?.configToken!=='managed'&&cap?.config?.protocol==='responses_image_tool'?'low':managedQuality}</small>
+  <small>{imageSize(composer.aspect)}</small>
  </div>}
  {PERSONAL_API&&!imageStudio&&<><div className="chat-local-warning"><small>{tx('请求可能产生第三方费用，金额以服务商账单为准。')}</small><label>{tx('发送方式')}<UISelect aria-label={tx('发送方式')} value={composer.intent} onChange={e=>patch({intent:e.target.value as Composer['intent']})}><option value="chat">{tx('普通聊天')}</option><option value="auto">{tx('自动识别')}</option><option value="edit">{tx('图片编辑')}</option><option value="vision">{tx('图片问答')}</option><option value="text">{tx('文字生图')}</option><option value="local">{tx('仅保存图片')}</option></UISelect></label>{composer.intent==='vision'&&<small>{tx('每次发送一张图片；后续追问会重新发送当前图片，可能产生费用。')}</small>}{composer.refs.length>0&&<><UIButton onClick={()=>patch({intent:'local'})}>{tx('只保存到对话')}</UIButton><UIButton onClick={()=>patch({intent:'text'})}>{tx('仅按文字生成')}</UIButton></>}{composer.intent==='vision'&&!composer.selected&&!composer.refs.length&&current?.messages.some(m=>m.imageIds.length)&&<small>{tx('当前引用：{{name}}',{name:images.find(i=>i.id===current.messages.filter(m=>m.imageIds.length).at(-1)?.imageIds.at(-1))?.name??tx('图片不可用')})}</small>}</div>
  <p className="chat-request-summary" role="status">{(()=>{const intent=composer.intent==='auto'?routeMessage(composer.text,!!(composer.refs.length||composer.selected||current?.messages.some(m=>m.imageIds.length)),composer.refs.length>0):composer.intent;if(intent!=='text'&&intent!=='edit')return tx(intent==='vision'?(composer.refs.length||composer.selected||current?.messages.some(m=>m.imageIds.length)?'图片问答 · 发送1张图片':'图片问答 · 请先上传或选择图片'):intent==='local'?'仅保存图片':'普通聊天 · 不发送图片');try{const count=imageCount(composer.text,intent==='edit'?1:composer.count);return intent==='edit'?(composer.refs.length||composer.selected||current?.messages.some(m=>m.imageIds.length)?tx('图片编辑 · {{count}} 张',{count}):tx('图片编辑 · 请先上传或选择图片')):tx('文字生图 · {{count}} 张 · {{aspect}} · {{size}} · {{quality}}',{count,aspect:imageAspect(composer.text,composer.aspect),size:imageSize(imageAspect(composer.text,composer.aspect)),quality:(cap?.config?.protocol==='images'||cap?.configToken==='managed')?IMAGE_GENERATION_QUALITY:'low'})}catch(e){return libraryError(e)}})()}</p>
  {composer.intent==='auto'&&<small>{tx('请核对上方任务类型；若与意图不符，请在“发送方式”中明确选择后再发送。')}</small>}</>}
- {managed && !trialImages && (resolvedIntent==='edit'||resolvedIntent==='text') &&
-  <ImageQuality value={quality} onChange={setQuality}/>}
  <div className={imageStudio ? 'assistant-input' : 'assistant-input zs-chat-input'}>
  <AssistantComposer model={taskModel.composerModel} text={composer.text} onTextChange={text=>patch({text})}
   placeholder={tx(imageStudio?(resolvedIntent==='edit'?'请描述需要修改的内容。':'描述你想生成的图片'):'发送消息')}
@@ -520,7 +518,7 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
  </p>}
  {running&&<p role="status" className="chat-task-status">{tx('正在处理请求，可停止本地等待；远端可能仍会计费。')}</p>}
  </div></section>
- {archiveModal&&<SaveToCloudFolderModal open={!!archiveModal} onClose={()=>setArchiveModal(null)} backend={desktopCloudBackend} initialTitle={archiveModal.title} initialText={archiveModal.text} initialImages={archiveModal.images}/>}
+ {archiveModal&&<SaveToCloudFolderModal open={!!archiveModal} onClose={()=>setArchiveModal(null)} backend={localLibrary} initialTitle={archiveModal.title} initialText={archiveModal.text} initialImages={archiveModal.images}/>}
  {renaming&&<UIDialog title={tx('重命名对话')} onClose={()=>setRenaming(null)}><UIInput autoFocus aria-label={tx('对话名称')} maxLength={80} value={title} onChange={e=>setTitle(e.target.value)}/><UIButton disabled={!title.trim()} onClick={async()=>{try{await chatApi.rename(renaming.id,title);setRenaming(null);await refresh();notify(tx('对话已重命名'))}catch(e){notify(libraryError(e),'error')}}}>{tx('保存')}</UIButton></UIDialog>}
  {deleting&&<UIDialog title={tx('删除对话')} onClose={()=>setDeleting(null)}><p>{tx('仅删除此对话和消息，图片库与草稿中的图片保留。')}</p><UIButton className="danger" onClick={async()=>{try{const removedId=deleting.id;await chatApi.delete(removedId);setDeleting(null);if(active===removedId){const next=chats.find(c=>c.id!==removedId);setActive(next?.id??'')}await refresh();notify(tx('对话已删除'))}catch(e){notify(libraryError(e),'error')}}}>{tx('确认删除')}</UIButton></UIDialog>}
  </div>

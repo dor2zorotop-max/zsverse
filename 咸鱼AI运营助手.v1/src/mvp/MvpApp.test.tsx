@@ -45,8 +45,11 @@ describe('MVP acceptance workflow', () => {
     fireEvent.click(screen.getByRole('button',{name:'确认创作'})); await screen.findAllByLabelText('备选标题')
     expect(mvpApi.generate).toHaveBeenCalledOnce(); const request=vi.mocked(mvpApi.generate).mock.calls[0]![0]; expect(request.confirmed).toBe(true)
     const references=JSON.parse(request.referenceContext!) as TopicReference[]; expect(references).toHaveLength(2); expect(references[0]!.post).toEqual(referencePost); expect(references[1]!.post.rawBody).toBe('可读取的原始正文')
-    const editors=screen.getAllByRole('button',{name:'保存草稿'}).map(button=>within(button.closest('article')!))
-    for (let i=0;i<2;i++) { const editor=editors[i]!; fireEvent.change(editor.getByLabelText('标题'),{target:{value:`编辑后标题${i}`}}); fireEvent.change(editor.getByLabelText('正文'),{target:{value:`编辑后正文${i}`}}); fireEvent.change(editor.getByLabelText('标签'),{target:{value:`#编辑${i}`}}); fireEvent.click(editor.getByRole('button',{name:'保存草稿'})); await waitFor(()=>expect(saved).toHaveLength(i+1)); await waitFor(()=>expect(editor.getByRole('button',{name:'保存草稿'})).toBeEnabled()) }
+    for (let i=0;i<2;i++) {
+      if (i) fireEvent.click(screen.getByRole('button',{name:'下一篇'}))
+      const editor=within(screen.getByRole('button',{name:'保存草稿'}).closest('article')!)
+      fireEvent.change(editor.getByLabelText('标题'),{target:{value:`编辑后标题${i}`}}); fireEvent.change(editor.getByLabelText('正文'),{target:{value:`编辑后正文${i}`}}); fireEvent.change(editor.getByLabelText('标签'),{target:{value:`#编辑${i}`}}); fireEvent.click(editor.getByRole('button',{name:'保存草稿'})); await waitFor(()=>expect(saved).toHaveLength(i+1)); await waitFor(()=>expect(editor.getByRole('button',{name:'保存草稿'})).toBeEnabled())
+    }
     fireEvent.click(screen.getByRole('button',{name:'内容库'})); fireEvent.click(await screen.findByRole('button',{name:'编辑后标题0'})); expect(screen.getByLabelText('正文')).toHaveValue('编辑后正文0'); expect(screen.getByLabelText('标签')).toHaveValue('#编辑0')
     expect(screen.getByText('参考选题来源（2）')).toBeInTheDocument(); expect(saved[0]!.referenceContext).toBe(request.referenceContext)
     view.unmount(); render(<MvpApp />); fireEvent.click(screen.getByRole('button',{name:'内容库'})); fireEvent.click(await screen.findByRole('button',{name:'编辑后标题1'})); expect(screen.getByLabelText('正文')).toHaveValue('编辑后正文1'); expect(screen.getByText('参考选题来源（2）')).toBeInTheDocument()
@@ -107,7 +110,10 @@ describe('MVP acceptance workflow', () => {
       fireEvent.click(await screen.findByRole('menuitem', { name: '抖音运营' }))
     }
     fireEvent.click(screen.getByText('智能发布'))
-    expect(await screen.findByText(`请先在系统设置确认「${name}」官网登录，再启用运营与智能发布`)).toBeInTheDocument()
+    expect(await screen.findByText(`请先登录「${name}」并确认`)).toBeInTheDocument()
+    for (const platform of ['小红书', '闲鱼', '抖音']) {
+      expect(screen.getByRole('button', { name: `登录${platform}官网` })).toBeInTheDocument()
+    }
     fireEvent.click(screen.getByText('热门选题'))
     expect(screen.getByRole('button', { name: `${name}运营` })).toBeInTheDocument()
   })
@@ -115,7 +121,9 @@ describe('MVP acceptance workflow', () => {
     const first = render(<MvpApp />); await generate()
     expect(mvpApi.generate).toHaveBeenCalledWith({ topic: 'APP定制', platform: 'xiaohongshu', count: 2, style: '专业' })
     fireEvent.change(screen.getByDisplayValue('开发角度1'), { target: { value: '我编辑的标题' } })
-    for (const button of screen.getAllByRole('button', { name: '保存草稿' })) {
+    for (let index=0; index<2; index++) {
+      if (index) fireEvent.click(screen.getByRole('button', { name: '下一篇' }))
+      const button = screen.getByRole('button', { name: '保存草稿' })
       await waitFor(() => expect(button).toBeEnabled())
       fireEvent.click(button)
       await waitFor(() => expect(button).toBeEnabled())
@@ -155,7 +163,8 @@ describe('MVP acceptance workflow', () => {
   })
   it('regenerates only the selected post after confirmation', async () => {
     render(<MvpApp />); await generate()
-    fireEvent.click(screen.getAllByRole('button', { name: '重新生成这篇' })[1]!)
+    fireEvent.click(screen.getByRole('button', { name: '下一篇' }))
+    fireEvent.click(screen.getByRole('button', { name: '重新生成这篇' }))
     expect(mvpApi.generate).toHaveBeenCalledTimes(1)
     vi.mocked(mvpApi.generate).mockResolvedValue([{ ...posts[1]!, title: '重新生成的角度' }])
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '确认生成' }))

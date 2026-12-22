@@ -1,7 +1,9 @@
 import { Button } from '../../components/GlassControls'
-import { label as uiLabel } from '../../web/siteLocale'
+import { label as uiLabel, useSiteLanguage } from '../../web/siteLocale'
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { ArrowDown, ArrowUp, Settings } from 'lucide-react'
+import { ArrowDown, ArrowUp, ClipboardCopy, ExternalLink, Settings, Share2 } from 'lucide-react'
+import { copyTransfer, prepareTransfer, type PublishTransfer } from './publishTransfer'
+import './publish.css'
 import { Alert, Checkbox, Empty, Tag } from 'antd'
 import { mvpApi, type Draft } from '../../mvp/api'
 import { libraryApi, type LibraryImage } from '../../mvp/libraryApi'
@@ -48,6 +50,7 @@ export default function PublishCenter({
 }) {
   const { drafts: mvpApi, images: libraryApi, Thumbnail, Import } = storage
   const platformAccess = usePlatformAccess()
+  const { copy } = useSiteLanguage()
   const a = useAction()
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -61,6 +64,7 @@ export default function PublishCenter({
   const [record, setRecord] = useState<PublishRecord | null>(null)
   const [bundle, setBundle] = useState<Awaited<ReturnType<typeof libraryApi.exportPackage>> | null>(null)
   const [checked, setChecked] = useState(false)
+  const [transfer, setTransfer] = useState<PublishTransfer | null>(null)
   const [url, setUrl] = useState('')
   const [confirmed, setConfirmed] = useState(false)
   const key = useRef(crypto.randomUUID())
@@ -85,6 +89,7 @@ export default function PublishCenter({
   }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function dirty() {
+    setTransfer(null)
     setConfirmed(false)
     setUrl('')
     setRecord(null)
@@ -170,7 +175,7 @@ export default function PublishCenter({
   const badImages = chosen.some(id => images.find(i => i.id === id)?.missing || !sizes[id] || sizes[id] === '无法读取')
 
   return (
-    <div className="platform-page">
+    <div className="platform-page publish-center">
       {a.feedback}
       {!targetAccess.allowed && (
         <Alert
@@ -405,15 +410,21 @@ export default function PublishCenter({
           </div>
         </section>
       </div>
-      <section>
+      <section className="publish-delivery">
         <h2>{uiLabel('发布前检查与交付')}</h2>
+        <details>
+        <summary>{copy(['发布检查清单', 'Review checklist'])}</summary>
         <ol>
           <li>{uiLabel('检查标题、正文、话题、商品价格与规格。')}</li>
           <li>{uiLabel('确认图片版权、封面、数量与尺寸，在平台核对最终排版。')}</li>
           <li>{uiLabel('确认生成内容标识、平台规则和事实真实性。')}</li>
-          <li>{uiLabel('手动上传并由你点击发布，返回记录结果。')}</li>
+          <li>{copy(['在官方平台检查排版、确认发布后，返回记录结果。', 'Review and publish on the official platform, then record the result.'])}</li>
         </ol>
-        <Checkbox checked={checked} onChange={e => setChecked(e.target.checked)}>
+        </details>
+        <Checkbox checked={checked} onChange={e => {
+          if (!e.target.checked) dirty()
+          else setChecked(true)
+        }}>
           {uiLabel('我已检查内容和图片，理解仍需在官方平台确认')}
         </Checkbox>
         {(chosen.length > 9 || badImages) && (
@@ -421,11 +432,15 @@ export default function PublishCenter({
         )}
         <div className="platform-actions">
           <Button
-            disabled={a.busy || !targetAccess.allowed || !draft || !checked || badImages || chosen.length > 9}
+            type="primary"
+            disabled={a.busy || !targetAccess.allowed || !draft?.title.trim() || !draft.body.trim() || !checked || badImages || chosen.length > 9}
             onClick={() =>
               void a.run(async () => {
                 if (!draft) return
                 assertTargetPlatformAllowed(platform)
+                const revision = key.current
+                setBundle(null)
+                setTransfer(null)
                 await save()
                 const body =
                   platform === 'xianyu'
@@ -434,7 +449,19 @@ export default function PublishCenter({
                 const exportDraft = { ...draft, id: crypto.randomUUID(), platform, title: draft.title, body }
                 await mvpApi.save(exportDraft)
                 for (const id of chosen) await libraryApi.link(id, exportDraft.id, true)
-                setBundle(await libraryApi.exportPackage(exportDraft.id, platform, chosen))
+                if (revision !== key.current) return
+                assertTargetPlatformAllowed(platform)
+                const output = await libraryApi.exportPackage(exportDraft.id, platform, chosen)
+                if (revision !== key.current) return
+                setBundle(output)
+                try {
+                  const content = await prepareTransfer(draft.title, output.text, chosen, libraryApi.preview)
+                  if (revision !== key.current) return
+                  setTransfer(content)
+                } catch {
+                  a.setNotice(copy(['发布包已生成，图片请从发布包上传。', 'Package ready. Upload images from the package.']))
+                  return
+                }
                 a.setNotice(uiLabel('发布包已生成，包含最终文案和选中图片。未向平台提交。'))
               })
             }
@@ -466,8 +493,39 @@ export default function PublishCenter({
           <Button disabled={!bundle} onClick={() => void a.run(() => libraryApi.openFolder(bundle!.directory))}>
             {uiLabel('打开发布包')}
           </Button>
+          {transfer && typeof navigator.share === 'function' && navigator.canShare?.(transfer) && (
+            <Button
+              icon={<Share2 size={15} />}
+              disabled={a.busy || !targetAccess.allowed}
+              onClick={() => void a.run(async () => {
+                assertTargetPlatformAllowed(platform)
+                try {
+                  await navigator.share(transfer)
+                  a.setNotice(copy(['请在目标应用核对内容并手动确认发布。', 'Review and confirm publication in the destination app.']))
+                } catch (error) {
+                  if (!(error instanceof DOMException && error.name === 'AbortError')) throw error
+                }
+              })}
+            >
+              {copy(['分享至创作应用', 'Share to an app'])}
+            </Button>
+          )}
+          {transfer && typeof ClipboardItem !== 'undefined' && typeof navigator.clipboard?.write === 'function' && (
+            <Button
+              icon={<ClipboardCopy size={15} />}
+              disabled={a.busy || !targetAccess.allowed}
+              onClick={() => void a.run(async () => {
+                assertTargetPlatformAllowed(platform)
+                await copyTransfer(transfer)
+                a.setNotice(copy(['已复制图文。粘贴后请核对图片，缺失时可从发布包补充。', 'Copied. Check pasted images and add any missing files from the package.']))
+              })}
+            >
+              {copy(['复制图文', 'Copy with images'])}
+            </Button>
+          )}
           <Button
-            disabled={!bundle || !targetAccess.allowed}
+            icon={<ExternalLink size={15} />}
+            disabled={a.busy || !bundle || !targetAccess.allowed}
             onClick={() =>
               void a.run(async () => {
                 assertTargetPlatformAllowed(platform)
@@ -475,12 +533,13 @@ export default function PublishCenter({
               })
             }
           >
-            {uiLabel('打开官方平台')}
+            {copy(['打开官方创作页', 'Open creator page'])}
           </Button>
         </div>
         {bundle && (
           <p role="status">
-            {bundle.imageCount} 张图片 · {bundle.directory}
+            {platformLabel(platform)} · {bundle.imageCount} 张图片 · {copy(['等待你在官方平台确认发布', 'Awaiting confirmation on the official platform'])}
+            <small>{bundle.directory}</small>
           </p>
         )}
       </section>

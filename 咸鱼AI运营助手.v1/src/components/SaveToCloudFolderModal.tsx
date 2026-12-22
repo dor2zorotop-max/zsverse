@@ -46,6 +46,32 @@ export const webCloudArchiveBackend: ContentLibraryBackend = {
   removeAsset: (id: string) => assetsApi.remove(id),
 }
 
+export function createDesktopLocalBackend() {
+  let scope: Promise<string> | undefined
+  async function request<T>(action: string, input: Record<string, unknown> = {}): Promise<T> {
+    scope ??= invoke<string>('local_library', { scope: null, request: null }).catch(error => {
+      scope = undefined
+      throw error
+    })
+    return invoke<T>('local_library', { scope: await scope, request: { action, ...input } })
+  }
+  const backend: ContentLibraryBackend & { saveZip: (blob: Blob, name: string) => Promise<void> } = {
+    listWorkspace: () => request('list'),
+    saveWorkspace: (kind, id, baseRevision, value) => request('save', { kind, id, baseRevision, value }),
+    listAssets: () => request('assets'),
+    readAsset: async (id, signal) => {
+      signal?.throwIfAborted()
+      const result = await request<{ base64: string; contentType: string }>('read', { id })
+      signal?.throwIfAborted()
+      return base64ToBlob(result.base64, result.contentType)
+    },
+    uploadAsset: async (file, name) => request('upload', { name, data: await blobToBase64(file) }),
+    removeAsset: id => request('remove', { id }),
+    saveZip: async (blob, name) => invoke<void>('save_library_zip', { name, data: await blobToBase64(blob) }),
+  }
+  return backend
+}
+
 export function createDesktopCloudBackend(): ContentLibraryBackend {
   return {
     listWorkspace: async () => {
@@ -155,11 +181,11 @@ export function SaveToCloudFolderModal({
           }))
           .filter(item => item.name.length > 0)
         setFolders(list)
-        setFolderId(prev => (list.some(f => f.id === prev) ? prev : list[0]?.id ?? ''))
+        setFolderId('')
       })
       .catch(err => {
         if (!alive) return
-        setError(err instanceof Error ? err.message : copy(['读取云端文件夹失败，请重试。', 'Failed to load cloud folders.']))
+        setError(err instanceof Error ? err.message : copy(['读取文件夹失败，请重试。', 'Failed to load folders.']))
       })
       .finally(() => {
         if (alive) setLoadingFolders(false)
@@ -187,7 +213,7 @@ export function SaveToCloudFolderModal({
       setFolders(prev => [{ id, name: trimmed }, ...prev])
       setFolderId(id)
       setNewFolderName('')
-      notify(copy([`已新建云端文件夹「${trimmed}」`, `Created cloud folder "${trimmed}"`]))
+      notify(copy([`已新建文件夹「${trimmed}」`, `Created folder "${trimmed}"`]))
     } catch (err) {
       setError(err instanceof Error ? err.message : copy(['新建文件夹失败，请重试。', 'Could not create folder.']))
     } finally {
@@ -196,8 +222,8 @@ export function SaveToCloudFolderModal({
   }
 
   async function handleSave() {
-    if (!folderId || !folders.some(f => f.id === folderId)) {
-      setError(copy(['请先选择或新建一个有效的云端文件夹。', 'Select or create a valid cloud folder first.']))
+    if (folderId && !folders.some(f => f.id === folderId)) {
+      setError(copy(['请先选择或新建一个有效的文件夹。', 'Select or create a valid folder first.']))
       return
     }
     const chosenImages = initialImages.filter(img => selectedImageIds.includes(img.id))
@@ -216,11 +242,11 @@ export function SaveToCloudFolderModal({
           if (!assetIds.includes(img.existingAssetId)) assetIds.push(img.existingAssetId)
         } else if (img.getBlob) {
           if (!backend.uploadAsset) {
-            throw new Error(copy(['当前端未启用云端图片上传接口。', 'Cloud image upload is unavailable.']))
+            throw new Error(copy(['当前无法保存图片。', 'Image saving is unavailable.']))
           }
           const blob = await img.getBlob()
           const uploaded = (await backend.uploadAsset(blob, img.name)) as Asset
-          if (!uploaded?.id) throw new Error(copy(['云端图片上传未返回有效素材 ID。', 'Asset upload returned no ID.']))
+          if (!uploaded?.id) throw new Error(copy(['图片保存后未返回有效素材 ID。', 'Asset upload returned no ID.']))
           if (!assetIds.includes(uploaded.id)) assetIds.push(uploaded.id)
         }
       }
@@ -232,18 +258,28 @@ export function SaveToCloudFolderModal({
         platform,
         tags,
       }
-      await backend.saveWorkspace('post', crypto.randomUUID(), 0, payload)
+      if (folderId) {
+        await backend.saveWorkspace('post', crypto.randomUUID(), 0, payload)
+      } else {
+        const id = crypto.randomUUID()
+        const now = new Date().toISOString()
+        await backend.saveWorkspace('draft', id, 0, {
+          id, title: payload.title, topic: payload.title, body: text, tags, platform, assetIds,
+          cloudAssetIds: assetIds, titleOptions: [], imageSuggestion: '', sellingPoints: '',
+          createdAt: now, updatedAt: now,
+        })
+      }
       const folderName = folders.find(f => f.id === folderId)?.name ?? ''
       notify(
         copy([
-          `已归档到云端文件夹「${folderName}」${assetIds.length > 0 ? `（含 ${assetIds.length} 张图）` : '（无图帖）'}`,
-          `Archived to "${folderName}"${assetIds.length > 0 ? ` (${assetIds.length} image(s))` : ' (text-only)'}`,
+          folderName ? `已保存到「${folderName}」` : '已保存到内容库',
+          folderName ? `Saved to "${folderName}"` : 'Saved to library',
         ]),
         'success',
       )
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : copy(['保存到云端文件夹失败，请重试。', 'Could not archive to cloud folder.']))
+      setError(err instanceof Error ? err.message : copy(['保存到内容库失败，请重试。', 'Could not save to the library.']))
     } finally {
       setSaving(false)
     }
@@ -255,11 +291,11 @@ export function SaveToCloudFolderModal({
       destroyOnHidden
       open={open}
       width={600}
-      title={copy(['存到云端内容库文件夹', 'Save to Cloud Folder'])}
-      okText={copy(['确认归档保存', 'Save to Folder'])}
+      title={copy(['保存到内容库', 'Save to library'])}
+      okText={copy(['保存', 'Save'])}
       cancelText={copy(['取消', 'Cancel'])}
       confirmLoading={saving}
-      okButtonProps={{ disabled: !folderId || loadingFolders || creatingFolder }}
+      okButtonProps={{ disabled: loadingFolders || creatingFolder }}
       onCancel={onClose}
       onOk={() => void handleSave()}
     >
@@ -267,13 +303,12 @@ export function SaveToCloudFolderModal({
         {error && <p role="alert" style={{ color: '#cf1322', margin: 0 }}>{error}</p>}
 
         <label>
-          {copy(['目标云端文件夹（必选）', 'Target cloud folder (required)'])}
+          {copy(['保存位置', 'Destination'])}
           <Select
-            aria-label={copy(['目标云端文件夹', 'Target cloud folder'])}
+            aria-label={copy(['保存位置', 'Destination'])}
             loading={loadingFolders}
-            placeholder={copy(['请选择一个有效云端文件夹，或在下方新建', 'Select an existing folder or create one below'])}
-            value={folderId || undefined}
-            options={folders.map(f => ({ value: f.id, label: f.name }))}
+            value={folderId}
+            options={[{ value: '', label: copy(['未分类', 'Unfiled']) }, ...folders.map(f => ({ value: f.id, label: f.name }))]}
             onChange={v => { setFolderId(v); setError('') }}
             style={{ width: '100%', marginTop: 4 }}
           />

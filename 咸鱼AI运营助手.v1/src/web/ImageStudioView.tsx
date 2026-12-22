@@ -4,7 +4,6 @@ import { AssistantComposer } from '../components/AssistantComposer'
 import { useTaskModel } from '../features/billing/TaskModel'
 import { ZsGeneratedDeck } from '../components/ZsGeneratedDeck'
 import { Button, ActionButton, GlassTabs } from '../components/GlassControls'
-import { ImageQuality, type Quality } from '../components/ImageQuality'
 import { Settlement } from '../features/billing/TaskAmounts'
 import { quoteChanged, unresolved } from '../features/billing/taskQuote'
 import { useSamples, originalBlob } from './samples'
@@ -69,8 +68,7 @@ export function ImageStudioView() {
   const hasEditRef = Boolean(file || assetId)
   const trimmedPrompt = prompt.trim()
   const refIdentity = file ? `${file.name}:${file.size}:${file.lastModified}` : assetId
-  const [selectedQuality,setQuality]=useState<Quality>('high')
-  const quality=isAcceptance?'high':selectedQuality
+  const quality = 'high'
   const quoteSig = `${quality}:${kind}:${size}:${imageCount}:${trimmedPrompt}:${refIdentity}:${wallet.value?.catalog.pricing.find(r => r.operation === kind)?.version ?? ''}:${quoteRetry}`
   latestQuoteSigRef.current = quoteSig
   const shouldLiveQuote = Boolean(wallet.value && (kind === 'image_generation' ? Boolean(trimmedPrompt) : Boolean(trimmedPrompt && hasEditRef)))
@@ -277,8 +275,7 @@ export function ImageStudioView() {
                   </ActionButton>
                 ))}
               </div>
-              {!isAcceptance && <ImageQuality value={quality} onChange={setQuality}/>}
-              <span className="zv-muted">{size} · {quality}</span>
+              <span className="zv-muted">{size}</span>
               {kind === 'image_generation' && (
                 <label className="zv-inline-count">
                   <span>{copy(['张数', 'Count'])}</span>
@@ -390,7 +387,7 @@ export function ImageStudioView() {
                       <ZsGeneratedDeck items={pokerImages} align="left" groupLabel={`studio-${task.id.slice(0, 6)}`} />
                       <div className="zv-toolbar">
                         <Button icon={<FolderPlus size={14} />} onClick={() => setArchiveOpen(true)}>
-                          {copy(['存图文到云端文件夹', 'Save to cloud folder'])}
+                          {copy(['保存到内容库', 'Save to library'])}
                         </Button>
                       </div>
                     </>

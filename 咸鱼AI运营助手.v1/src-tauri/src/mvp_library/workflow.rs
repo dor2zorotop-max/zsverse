@@ -357,9 +357,9 @@ fn publication_records(
 pub fn open_publish_platform(platform: String, app: tauri::AppHandle) -> Result<(), AppError> {
     use tauri_plugin_opener::OpenerExt;
     let url = match platform.as_str() {
-        "xiaohongshu" => "https://creator.xiaohongshu.com/publish/publish",
-        "xianyu" => "https://www.goofish.com/",
-        "douyin" => "https://creator.douyin.com/",
+        "xiaohongshu" => "https://creator.xiaohongshu.com/publish/publish?target=image",
+        "xianyu" => "https://www.goofish.com/publish",
+        "douyin" => "https://creator.douyin.com/creator-micro/content/upload",
         _ => return Err(AppError::invalid_input("发布平台无效")),
     };
     app.opener()

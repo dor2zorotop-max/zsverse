@@ -7,6 +7,7 @@ mod bootstrap;
 mod browser;
 mod chat;
 mod chat_picker;
+mod local_library;
 mod commands;
 mod credentials;
 mod daily_operations;
@@ -167,6 +168,8 @@ pub fn run() {
                 mvp_library::image_preview,
                 mvp_library::reference_file_preview,
                 chat_picker::pick_chat_attachments,
+                local_library::local_library,
+                local_library::save_library_zip,
                 chat_picker::upload_chat_attachment,
                 mvp_library::link_image,
                 mvp_library::delete_image,

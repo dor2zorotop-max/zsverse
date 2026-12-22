@@ -96,13 +96,19 @@
   min-width: 0;
 }
 
-.zs-native-composer .zs-chat-tray button.dissolve-upload-cross {
-  width: 20px;
-  height: 20px;
-  min-width: 20px;
-  min-height: 20px;
-  padding: 0;
-  border-radius: 50%;
+button.dissolve-upload-cross,
+.zs-composer-attachments button.zs-composer-attachment-remove {
+  box-sizing: border-box !important;
+  flex: 0 0 20px !important;
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  min-height: 20px !important;
+  max-width: 20px !important;
+  max-height: 20px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  line-height: 1;
 }
 
 .zs-chat-tray {

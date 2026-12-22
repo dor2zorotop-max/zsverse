@@ -197,7 +197,7 @@ function PlatformWorkspace({
       )}
       {view === 'copy' && <CopywritingView initialTopic={topic} platform={platform} onUseDraft={onUseDraft} />}
       {view === 'publish' && (
-        <PlatformAccessGate platform={platform} onOpenSettings={onOpenSettings}>
+        <PlatformAccessGate publishLogin platform={platform} onOpenSettings={onOpenSettings}>
           <PublishWorkspace platform={platform} onOpenSettings={onOpenSettings} />
         </PlatformAccessGate>
       )}

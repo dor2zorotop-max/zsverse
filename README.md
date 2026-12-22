@@ -1,8 +1,8 @@
-# 智枢万象 ZSVerse 1.0.0
+# 智枢万象 ZSVerse 1.0.1
 
 智枢万象提供 Web 工作台和 Windows 桌面客户端，支持内容创作、图片处理、市场研究与内容库管理。账号、云端任务和钱包功能需要连接在线服务。
 
-[在线工作台](https://zhishuverse.cn/app/) · [Windows 下载](https://github.com/dor2zorotop-max/zsverse/releases/tag/v1.0.0) · [安装与校验](docs/windows-installation.md)
+[在线工作台](https://zhishuverse.cn/app/) · [Windows 下载](https://github.com/dor2zorotop-max/zsverse/releases/tag/v1.0.1) · [安装与校验](docs/windows-installation.md)
 
 ## 从源码构建
 

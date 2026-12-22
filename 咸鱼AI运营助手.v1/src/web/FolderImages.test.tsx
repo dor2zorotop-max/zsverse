@@ -2,7 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, expect, it, vi } from 'vitest'
 import { invoke } from '@tauri-apps/api/core'
 import { createDesktopCloudBackend } from '../components/SaveToCloudFolderModal'
-import { UnifiedContentLibrary } from './UnifiedContentLibrary'
+import { LibraryAccount } from '../components/LibraryFolders'
+import { UnifiedContentLibrary, type ContentLibraryBackend } from './UnifiedContentLibrary'
 import { assetsApi, workspaceApi, type Asset, type WorkspaceEntry } from './api'
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
@@ -97,4 +98,34 @@ it('preserves successful imports and merges a concurrent folder edit after a par
     name: '人像', assetIds: ['concurrent', 'first'],
   }))
   expect(upload).toHaveBeenCalledTimes(2)
+})
+
+it('seeds an empty account only once and saves an unfiled draft directly', async () => {
+  const rows: WorkspaceEntry<unknown>[] = []
+  const backend: ContentLibraryBackend = {
+    listWorkspace: async () => ({ entries: [...rows] }),
+    listAssets: async () => ({ entries: [] }),
+    saveWorkspace: vi.fn(async (kind, id, _revision, value) => {
+      rows.push({ kind, id, value, revision: 1, updatedAt: new Date().toISOString() })
+      return { revision: 1 }
+    }),
+  }
+  const view = <LibraryAccount.Provider value={crypto.randomUUID()}>
+    <UnifiedContentLibrary backend={backend} />
+  </LibraryAccount.Provider>
+  const first = render(view)
+  expect(await screen.findByText('自定义新建文件夹')).toBeInTheDocument()
+  first.unmount()
+  rows.length = 0
+  const next = render(view)
+  await screen.findByText('内容库为空。')
+  expect(backend.saveWorkspace).toHaveBeenCalledTimes(1)
+  fireEvent.click(screen.getByRole('button', { name: '新建文案' }))
+  fireEvent.change(await screen.findByLabelText('标题'), { target: { value: '直接保存测试' } })
+  fireEvent.click(screen.getByRole('button', { name: '保存' }))
+  await waitFor(() => expect(rows[0]).toMatchObject({ kind: 'draft', value: { folderId: null, title: '直接保存测试' } }))
+  next.unmount()
+  render(view)
+  fireEvent.click(await screen.findByRole('button', { name: '未分类' }))
+  expect(await screen.findByText('直接保存测试')).toBeInTheDocument()
 })

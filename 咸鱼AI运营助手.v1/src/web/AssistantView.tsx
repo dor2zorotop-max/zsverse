@@ -1,6 +1,5 @@
 import { ZsGeneratedDeck } from '../components/ZsGeneratedDeck'
 import { Button, ActionButton } from '../components/GlassControls'
-import { ImageQuality, type Quality } from '../components/ImageQuality'
 import { useTaskModel } from '../features/billing/TaskModel'
 import { quoteChanged, unresolved } from '../features/billing/taskQuote'
 import { useQuotedSend } from '../features/billing/useQuotedSend'
@@ -185,8 +184,7 @@ export function AssistantView({ displayName }: { displayName?: string }) {
   const trimmedPrompt = prompt.trim()
   const refIdentity = file ? `${file.name}:${file.size}:${file.lastModified}` : assetId || lastImageTask?.taskId || lastReference || ''
   const docIdentity = attachments.map(item => item.id).join(',')
-  const [selectedQuality, setQuality] = useState<Quality>('high')
-  const quality = isAcceptance ? 'high' : selectedQuality
+  const quality = 'high'
   const quoteSig = `${JSON.stringify(params)}:${quality}:${kind}:${trimmedPrompt}:${imageCount}:${imageOptions?.size ?? ''}:${requiresImage}:${refIdentity}:${docIdentity}:${conversation?.id ?? ''}:${wallet.value?.catalog.pricing.find(r => r.operation === kind)?.version ?? ''}:${quoteRetry}`
   latestQuoteSigRef.current = quoteSig
   const shouldLiveQuote = Boolean(wallet.value && imageOptions && trimmedPrompt && (!requiresImage || hasImageSource))
@@ -547,13 +545,22 @@ export function AssistantView({ displayName }: { displayName?: string }) {
               const hasPriorContent = Boolean(response?.result?.text || response?.result?.images?.length)
               return (
                 <article className="zv-chat-turn" key={turn.taskId}>
-                  <div className="zv-user-bubble">{turn.prompt}<MessageCopy text={turn.prompt} fromUser /></div>
+                  <div className="zv-user-bubble">{turn.prompt}
+                    <div className="zs-message-actions">
+                      <MessageCopy text={turn.prompt} fromUser />
+                      <button className="zs-message-copy" type="button"
+                        aria-label={copy(['编辑消息', 'Edit message'])} title={copy(['编辑消息', 'Edit message'])}
+                        onClick={() => {
+                          setPrompt(turn.prompt)
+                          document.querySelector<HTMLTextAreaElement>('main textarea')?.focus()
+                        }}><Pencil size={14} /></button>
+                    </div></div>
                   {!isCurrent && hasPriorContent && (
                     <div className="zv-ai-bubble">
                       <span className="zv-ai-meta">{operationLabel(turn.operation)}</span>
-                      {response?.result?.text && <MessageCopy text={response.result.text} />}
                       {response?.result?.text && <p className="zv-output-text">{response.result.text}</p>}
                       <TurnPokerImages task={response} onReference={handleUseReference} />
+                      {response?.result?.text && <div className="zs-message-actions"><MessageCopy text={response.result.text} /></div>}
                     </div>
                   )}
                 </article>
@@ -564,7 +571,6 @@ export function AssistantView({ displayName }: { displayName?: string }) {
               <div className="zv-ai-bubble current">
                 <div className="zv-ai-meta-row">
                   <span className="zv-ai-meta">{operationLabel(task.operation)}</span>
-                  {task.result?.text && <MessageCopy key={task.id} text={task.result.text} />}
                   {task.result?.simulated && <Tag>{uiLabel('预览结果')}</Tag>}
                 </div>
 
@@ -582,9 +588,10 @@ export function AssistantView({ displayName }: { displayName?: string }) {
                 )}
 
                 {!unresolved(task.status) && (task.result?.text || pokerImages.length > 0) && (
-                  <div className="zv-toolbar" style={{ marginTop: 8 }}>
+                  <div className="zs-message-actions">
+                    {task.result?.text && <MessageCopy key={task.id} text={task.result.text} />}
                     <Button size="small" icon={<FolderPlus size={14} />} onClick={() => setArchiveOpen(true)}>
-                      {copy(['存到云端文件夹', 'Save to cloud folder'])}
+                      {copy(['保存到内容库', 'Save to library'])}
                     </Button>
                   </div>
                 )}
@@ -595,7 +602,6 @@ export function AssistantView({ displayName }: { displayName?: string }) {
       </div>
 
       <div className="zv-assistant-composer-wrap">
-        {isImage && !isAcceptance && <ImageQuality value={quality} onChange={setQuality} />}
 
         {outstanding && (
           <Button

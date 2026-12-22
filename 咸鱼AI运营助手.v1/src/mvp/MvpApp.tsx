@@ -11,7 +11,8 @@ import { VoiceInput } from '../components/VoiceInput'
 import { PlatformSelector } from '../features/platform/PlatformSelector'
 import { PlatformAccessGate, PlatformLoginSettingsPanel } from '../features/platform/PlatformConnections'
 import { UnifiedContentLibrary } from '../web/UnifiedContentLibrary'
-import { SaveToCloudFolderModal, createDesktopCloudBackend } from '../components/SaveToCloudFolderModal'
+import { CreationBackdrop, PostCarousel } from '../components/CreationStage'
+import { SaveToCloudFolderModal, createDesktopLocalBackend, createDesktopCloudBackend } from '../components/SaveToCloudFolderModal'
 import { LibraryAccount, useLibraryFolders } from '../components/LibraryFolders'
 import PublishCenter from '../features/platform/PublishCenter'
 import { AccountEntry } from '../features/billing/AccountEntry'
@@ -132,6 +133,8 @@ function MvpWorkspace({initialPage, billing}:{initialPage:Page; billing: ReturnT
     : tx(item.pages[0]!)
   const surface = useWorkspaceMotion(page)
   const desktopCloudBackend = useMemo(createDesktopCloudBackend, [])
+  const localLibrary = useMemo(createDesktopLocalBackend, [billing?.requestScope])
+  const [cloudLibrary, setCloudLibrary] = useState(false)
   const [archiveCopyDraft, setArchiveCopyDraft] = useState<Draft | null>(null)
   useEffect(()=>{if(billing)announceWelcome(billing)},[billing])
   useEffect(()=>{
@@ -339,6 +342,7 @@ function MvpWorkspace({initialPage, billing}:{initialPage:Page; billing: ReturnT
             ? <PlatformSelector disabled={busy} value={page === '闲鱼运营' ? 'xianyu' : page === '抖音运营' ? 'douyin' : 'xiaohongshu'}
                 onChange={value => navigate(value === 'xianyu' ? '闲鱼运营' : value === 'douyin' ? '抖音运营' : '小红书运营')} />
             : page === '智枢 AI 助手' ? <span id="zs-assistant-menu" />
+            : page === '草稿库' && billing?.status === 'connected_cloud' ? (language === 'en-US' ? 'Library' : '内容库')
             : page === '订阅与 AI 额度' && !PERSONAL_API ? uiLabel("Credits 钱包") : tx(page)}
         </Typography.Title>
       </div>
@@ -376,7 +380,8 @@ function MvpWorkspace({initialPage, billing}:{initialPage:Page; billing: ReturnT
         setTopic(value);setPlatform(activePlatform);setPage('内容创作')
       }}/></PlatformAccessGate></div> })()}
       {page === '内容创作' && <>{PERSONAL_API && <div className="mvp-actions"><label>{uiLabel("创作服务")}<UISelect aria-label={uiLabel("创作服务")} value={managed?'account':'channel'} disabled={busy} onChange={e=>{setManaged(e.target.value==='account');setError('')}}><option value="channel">{uiLabel("已配置的文本 API")}</option>{(billing||managed)&&<option value="account" disabled={!billing}>{uiLabel("账户 AI 服务")}</option>}</UISelect></label><span>{managed?'使用账户额度；连接失败时不会切换接口':'使用设置中原有的 API 配置；供应商费用由该 API 账户承担，不扣账户 Credits'}</span></div>}{managed&&PERSONAL_API&&<WorkbenchBilling snapshot={billing} operation="copywriting"/>}{managed&&!billing&&<Alert type="warning" title={PERSONAL_API ? "账户服务未连接，请恢复服务或主动选择已配置的文本 API。不会自动切换或重复请求。" : "暂时无法获取创作额度，请稍后重试。"}/>}
-        <div className="desktop-copy-layout">
+        <div className="desktop-copy-layout creation-stage">
+          <CreationBackdrop active={!!posts.length || busy} />
           <section>
             <h2>{language === 'en-US' ? 'Create a post' : '创作请求'}</h2>
             <UIForm className="mvp-composer deep-agent-composer">
@@ -411,11 +416,17 @@ function MvpWorkspace({initialPage, billing}:{initialPage:Page; billing: ReturnT
           </section>
           <section className="desktop-copy-result">
             <h2>{language === 'en-US' ? 'Results' : '任务结果'}</h2>
-            {busy && <UILoading>{tx("正在生成内容……最多等待约 3 分钟，不会自动重试。")}</UILoading>}{!posts.length && !busy && <UIEmpty><strong>{tx("尚未生成内容")}</strong><p>{tx("填写主题，选择平台和风格，开始创作。")}</p></UIEmpty>}{!!posts.length && <div className="studio-section-heading"><h2>{tx("本次生成")}</h2><Tag>{posts.length} {tx("篇待编辑内容")}</Tag></div>}<section className="mvp-post-grid">{posts.map((draft, index) => <div key={draft.id}><Editor draft={draft} busy={busy} onChange={value => setPosts(old => old.map((p, i) => i === index ? value : p))} onSave={() => void run(() => save(draft))} onRegenerate={() => regenerate(index)} />{billing?.status === 'connected_cloud' && <div className="mvp-actions"><UIButton onClick={() => setArchiveCopyDraft(draft)}>{language === 'en-US' ? 'Save to cloud folder' : '存到云端文件夹'}</UIButton></div>}</div>)}</section>
+            {busy && <UILoading>{tx("正在生成内容……最多等待约 3 分钟，不会自动重试。")}</UILoading>}<PostCarousel key={posts[0]?.id}>{posts.map((draft, index) => <div key={draft.id}><Editor draft={draft} busy={busy} onChange={value => setPosts(old => old.map((p, i) => i === index ? value : p))} onSave={() => billing?.status === 'connected_cloud' ? setArchiveCopyDraft(draft) : void run(() => save(draft))} onRegenerate={() => regenerate(index)} /></div>)}</PostCarousel>
           </section>
         </div>
       </>}
-      {page === '草稿库' && (billing?.status === 'connected_cloud' ? <UnifiedContentLibrary backend={desktopCloudBackend} /> : <>{!selected?<><div className="workflow-library-tabs" role="tablist" aria-label={tx('草稿类型')}><UIButton role="tab" aria-selected={draftLibrary==='text'} onClick={()=>setDraftLibrary('text')}>{tx('文贴草稿库')}</UIButton><UIButton role="tab" aria-selected={draftLibrary==='images'} onClick={()=>setDraftLibrary('images')}>{tx('图片草稿库')}</UIButton></div>
+      {page === '草稿库' && (billing?.status === 'connected_cloud' ? <>
+        <div className="workflow-library-tabs" role="group" aria-label={language === 'en-US' ? 'Storage' : '存储位置'}>
+          <UIButton aria-pressed={!cloudLibrary} onClick={() => setCloudLibrary(false)}>{language === 'en-US' ? 'Local' : '本机'}</UIButton>
+          <UIButton aria-pressed={cloudLibrary} onClick={() => setCloudLibrary(true)}>{language === 'en-US' ? 'Cloud' : '云端'}</UIButton>
+        </div>
+        <UnifiedContentLibrary key={String(cloudLibrary) + billing.requestScope} backend={cloudLibrary ? desktopCloudBackend : localLibrary} />
+      </> : <>{!selected?<><div className="workflow-library-tabs" role="tablist" aria-label={tx('草稿类型')}><UIButton role="tab" aria-selected={draftLibrary==='text'} onClick={()=>setDraftLibrary('text')}>{tx('文贴草稿库')}</UIButton><UIButton role="tab" aria-selected={draftLibrary==='images'} onClick={()=>setDraftLibrary('images')}>{tx('图片草稿库')}</UIButton></div>
       {draftLibrary === 'images' ? <ImageLibrary drafts={drafts} onOpenDraft={id => {
         const draft = drafts.find(d => d.id === id)
         if (draft) setSelected({...draft})
@@ -449,11 +460,11 @@ function MvpWorkspace({initialPage, billing}:{initialPage:Page; billing: ReturnT
       {page === 'Image Studio' && <ImageWorkbench key="studio" imageStudio onSettings={()=>setPage('设置')}/>}
       {page === '订阅与 AI 额度' && <BillingPanel />}
       {page === '关于我们' && <AboutPage />}
-      {page === '智能发布中心' && <div className="zv-stack"><div className="zv-ops-switcher-bar"><GlassTabs aria-label={uiLabel('平台工作区')} value="publish" onValueChange={next => { if (next === 'topics') navigate(platform === 'xianyu' ? '闲鱼运营' : platform === 'douyin' ? '抖音运营' : '小红书运营'); else if (next === 'copy') navigate('内容创作') }} options={[{ value: 'topics', label: language === 'en-US' ? 'Topics' : '热门选题' }, { value: 'copy', label: uiLabel('创作文案') }, { value: 'publish', label: uiLabel('智能发布') }]} /></div><PlatformAccessGate platform={platform} onOpenSettings={() => navigate('设置')}><PublishCenter initialPlatform={platform} onOpenSettings={() => navigate('设置')} /></PlatformAccessGate></div>}
+      {page === '智能发布中心' && <div className="zv-stack"><div className="zv-ops-switcher-bar"><GlassTabs aria-label={uiLabel('平台工作区')} value="publish" onValueChange={next => { if (next === 'topics') navigate(platform === 'xianyu' ? '闲鱼运营' : platform === 'douyin' ? '抖音运营' : '小红书运营'); else if (next === 'copy') navigate('内容创作') }} options={[{ value: 'topics', label: language === 'en-US' ? 'Topics' : '热门选题' }, { value: 'copy', label: uiLabel('创作文案') }, { value: 'publish', label: uiLabel('智能发布') }]} /></div><PlatformAccessGate publishLogin platform={platform} onOpenSettings={() => navigate('设置')}><PublishCenter initialPlatform={platform} onOpenSettings={() => navigate('设置')} /></PlatformAccessGate></div>}
       {page === '深度检索' && <ResearchCenter />}
       {page === '设置' && <section className="mvp-settings"><section className="workflow-general-settings"><h2>{tx("界面与语言")}</h2><div className="mvp-options"><ThemePicker /><UISelect aria-label={tx('界面语言')} value={i18n.resolvedLanguage} onChange={e => { dismissToast(); selectLanguage(e.target.value as SiteLanguage) }}><option value="zh-CN">简体中文</option><option value="en-US">English</option></UISelect></div></section><section className="workflow-general-settings"><h2>{language === 'en-US' ? 'Social Platform Sign-In' : '自媒体平台登录管理'}</h2><PlatformLoginSettingsPanel /></section>{PERSONAL_API ? <><ChannelImageSettings key={`${config?.name}-${config?.model}-${config?.baseUrl}`}/><p>{tx("保存配置不会发起 API 请求。")}</p><label>{tx("通道类型")}<UISelect aria-label={tx("通道类型")} value={form.family} onChange={e => { const family = e.target.value; setForm(old => ({ ...old, family, ...(family === 'openai' ? { baseUrl: 'https://api.openai.com', protocol: 'responses' } : family === 'dasein' ? { baseUrl: 'https://api.daseinai.xyz', protocol: 'responses' } : {}) })) }}><option value="dasein">DaseinAI</option><option value="openai">{tx("OpenAI 官方")}</option><option value="compatible">{tx("OpenAI 兼容中转站")}</option><option value="custom">{tx("自定义")}</option></UISelect></label><label>{tx("通道名称")}<UIInput aria-label={tx("通道名称")} maxLength={80} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label><label>{tx("接口地址")}<UIInput aria-label={tx("接口地址")} placeholder={tx("https://api.example.com 或 https://api.example.com/v1")} value={form.baseUrl} onChange={e => setForm({ ...form, baseUrl: e.target.value })} /></label><label>{tx("API 密钥")}<UIInput aria-label={tx("API 密钥")} type="password" autoComplete="new-password" placeholder={config?.configured ? tx("已安全保存；留空保留当前密钥") : tx("输入 API 密钥")} value={form.apiKey} onChange={e => setForm({ ...form, apiKey: e.target.value })} /></label><label>{tx("模型名称")}<UIInput aria-label={tx("模型名称")} maxLength={128} placeholder={tx("从服务商控制台复制一个准确模型 ID")} value={form.model} onChange={e => setForm({ ...form, model: e.target.value })} /></label><details><summary>{tx("高级选项")}</summary><label>{tx("兼容协议")}<UISelect aria-label={tx("兼容协议")} value={form.protocol} onChange={e => setForm({ ...form, protocol: e.target.value })}><option value="chat_completions">{tx("聊天补全（Chat Completions）")}</option><option value="responses">{tx("响应接口（Responses）")}</option></UISelect></label></details><div className="mvp-actions"><UIButton className="primary" disabled={busy || !ready || !form.name.trim() || !form.baseUrl.trim() || !form.model.trim()} onClick={() => void run(async () => { applyConfig(await mvpApi.saveConfig(form)); setNotice(tx("配置已保存，尚未验证文本 API。")) })}>{tx("保存配置")}</UIButton><UIButton disabled={busy || !config?.configured} onClick={() => setConfirmation({ title: tx("测试文本 API？"), body: tx("使用已保存的 {{v0}} / {{v1}} 发送一次简短文本请求，可能产生费用。不重试，不切换通道。未保存的改动不会用于此次测试。", {v0: config?.name, v1: config?.model}), action: tx("确认测试"), run: async () => { try { const output = await mvpApi.testText(); setNotice(tx("文本 API 已返回内容：{{v0}}", {v0: output})) } finally { const latest = await mvpApi.status(); setConfig(latest) } } })}>{tx("测试文本 API")}</UIButton></div><p>{tx("配置：")}{config?.configured ? tx("已完成") : tx("未完成")}<br />{tx("最近测试：")}{config?.lastTest ? config.lastTest.replace('成功', tx('成功')).replace('失败', tx('失败')) : tx('尚未测试')}</p><details className="studio-help"><summary>{tx("使用说明")}</summary><p>{tx("密钥仅保存到 Windows 安全凭据存储，不进入草稿数据库。主题与文案会发送到你配置的文本服务；草稿保存在本机。选题采集仅将主题发送至所选平台，并在独立浏览器中读取公开搜索结果；不读取密码或导出 Cookie。不自动调用联网或图片 API，不自动发布。")}</p></details></> : <section className="account-service-settings"><h2>{uiLabel("隐私与服务")}</h2><details><summary>{uiLabel("AI 使用与 Credits")}</summary><p>{uiLabel("生成任务会将本次请求和选定的参考资料发给 AI 服务处理。余额与实际消耗可在 Credits 钱包查看。")}</p></details><details><summary>{uiLabel("素材与账户帮助")}</summary><p>{uiLabel("可在内容库管理已保存的资料。订单、退款和账户注销可通过「关于我们」联系客户服务。")}</p></details></section>}<UIButton disabled={busy} onClick={() => void run(() => mvpApi.openFolder())}>{tx("打开数据文件夹")}</UIButton></section>}
       </div>
-    </Layout.Content></>} {!authenticated && <div className="workspace-welcome"><BrandMark size={94}/><strong>{uiLabel("智枢万象")}</strong><span>ZSVerse</span></div>}</Layout>{archiveCopyDraft && <SaveToCloudFolderModal open={!!archiveCopyDraft} onClose={() => setArchiveCopyDraft(null)} backend={desktopCloudBackend} initialTitle={archiveCopyDraft.title} initialText={archiveCopyDraft.body} initialPlatform={archiveCopyDraft.platform} initialTags={archiveCopyDraft.tags} />}{confirmation && <UIDialog title={confirmation.title} onClose={() => setConfirmation(null)}><p>{confirmation.body}</p><div className="mvp-actions"><UIButton autoFocus onClick={() => setConfirmation(null)}>{tx("取消")}</UIButton><UIButton className="primary" disabled={busy} onClick={() => { const action = confirmation.run; setConfirmation(null); void run(action) }}>{confirmation.action}</UIButton></div></UIDialog>}
+    </Layout.Content></>} {!authenticated && <div className="workspace-welcome"><BrandMark size={94}/><strong>{uiLabel("智枢万象")}</strong><span>ZSVerse</span></div>}</Layout>{archiveCopyDraft && <SaveToCloudFolderModal open={!!archiveCopyDraft} onClose={() => setArchiveCopyDraft(null)} backend={localLibrary} initialTitle={archiveCopyDraft.title} initialText={archiveCopyDraft.body} initialPlatform={archiveCopyDraft.platform} initialTags={archiveCopyDraft.tags} />}{confirmation && <UIDialog title={confirmation.title} onClose={() => setConfirmation(null)}><p>{confirmation.body}</p><div className="mvp-actions"><UIButton autoFocus onClick={() => setConfirmation(null)}>{tx("取消")}</UIButton><UIButton className="primary" disabled={busy} onClick={() => { const action = confirmation.run; setConfirmation(null); void run(action) }}>{confirmation.action}</UIButton></div></UIDialog>}
   </Layout>
 }
 

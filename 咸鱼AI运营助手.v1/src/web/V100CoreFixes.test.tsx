@@ -393,10 +393,10 @@ describe('V1.0.0 Core Functional Fixes (item 87)', () => {
     render(<UnifiedContentLibrary backend={strictBackend} />)
     expect(await screen.findByText('旧版草稿')).toBeInTheDocument()
 
-    // 1. Root-level New Post with 0 folders -> Save is blocked until a valid folder is created inline (never sends folderId=null)
+    // An unfiled draft can also be assigned a new folder inline.
     fireEvent.click(screen.getByRole('button', { name: /新建文案/ }))
     const rootPostDialog = within(await screen.findByRole('dialog'))
-    expect(rootPostDialog.getByText(/云端帖子必须归属一个有效文件夹/)).toBeInTheDocument()
+    expect(rootPostDialog.getByLabelText('归档文件夹')).toBeInTheDocument()
     fireEvent.change(rootPostDialog.getByLabelText('快速新建文件夹'), { target: { value: '爆款合集' } })
     fireEvent.click(rootPostDialog.getByRole('button', { name: /新建并选中/ }))
     await waitFor(() => expect(savedCalls.some(c => c.kind === 'folder' && (c.value as { name: string }).name === '爆款合集')).toBe(true))
@@ -513,7 +513,7 @@ describe('V1.0.0 Core Functional Fixes (item 87)', () => {
     fireEvent.change(modal.getByLabelText('新建目标文件夹名称'), { target: { value: '跨端图文目录' } })
     fireEvent.click(modal.getByRole('button', { name: /新建并选中/ }))
     await waitFor(() => expect(store.some(e => e.kind === 'folder')).toBe(true))
-    fireEvent.click(modal.getByRole('button', { name: /确认归档保存/ }))
+    fireEvent.click(modal.getByRole('button', { name: /^保\s*存$/ }))
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
 
     const savedPost = store.find(e => e.kind === 'post')

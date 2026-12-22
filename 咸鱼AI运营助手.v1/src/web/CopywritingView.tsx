@@ -7,6 +7,7 @@ import { quoteChanged, unresolved } from '../features/billing/taskQuote'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, InputNumber, Select, Tag } from 'antd'
 import { Copy, FilePlus, FolderPlus, Square } from 'lucide-react'
+import { CreationBackdrop, PostCarousel } from '../components/CreationStage'
 import { SaveToCloudFolderModal } from '../components/SaveToCloudFolderModal'
 import { dateLabel, operationLabel, statusLabel, type TaskAccessEntry } from '../features/billing/wallet'
 import { spendable, taskHold, validateAuthoritativeQuote } from '../features/billing/taskQuote'
@@ -327,7 +328,8 @@ export function CopywritingView({
       {wallet.error && <Alert type="error" title={wallet.error} action={<RefreshButton onClick={() => void wallet.reload()} />} />}
       {wallet.value?.provider === 'mock' && <Alert type="warning" title={uiLabel('预览环境，生成内容仅供参考。')} />}
 
-      <div className="zv-studio-layout">
+      <div className="zv-studio-layout creation-stage">
+        <CreationBackdrop active={!!task || operation.busy} />
         <Panel title={uiLabel('创作请求')}>
           <form className="zv-stack" onSubmit={event => { event.preventDefault(); void operation.run(submit) }}>
             <div className="zv-fields">
@@ -445,6 +447,7 @@ export function CopywritingView({
               {pollError && <Alert title={pollError} type="warning" />}
               {activeStatuses.includes(task.status) && <AiGenerationState key={task.id} />}
               {task.errorCode && !unresolved(task.status) && <p role="status">{copy(['任务未完成，请在使用记录中核对结果和额度。', 'Check the task and credits in Usage.'])}</p>}
+              <PostCarousel key={task.id}>
               {task.result?.posts?.map((postItem, index) => (
                 <article className="zv-output zv-copy-card" key={index}>
                   <h3>{postItem.title}</h3>
@@ -469,11 +472,12 @@ export function CopywritingView({
                       icon={<FolderPlus size={14} />}
                       onClick={() => setArchivePost({ title: postItem.title, text: postItem.body, tags: postItem.tags })}
                     >
-                      {copy(['存到云端文件夹', 'Save to folder'])}
+                      {copy(['保存到内容库', 'Save to library'])}
                     </Button>
                   </div>
                 </article>
               ))}
+              </PostCarousel>
             </>
           )}
         </Panel>

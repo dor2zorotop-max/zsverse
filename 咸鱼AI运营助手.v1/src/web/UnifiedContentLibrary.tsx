@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Input, Modal, Radio, Select, Tag } from 'antd'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { Alert, Dropdown, Input, Modal, Radio, Select, Tag } from 'antd'
+import { LibraryAccount } from '../components/LibraryFolders'
+import { cachedReader, localLibrary } from './localLibrary'
+import { exportLibrary, importLibrary, readDirectory, readLibraryZip } from './libraryArchive'
 import {
   ArrowLeft,
   ChevronDown,
@@ -56,6 +59,7 @@ export type ContentLibraryBackend = {
   readAsset?: (id: string, signal?: AbortSignal) => Promise<Blob>
   uploadAsset?: (file: Blob, name: string) => Promise<Pick<Asset, 'id'>>
   removeAsset?: (id: string) => Promise<unknown>
+  saveZip?: (blob: Blob, name: string) => Promise<void>
 }
 
 const defaultWebBackend: ContentLibraryBackend = {
@@ -200,24 +204,44 @@ function folderPreviewItems(folder: CloudFolder, items: UnifiedTextItem[], asset
   return previews
 }
 
-export function UnifiedContentLibrary({
-  initialDraft,
-  onDraftConsumed,
-  backend = defaultWebBackend,
-}: {
+type LibraryProps = {
   initialDraft?: Draft
   onDraftConsumed?: () => void
   backend?: ContentLibraryBackend
-}) {
+}
+
+export function UnifiedContentLibrary(props: LibraryProps) {
+  const account = useContext(LibraryAccount)
+  return <LibraryStorage {...props} key={account} account={account} />
+}
+
+function LibraryStorage({ account, ...props }: LibraryProps & { account?: string }) {
+  const [local, setLocal] = useState(false)
+  const [opened, setOpened] = useState('')
+  const disk = useMemo(() => account && !props.backend ? localLibrary(account) : undefined, [account, props.backend])
+  const useDisk = local && disk && !props.initialDraft
+  const backend = useDisk ? disk : props.backend ?? defaultWebBackend
+  return <LibraryView {...props} key={useDisk ? 'local' : 'primary'} backend={backend}
+    disk={disk} account={account} opened={useDisk ? opened : ''}
+    onStorageChange={(next, folderId = '') => { setOpened(folderId); setLocal(next) }} />
+}
+
+function LibraryView({ initialDraft, onDraftConsumed, backend, disk, account, opened, onStorageChange }:
+  LibraryProps & { backend: ContentLibraryBackend; disk?: ContentLibraryBackend; account?: string
+    opened: string; onStorageChange: (local: boolean, id?: string) => void }) {
   const { copy } = useSiteLanguage()
   const workspace = useData(backend.listWorkspace)
   const assets = useData(backend.listAssets)
   const operation = useOperation()
   const cache = useMemo(() => new Map<string, Blob>(), [])
   const uploadInputRef = useRef<HTMLInputElement>(null)
+  const directoryInput = useRef<HTMLInputElement>(null)
+  const zipInput = useRef<HTMLInputElement>(null)
+  const readImage = useMemo(() => account && backend === defaultWebBackend && backend.readAsset
+    ? cachedReader(account, backend.readAsset) : backend.readAsset, [account, backend])
 
   const [search, setSearch] = useState('')
-  const [activeFolderId, setActiveFolderId] = useState<string>('')
+  const [activeFolderId, setActiveFolderId] = useState(opened)
   const [foldersExpanded, setFoldersExpanded] = useState(true)
   const [editing, setEditing] = useState<{
     kind: 'post' | 'draft' | 'template'
@@ -228,6 +252,19 @@ export function UnifiedContentLibrary({
   } | null>(null)
   const [inlineNewFolderName, setInlineNewFolderName] = useState('')
   const [creatingInlineFolder, setCreatingInlineFolder] = useState(false)
+
+  async function importFolder(files: File[], directory: boolean) {
+    if (!files.length) return
+    const destination = directory && disk ? disk : backend
+    const source = directory ? readDirectory(files) : await readLibraryZip(files[0]!)
+    const id = await importLibrary(destination, source)
+    if (destination !== backend) onStorageChange(true, id)
+    else {
+      await Promise.all([workspace.reload(), assets.reload()])
+      setActiveFolderId(id)
+      setSearch('')
+    }
+  }
 
   const [folderDialog, setFolderDialog] = useState<
     | { action: 'create' }
@@ -252,9 +289,25 @@ export function UnifiedContentLibrary({
   const imageItems = useMemo(() => assets.value?.entries ?? [], [assets.value?.entries])
   const assetsById = useMemo(() => new Map(imageItems.map(a => [a.id, a])), [imageItems])
 
+
+  useEffect(() => {
+    if (!account || backend === disk || workspace.busy || assets.busy || workspace.error || assets.error) return
+    const key = 'zsverse-library-initialized:' + (backend === defaultWebBackend ? 'web:' : 'app:') + account
+    if (localStorage.getItem(key)) return
+    if (allEntries.length || imageItems.length) {
+      localStorage.setItem(key, '1')
+      return
+    }
+    void operation.run(async () => {
+      await backend.saveWorkspace('folder', '00000000-0000-4000-8000-000000000101', 0, { name: '自定义新建文件夹' })
+      localStorage.setItem(key, '1')
+      await workspace.reload()
+    })
+  }, [account, backend, disk, workspace.busy, assets.busy, workspace.error, assets.error, allEntries, imageItems])
+
   useEffect(() => {
     if (!initialDraft) return
-    const defaultFolder = cloudFolders[0]?.id ?? null
+    const defaultFolder = (initialDraft as Draft & { folderId?: string }).folderId ?? null
     setEditing({
       kind: 'post',
       draft: initialDraft,
@@ -487,7 +540,7 @@ export function UnifiedContentLibrary({
     if (duplicate) throw new Error(copy(['已存在同名文件夹，请换一个名称。', 'Folder name already exists.']))
     if (folderDialog.action === 'create') {
       await backend.saveWorkspace('folder', crypto.randomUUID(), 0, { name: trimmed })
-      notify(copy(['已新建云端文件夹。', 'Cloud folder created.']))
+      notify(copy(['已新建文件夹。', 'Folder created.']))
     } else {
       await backend.saveWorkspace('folder', folderDialog.folder.id, folderDialog.folder.revision, { ...folderDialog.folder.value, name: trimmed })
       notify(copy(['文件夹已重命名。', 'Folder renamed.']))
@@ -498,7 +551,7 @@ export function UnifiedContentLibrary({
 
   async function movePostToFolder(item: UnifiedTextItem, destinationFolderId: string) {
     if (!destinationFolderId || !cloudFolders.some(f => f.id === destinationFolderId)) {
-      throw new Error(copy(['请选择一个有效的目标云端文件夹。', 'Select a valid destination cloud folder.']))
+      throw new Error(copy(['请选择有效的文件夹。', 'Select a valid folder.']))
     }
     if (item.entryKind === 'post') {
       const val: CloudPostValue = {
@@ -520,7 +573,7 @@ export function UnifiedContentLibrary({
     }
     setMoveTarget(null)
     setMoveNewFolderName('')
-    notify(copy(['已更新云端文件夹归档。', 'Folder updated in cloud.']))
+    notify(copy(['已更新文件夹。', 'Folder updated.']))
     await workspace.reload()
   }
 
@@ -561,10 +614,9 @@ export function UnifiedContentLibrary({
     if (!draft.title.trim() && !draft.body.trim() && assetIds.length === 0) {
       throw new Error(uiLabel('请填写标题、正文和必填字段。'))
     }
-    if (kind === 'post') {
-      // Strict backend contract: kind='post' requires an existing non-deleted folderId (never null).
+    if (kind === 'post' && (revision > 0 || folderId)) {
       if (!folderId || !cloudFolders.some(f => f.id === folderId)) {
-        throw new Error(copy(['请先选择或新建一个有效的云端文件夹，再保存帖子。', 'Select or create a valid cloud folder before saving this post.']))
+        throw new Error(copy(['请选择有效的文件夹。', 'Select a valid folder.']))
       }
       const payload: CloudPostValue = {
         folderId,
@@ -585,7 +637,7 @@ export function UnifiedContentLibrary({
         body: draft.body,
         tags: draft.tags,
         imageSuggestion: draft.imageSuggestion,
-        ...(folderId ? { folderId } : {}),
+        folderId,
         assetIds: [...assetIds],
         cloudAssetIds: [...assetIds],
       }
@@ -594,13 +646,15 @@ export function UnifiedContentLibrary({
       const payload = {
         ...draft,
         topic: draft.topic || draft.title,
-        ...(folderId ? { folderId } : {}),
+        folderId,
         assetIds: [...assetIds],
         cloudAssetIds: [...assetIds],
       }
       await backend.saveWorkspace('draft', draft.id, revision, payload)
     }
-    notify(copy(['已同步保存到云端内容库。', 'Saved to Cloud Content Library.']))
+    notify(copy(['已保存到内容库。', 'Saved to library.']))
+    if (currentFolder || unfiledMode) setActiveFolderId(folderId ?? 'unfiled')
+    setSearch('')
     setEditing(null)
     await workspace.reload()
   }
@@ -613,7 +667,7 @@ export function UnifiedContentLibrary({
       await backend.saveWorkspace(editing.kind, editing.draft.id, editing.revision, null)
     }
     setEditing(null)
-    notify(copy(['已从云端删除。', 'Deleted from cloud.']))
+    notify(copy(['已删除。', 'Deleted.']))
     await workspace.reload()
   }
 
@@ -629,11 +683,25 @@ export function UnifiedContentLibrary({
 
   const hasGlass = typeof IntersectionObserver !== 'undefined'
 
+  async function exportFolder() {
+    if (!currentFolder || !readImage) return
+    const posts = textItems.filter(item => item.folderId === currentFolder.id)
+      .map(({ title, body, tags, platform, assetIds }) => ({ title, text: body, tags, platform, assetIds }))
+    const ids = currentFolder.assetIds.filter(id => assetsById.has(id))
+    const blob = await exportLibrary(currentFolder.name, ids, posts, assetsById, readImage)
+    const name = currentFolder.name.replace(/[\\/:*?"<>|]/g, '_') + '.zip'
+    if (backend.saveZip) await backend.saveZip(blob, name)
+    else downloadFile(blob, name)
+  }
+
   return (
     <div className="zs-xhs-library">
       {operation.feedback}
 
       <div className="zs-xhs-toolbar">
+        {disk && <Radio.Group size="small" optionType="button" value={backend === disk}
+          disabled={operation.busy} onChange={event => onStorageChange(event.target.value)}
+          options={[{ value: false, label: copy(['云端', 'Cloud']) }, { value: true, label: copy(['本地', 'Local']) }]} />}
         <Input
           allowClear
           prefix={<Search size={15} style={{ color: 'var(--zv-ink-muted)' }} />}
@@ -650,7 +718,7 @@ export function UnifiedContentLibrary({
               kind: 'post',
               draft: newDraft('xiaohongshu'),
               revision: 0,
-              folderId: currentFolder?.id ?? cloudFolders[0]?.id ?? null,
+              folderId: currentFolder?.id ?? null,
               assetIds: [],
             })
           }}
@@ -670,10 +738,26 @@ export function UnifiedContentLibrary({
                 event.currentTarget.value = ''
               }}
             />
-            <Button icon={<Upload size={15} />} loading={operation.busy} disabled={workspace.busy}
-              onClick={() => uploadInputRef.current?.click()}>
-              {copy(['导入图片', 'Import images'])}
-            </Button>
+            <input ref={node => { directoryInput.current = node; node?.setAttribute('webkitdirectory', '') }}
+              type="file" multiple hidden aria-label={copy(['选择本地目录', 'Choose directory'])}
+              onChange={event => {
+                const files = Array.from(event.target.files ?? [])
+                event.target.value = ''
+                void operation.run(() => importFolder(files, true))
+              }} />
+            <input ref={zipInput} type="file" hidden accept=".zip" aria-label={copy(['选择 ZIP', 'Choose ZIP'])}
+              onChange={event => {
+                const files = Array.from(event.target.files ?? [])
+                event.target.value = ''
+                void operation.run(() => importFolder(files, false))
+              }} />
+            <Dropdown trigger={['click']} disabled={operation.busy || workspace.busy} menu={{items: [
+              { key: 'images', label: copy(['导入图片', 'Import images']), onClick: () => uploadInputRef.current?.click() },
+              { key: 'directory', label: copy(['导入本地目录', 'Import local directory']), onClick: () => directoryInput.current?.click() },
+              { key: 'zip', label: copy(['导入 ZIP', 'Import ZIP']), onClick: () => zipInput.current?.click() },
+            ]}}>
+              <Button icon={<Upload size={15} />} loading={operation.busy}>{copy(['导入', 'Import'])}</Button>
+            </Dropdown>
           </>
         )}
         <RefreshButton busy={workspace.busy || assets.busy} onClick={() => { void workspace.reload(); void assets.reload() }} />
@@ -706,6 +790,10 @@ export function UnifiedContentLibrary({
           )}
           {currentFolder && (
             <>
+              {readImage && <button type="button" disabled={operation.busy || assets.busy}
+                onClick={() => void operation.run(exportFolder)}>
+                <Download size={15} />{copy(['导出 ZIP', 'Export ZIP'])}
+              </button>}
               <button
                 type="button"
                 onClick={() => {
@@ -784,7 +872,7 @@ export function UnifiedContentLibrary({
                 ? copy(['未找到匹配的文案或图片。', 'No matching posts or images.'])
                 : currentFolder
                   ? copy([`文件夹「${currentFolder.name}」暂无内容。`, `No content in "${currentFolder.name}" yet.`])
-                  : copy(['内容库为空。请先新建云端文件夹，再新建图文/无图帖子或上传图片。', 'Your cloud library is empty. Create a folder and add posts or images.'])
+                  : copy(['内容库为空。', 'Your library is empty.'])
             }
           />
         ) : (
@@ -792,7 +880,7 @@ export function UnifiedContentLibrary({
             {visibleTexts.length > 0 && (
               <section>
                 <div className="zs-xhs-section-head">
-                  <h3>{copy(['云端帖子与历史草稿', 'Cloud Posts & Legacy Drafts'])} ({visibleTexts.length})</h3>
+                  <h3>{copy(['帖子与草稿', 'Posts and drafts'])} ({visibleTexts.length})</h3>
                 </div>
                 <ul className="zs-xhs-card-list">
                   {visibleTexts.map(item => {
@@ -801,7 +889,7 @@ export function UnifiedContentLibrary({
                       <li key={`${item.entryKind}:${item.id}`} className="zs-xhs-note-card">
                         <div className="zs-xhs-note-head">
                           <Tag color={item.entryKind === 'post' ? 'geekblue' : item.entryKind === 'template' ? 'purple' : 'blue'}>
-                            {item.entryKind === 'post' ? copy(['云端帖子', 'Cloud Post']) : item.entryKind === 'template' ? copy(['旧模板', 'Legacy Template']) : copy(['旧草稿', 'Legacy Draft'])}
+                            {item.entryKind === 'post' ? copy(['帖子', 'Post']) : item.entryKind === 'template' ? copy(['旧模板', 'Legacy Template']) : copy(['草稿', 'Draft'])}
                           </Tag>
                           <Tag>{platformLabel(item.platform)}</Tag>
                           {assignedFolder && <Tag color="cyan">{assignedFolder.name}</Tag>}
@@ -825,7 +913,7 @@ export function UnifiedContentLibrary({
                               if (!linked) return null
                               return (
                                 <div key={assetId} style={{ width: 56, height: 56, borderRadius: 8, overflow: 'hidden' }}>
-                                  <AssetImage asset={linked} cache={cache} readAsset={backend.readAsset} thumbnail compact />
+                                  <AssetImage asset={linked} cache={cache} readAsset={readImage} thumbnail compact />
                                 </div>
                               )
                             })}
@@ -897,7 +985,7 @@ export function UnifiedContentLibrary({
                 <div className="zs-xhs-image-grid">
                   {visibleImages.map(asset => (
                     <article key={asset.id} className="zs-xhs-image-card">
-                      <AssetImage asset={asset} cache={cache} readAsset={backend.readAsset} />
+                      <AssetImage asset={asset} cache={cache} readAsset={readImage} />
                       <div className="zs-xhs-image-meta">
                         <span className="zs-xhs-image-name" title={asset.name}>{asset.name}</span>
                         <div className="zs-xhs-image-ops">
@@ -933,7 +1021,6 @@ export function UnifiedContentLibrary({
         )}
       </LoadState>
 
-      {/* Post Create / Edit Modal with MANDATORY valid Cloud Folder & optional Asset IDs */}
       <Modal
         centered
         destroyOnHidden
@@ -945,13 +1032,6 @@ export function UnifiedContentLibrary({
       >
         {editing && (
           <div className="zv-stack">
-            {editing.kind === 'post' && (!editing.folderId || !cloudFolders.some(f => f.id === editing.folderId)) && (
-              <Alert
-                type="warning"
-                showIcon
-                title={copy(['云端帖子必须归属一个有效文件夹，请先选择已有文件夹或在下方直接新建。', 'Cloud posts require a valid existing folder. Select one or create a new folder below.'])}
-              />
-            )}
             <div className="zv-fields">
               <label>
                 {uiLabel('发布平台')}
@@ -967,10 +1047,11 @@ export function UnifiedContentLibrary({
                 />
               </label>
               <label>
-                {editing.kind === 'post' ? copy(['归档文件夹（必选）', 'Archive folder (required)']) : copy(['归档文件夹', 'Archive folder'])}
+                {copy(['归档文件夹', 'Archive folder'])}
                 <Select
                   aria-label={copy(['归档文件夹', 'Archive folder'])}
-                  placeholder={copy(['请选择有效的云端文件夹', 'Select a cloud folder'])}
+                  allowClear={!editing.revision || editing.kind !== 'post'}
+                  placeholder={copy(['未分类', 'Unfiled'])}
                   value={editing.folderId ?? undefined}
                   options={cloudFolders.map(f => ({ value: f.id, label: f.name }))}
                   onChange={v => setEditing({ ...editing, folderId: v || null })}
@@ -1016,7 +1097,7 @@ export function UnifiedContentLibrary({
             )}
             <Editor
               draft={editing.draft}
-              busy={operation.busy || (editing.kind === 'post' && (!editing.folderId || !cloudFolders.some(f => f.id === editing.folderId)))}
+              busy={operation.busy}
               onChange={next => setEditing({ ...editing, draft: next })}
               onSave={() => void operation.run(saveEditing)}
               onDelete={editing.revision > 0 ? () => void operation.run(deleteEditing) : undefined}
@@ -1080,7 +1161,7 @@ export function UnifiedContentLibrary({
               />
             )}
             {removeContainedCount === 0 ? (
-              <p>{folderDialog.folder.name} · {copy(['该文件夹当前为空，可直接从云端移除。', 'This folder is empty and can be removed directly.'])}</p>
+              <p>{folderDialog.folder.name} · {copy(['该文件夹当前为空，可直接移除。', 'This folder is empty and can be removed directly.'])}</p>
             ) : (
               <>
                 <p>
@@ -1141,7 +1222,7 @@ export function UnifiedContentLibrary({
         centered
         destroyOnHidden
         open={!!moveTarget}
-        title={copy(['移至云端文件夹', 'Move to cloud folder'])}
+        title={copy(['移至文件夹', 'Move to folder'])}
         footer={null}
         onCancel={() => setMoveTarget(null)}
       >

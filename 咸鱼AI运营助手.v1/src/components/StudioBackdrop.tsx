@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSiteLanguage } from '../web/siteLocale'
 import type { SampleCard } from '../web/samples'
 import './studio-backdrop.css'
 
-export function StudioBackdrop({ samples }: { samples: readonly SampleCard[] }) {
+export function StudioBackdrop({ samples, posts = false }: { samples: readonly SampleCard[]; posts?: boolean }) {
+  const { copy } = useSiteLanguage()
   const host = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({width: 1200, height: 900})
 
@@ -28,6 +30,14 @@ export function StudioBackdrop({ samples }: { samples: readonly SampleCard[] }) 
               <div className="zv-diag-row" key={row} style={{height: pitch, animationDuration: `${columns * (row % 2 ? 6 : 5)}s`}}>
                 {Array.from({length: columns * 2}, (_, column) => {
                   const index = (row * 3 + column % columns) % samples.length
+                  if (posts) {
+                    const sample = samples[index]!
+                    return <figure key={column} className="creation-sample">
+                      <img src={sample.src} alt="" decoding="async" />
+                      <figcaption>{copy(sample.title)}</figcaption>
+                      <small>{index % 2 ? copy(['小红书', 'RedNote']) : copy(['抖音', 'Douyin'])}</small>
+                    </figure>
+                  }
                   return <img key={column} src={samples[index]!.src} alt="" decoding="async" />
                 })}
               </div>

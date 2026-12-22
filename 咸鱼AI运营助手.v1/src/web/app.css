@@ -482,6 +482,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
   min-width: 0;
 }
 .zv-studio-card {
+  grid-template-columns: minmax(0, 1fr);
   padding: 20px 22px;
   border-radius: 20px;
   background: var(--zv-bg-glass-strong);
