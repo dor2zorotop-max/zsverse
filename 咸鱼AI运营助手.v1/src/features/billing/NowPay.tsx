@@ -15,7 +15,7 @@ import { ZsMemberCard, type ZsMemberCardProps } from '../../components/ZsMemberC
 import './credits-checkout.css'
 
 type Offer = { sku: string; skuVersion: string; amountMinor: number; credits: number }
-type Order = { grantStatus?: string; id: string; status: string; createdAt: string; offer: Offer | null }
+type Order = { grantStatus?: string; id: string; status: string; providerPending?: boolean; createdAt: string; offer: Offer | null }
 export type Installment = { id: string; number: number; quantity: number }
 export type TestRechargeResult = { simulated: true; credits: number; tickets: number; orderId: string }
 type Overview = {
@@ -31,7 +31,7 @@ type Overview = {
 }
 type Entry = { url: string; qr: string; expiresAtBeijing: string }
 type Purchase = { id: string; status: string; entry: Entry | null }
-type Observation = { grantStatus?: string; id: string; status: string; balance: number | null; entry?: Entry | null }
+type Observation = { grantStatus?: string; id: string; status: string; providerPending?: boolean; balance: number | null; entry?: Entry | null }
 
 function checkoutSweep(button: HTMLElement, work: Promise<void>) {
   if (!canRenderGlass() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
@@ -43,7 +43,7 @@ function checkoutSweep(button: HTMLElement, work: Promise<void>) {
   }).catch(() => {})
 }
 
-type CancelResponse = { id?: string; status: string }
+type CancelResponse = { id?: string; status: string; providerPending?: boolean }
 
 function reconcileStatus(...states: (string | undefined)[]) {
   if (states.includes('payment_observed')) return 'payment_observed'
@@ -289,7 +289,7 @@ export function NowPay({
     const request = revision.current
     let known = statusOf(id)
     if (cancelling) {
-      if (known !== 'waiting') return
+      if (!known || !['waiting', 'prepared', 'unknown'].includes(known)) return
       try {
         const result = cancel ? await cancel(id) : await walletRequest<CancelResponse>({ action: 'now_pay_cancel', id })
         if (!mounted.current || request !== revision.current) return
@@ -298,6 +298,14 @@ export function NowPay({
           known = status
           setObservations(previous => ({ ...previous, [id]: status }))
           setPurchase(previous => previous?.id === id ? { ...previous, status, entry: null } : previous)
+          if (status === 'cancelled' && result.status === 'cancelled') {
+            setData(previous => previous && {
+              ...previous,
+              orders: previous.orders?.map(row => row.id === id ? { ...row, status, providerPending: result.providerPending } : row),
+            })
+            notify(copy(['订单已取消，可重新选择套餐。', 'Order cancelled. You can select another pack.']), 'info')
+            return
+          }
           if (status === 'payment_observed') {
             setPaymentToVerify(id)
             paymentResult(scope, id, status, false)
@@ -330,7 +338,7 @@ export function NowPay({
     setData(previous => previous && {
       ...previous,
       balance: observation.balance,
-      orders: previous.orders?.map(row => row.id === observation.id ? { ...row, status: observation.status } : row),
+      orders: previous.orders?.map(row => row.id === observation.id ? { ...row, status, providerPending: observation.providerPending } : row),
     })
     setObservations(previous => ({ ...previous, [id]: observation.status }))
     setPurchase(previous => previous?.id !== observation.id && observation.id !== unresolvedRef.current ? previous : ({
@@ -422,7 +430,7 @@ export function NowPay({
   const resumable = pending && pending.offer?.skuVersion === selected?.skuVersion
   const canBuySelected = Boolean(!cancellingId && !storageError && !failed && selected && count > completed && data?.enabled && data?.purchaseApproved &&
     (data.repeatPurchases ? (!pending || resumable) : selected.skuVersion === data.purchaseSkuVersion && !paid && count === 1))
-  const cancelButton = (id: string) => (open || cancel) && statusOf(id) === 'waiting' &&
+  const cancelButton = (id: string) => (open || cancel) && ['waiting', 'prepared', 'unknown'].includes(statusOf(id) ?? '') &&
     <Button disabled={busy} onClick={() => void checkOrder(id, true, true)}>{copy(['取消订单', 'Cancel order'])}</Button>
 
   return (
@@ -695,10 +703,12 @@ export function NowPay({
                     {order.offer ? creditsLabel(order.offer.credits) : '—'} Credits · {order.status === 'cancel_requested'
                       ? cancellationNotice
                       : order.status === 'cancelled'
-                        ? copy(['已取消', 'Cancelled'])
+                        ? order.providerPending
+                          ? copy(['请勿使用旧付款链接。如已付款，请查询到账结果。', 'Do not use the old payment link. If already paid, check the result.'])
+                          : copy(['已取消', 'Cancelled'])
                         : label(orderStates[order.status] ?? '待查询')}
                   </span>
-                  <Tag color={order.status === 'payment_observed' ? 'success' : order.status === 'failed' ? 'error' : 'processing'}>
+                  <Tag color={order.status === 'payment_observed' ? 'success' : order.status === 'cancelled' ? 'default' : order.status === 'failed' ? 'error' : 'processing'}>
                     {order.status === 'cancelled'
                       ? copy(['已取消', 'Cancelled'])
                       : order.status === 'payment_observed'

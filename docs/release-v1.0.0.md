@@ -1,5 +1,7 @@
 # 智枢万象 ZSVerse 1.0.0
 
+取消未付款的充值订单后，可以重新选择套餐。已付款的订单仍可在历史记录中查看。资料库支持将图片保存到所选文件夹。
+
 Image Studio 的动态背景铺满工作区。资料库文件夹已放大并移除外框。Windows 客户端的 Credits 五个页面采用与 Web 一致的布局。
 
 聊天支持从同一个入口分次添加图片和文档，合计最多 15 件。Windows 客户端使用系统文件选择器，添加文档时会保留已选图片。
@@ -12,4 +14,4 @@ Windows 客户端从热门选题进入智能发布时，会沿用当前选中的
 
 Web 和 Windows 钱包现在会在刷新时同步最近的抽奖结果。切换账号或断开连接时，指针会归零。抽奖成功后若钱包更新失败，客户端会保留中奖结果，待刷新成功后再开放下一次抽奖。
 
-[下载与校验](windows-installation.md)
+[下载与校验](https://github.com/dor2zorotop-max/zsverse/blob/v1.0.0/docs/windows-installation.md)

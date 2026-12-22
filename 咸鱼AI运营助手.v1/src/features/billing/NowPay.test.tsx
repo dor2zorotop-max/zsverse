@@ -11,6 +11,36 @@ beforeEach(() => {
 const pilot = { sku: 'ZV-C100', skuVersion: 'ZV-C100-nowpay-v1', amountMinor: 990, credits: 100 }
 const catalog = [pilot, { sku: 'ZV-C500', skuVersion: 'ZV-C500-nowpay-v1', amountMinor: 4500, credits: 500 }]
 
+it.each(['waiting', 'cancelled'])('unlocks a saved two-pack plan when its first order is %s and cancelled', async status => {
+  const id = crypto.randomUUID()
+  const key = 'zsverse-checkout-v1:two-packs'
+  localStorage.setItem(key, JSON.stringify({ skuVersion: pilot.skuVersion, quantity: 2, orderIds: [id] }))
+  const orders = [
+    { id, status, offer: pilot, providerPending: status === 'cancelled' },
+    { id: crypto.randomUUID(), status: 'payment_observed', offer: pilot },
+  ]
+  const overview = vi.fn().mockResolvedValue({ enabled: true, repeatPurchases: true, purchaseApproved: true, catalog, orders, batch: null })
+  const cancel = vi.fn().mockResolvedValue({ id, status: 'cancelled', providerPending: true })
+  const refresh = vi.fn().mockResolvedValue({ id, status, balance: 44 })
+  const create = vi.fn().mockRejectedValue(new Error('offline'))
+  render(<NowPay scope="two-packs" overview={overview} create={create} refresh={refresh} cancel={cancel} fallback={null} />)
+  if (status === 'waiting') {
+    const buttons = await screen.findAllByRole('button', { name: '取消订单' })
+    await waitFor(() => expect(buttons[0]).toBeEnabled())
+    fireEvent.click(buttons[0]!)
+    await waitFor(() => expect(cancel).toHaveBeenCalledExactlyOnceWith(id))
+  }
+  await screen.findByText('已取消')
+  await waitFor(() => expect(localStorage.getItem(key)).toBeNull())
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByText('付款已确认')).toBeVisible()
+  expect(screen.getByText(/请勿使用旧付款链接/)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: '选择 ZV-C500' }))
+  fireEvent.click(await screen.findByRole('button', { name: '确认创建支付宝付款入口' }))
+  await waitFor(() => expect(create).toHaveBeenCalledTimes(1))
+  expect(create.mock.calls[0]![1]).not.toBe(id)
+})
+
 it.each(['cancelled', 'failed'])('hides the QR through stale reads and releases the plan after cancellation returns %s', async terminal => {
   const id = crypto.randomUUID()
   const entry = {url:'',qr:'https://mobilecodec.alipay.com/show.htm?fixture',expiresAtBeijing:'2099-01-01 00:00:00'}

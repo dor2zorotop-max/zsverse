@@ -34,6 +34,7 @@ import './content-library.css'
 
 export type CloudFolderValue = {
   name: string
+  assetIds?: string[]
   deleted?: boolean
 }
 
@@ -53,7 +54,7 @@ export type ContentLibraryBackend = {
   saveWorkspace: (kind: WorkspaceKind, id: string, baseRevision: number, value: unknown) => Promise<{ revision: number }>
   listAssets: () => Promise<{ entries: Asset[] }>
   readAsset?: (id: string, signal?: AbortSignal) => Promise<Blob>
-  uploadAsset?: (file: Blob, name: string) => Promise<unknown>
+  uploadAsset?: (file: Blob, name: string) => Promise<Pick<Asset, 'id'>>
   removeAsset?: (id: string) => Promise<unknown>
 }
 
@@ -68,6 +69,8 @@ const defaultWebBackend: ContentLibraryBackend = {
 
 type CloudFolder = {
   id: string
+  value: CloudFolderValue
+  assetIds: string[]
   name: string
   revision: number
   updatedAt: string
@@ -97,10 +100,14 @@ function extractCloudFolders(entries: WorkspaceEntry<unknown>[]): CloudFolder[] 
   return entries
     .filter(entry => entry.kind === 'folder' && !isDeletedValue(entry.value))
     .map(entry => {
-      const value = entry.value as Partial<CloudFolderValue>
+      const value = entry.value as CloudFolderValue
       return {
         id: entry.id,
         name: String(value.name ?? '').trim(),
+        value,
+        assetIds: Array.isArray(value.assetIds)
+          ? [...new Set(value.assetIds.filter(id => typeof id === 'string' && id))]
+          : [],
         revision: entry.revision,
         updatedAt: entry.updatedAt,
       }
@@ -156,15 +163,41 @@ function extractTextItems(entries: WorkspaceEntry<unknown>[]): UnifiedTextItem[]
   return result.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 }
 
+async function appendFolderImages(backend: ContentLibraryBackend, folderId: string, ids: string[]) {
+  // Read the latest revision after the uploads so concurrent renames and additions survive.
+  const readFolder = async () => extractCloudFolders((await backend.listWorkspace()).entries)
+    .find(folder => folder.id === folderId)
+  const folder = await readFolder()
+  if (!folder) throw new Error('Folder unavailable')
+  const assetIds = [...new Set([...folder.assetIds, ...ids])]
+  if (assetIds.length === folder.assetIds.length) return
+  try {
+    await backend.saveWorkspace('folder', folderId, folder.revision, { ...folder.value, assetIds })
+  } catch (error) {
+    const latest = await readFolder()
+    if (!latest || latest.revision === folder.revision) throw error
+    if (ids.every(id => latest.assetIds.includes(id))) return
+    await backend.saveWorkspace('folder', folderId, latest.revision, {
+      ...latest.value, assetIds: [...new Set([...latest.assetIds, ...ids])],
+    })
+  }
+}
+
 function folderPreviewItems(folder: CloudFolder, items: UnifiedTextItem[], assetsById: Map<string, Asset>) {
   const inside = items.filter(item => item.folderId === folder.id)
-  return inside.slice(0, 3).map(item => {
+  const previews = inside.slice(0, 3).map(item => {
     const firstAsset = item.assetIds[0] ? assetsById.get(item.assetIds[0]) : undefined
     return {
       title: item.title,
       badge: firstAsset ? '图文' : undefined,
     }
   })
+  for (const id of folder.assetIds) {
+    if (previews.length >= 3) break
+    const asset = assetsById.get(id)
+    if (asset) previews.push({ title: asset.name, badge: undefined })
+  }
+  return previews
 }
 
 export function UnifiedContentLibrary({
@@ -250,16 +283,20 @@ export function UnifiedContentLibrary({
   }, [textItems, currentFolder, unfiledMode, cloudFolders, query])
 
   const visibleImages = useMemo(() => {
-    const byFolder = currentFolder
-      ? imageItems.filter(asset =>
-          textItems.some(item => item.folderId === currentFolder.id && item.assetIds.includes(asset.id)),
-        )
-      : unfiledMode
-        ? imageItems.filter(asset => !textItems.some(item => item.folderId && item.assetIds.includes(asset.id)))
-        : imageItems
-    if (!query) return byFolder
-    return byFolder.filter(asset => asset.name.toLowerCase().includes(query))
-  }, [imageItems, textItems, currentFolder, unfiledMode, query])
+    const folders = currentFolder ? [currentFolder] : cloudFolders
+    const folderIds = new Set(folders.map(folder => folder.id))
+    const filed = new Set(folders.flatMap(folder => folder.assetIds))
+    for (const item of textItems) {
+      if (item.folderId && folderIds.has(item.folderId)) {
+        for (const id of item.assetIds) filed.add(id)
+      }
+    }
+    return imageItems.filter(asset => {
+      if (currentFolder && !filed.has(asset.id)) return false
+      if (unfiledMode && filed.has(asset.id)) return false
+      return !query || asset.name.toLowerCase().includes(query)
+    })
+  }, [imageItems, textItems, cloudFolders, currentFolder, unfiledMode, query])
 
   function openRemoveFolderDialog(folder: CloudFolder) {
     const others = cloudFolders.filter(f => f.id !== folder.id)
@@ -277,17 +314,37 @@ export function UnifiedContentLibrary({
   }
 
   async function handleUploadFiles(files: FileList | null) {
-    if (!files?.length || !backend.uploadAsset) return
+    const upload = backend.uploadAsset
+    if (!files?.length || !upload) return
     const list = Array.from(files)
+    const folder = currentFolder
     await operation.run(async () => {
       for (const file of list) {
-        if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || !file.size || file.size > 8 * 1024 * 1024) {
           throw new Error(uiLabel('请选择不超过 8 MiB 的 PNG、JPEG 或 WebP 图片。'))
         }
-        await backend.uploadAsset!(file, file.name)
       }
-      notify(copy([`已上传 ${list.length} 张图片到内容库。`, `Uploaded ${list.length} image(s).`]))
-      await assets.reload()
+      const ids: string[] = []
+      try {
+        for (const file of list) {
+          const asset = await upload(file, file.name)
+          if (!asset?.id) throw new Error(copy(['未收到图片编号。', 'Missing image ID.']))
+          ids.push(asset.id)
+        }
+      } finally {
+        try {
+          if (folder && ids.length) await appendFolderImages(backend, folder.id, ids)
+        } catch {
+          throw new Error(copy([
+            `已上传 ${ids.length} 张，文件夹归属未确认，请在全部内容中核对。`,
+            `${ids.length} uploaded. Check All for images whose folder could not be confirmed.`,
+          ]))
+        } finally {
+          await Promise.all([assets.reload(), workspace.reload()])
+        }
+      }
+      setSearch('')
+      notify(copy([`已导入 ${ids.length} 张图片。`, `Imported ${ids.length} image(s).`]))
     })
   }
 
@@ -330,7 +387,8 @@ export function UnifiedContentLibrary({
       const containedPosts = contained.filter(item => item.entryKind === 'post')
       const containedLegacy = contained.filter(item => item.entryKind !== 'post')
 
-      if (containedPosts.length > 0 || containedLegacy.length > 0) {
+      const standalone = latestTarget.assetIds.filter(id => assetsById.has(id))
+      if (contained.length || standalone.length) {
         // Strict backend contract: post.folderId MUST reference a valid existing non-deleted folder!
         let destFolderId = ''
         if (migrateMode === 'existing') {
@@ -344,7 +402,7 @@ export function UnifiedContentLibrary({
           } else {
             const newName = migrateNewFolderName.trim()
             if (!newName) {
-              throw new Error(copy(['请输入新目标文件夹名称，用于承接待迁移的帖子。', 'Enter a new destination folder name for the posts.']))
+              throw new Error(copy(['请输入目标文件夹名称。', 'Enter a destination folder name.']))
             }
             if (freshFolders.some(f => f.name === newName)) {
               throw new Error(copy(['已存在同名文件夹，请切换到「迁移到现有文件夹」或更换名称。', 'Folder name already exists.']))
@@ -356,6 +414,7 @@ export function UnifiedContentLibrary({
           }
         }
 
+        if (standalone.length) await appendFolderImages(backend, destFolderId, standalone)
         let migratedCount = 0
         for (const item of containedPosts) {
           try {
@@ -415,7 +474,7 @@ export function UnifiedContentLibrary({
       setFolderDialog(null)
       setCreatedMigrationFolderId('')
       setMigrationError('')
-      notify(copy(['文件夹已删除，其中帖子已安全迁移至目标文件夹。', 'Folder removed; posts safely migrated.']))
+      notify(copy(['文件夹已移除。', 'Folder removed.']))
       await workspace.reload()
       return
     }
@@ -430,7 +489,7 @@ export function UnifiedContentLibrary({
       await backend.saveWorkspace('folder', crypto.randomUUID(), 0, { name: trimmed })
       notify(copy(['已新建云端文件夹。', 'Cloud folder created.']))
     } else {
-      await backend.saveWorkspace('folder', folderDialog.folder.id, folderDialog.folder.revision, { name: trimmed })
+      await backend.saveWorkspace('folder', folderDialog.folder.id, folderDialog.folder.revision, { ...folderDialog.folder.value, name: trimmed })
       notify(copy(['文件夹已重命名。', 'Folder renamed.']))
     }
     setFolderDialog(null)
@@ -558,10 +617,11 @@ export function UnifiedContentLibrary({
     await workspace.reload()
   }
 
-  const removeContainedCount =
-    folderDialog?.action === 'remove'
-      ? textItems.filter(item => item.folderId === folderDialog.folder.id).length
-      : 0
+  function folderCount(folder: CloudFolder) {
+    return textItems.filter(item => item.folderId === folder.id).length
+      + folder.assetIds.filter(id => assetsById.has(id)).length
+  }
+  const removeContainedCount = folderDialog?.action === 'remove' ? folderCount(folderDialog.folder) : 0
   const otherFoldersForRemove =
     folderDialog?.action === 'remove'
       ? cloudFolders.filter(f => f.id !== folderDialog.folder.id)
@@ -610,8 +670,9 @@ export function UnifiedContentLibrary({
                 event.currentTarget.value = ''
               }}
             />
-            <Button icon={<Upload size={15} />} loading={operation.busy} onClick={() => uploadInputRef.current?.click()}>
-              {copy(['上传图片', 'Upload images'])}
+            <Button icon={<Upload size={15} />} loading={operation.busy} disabled={workspace.busy}
+              onClick={() => uploadInputRef.current?.click()}>
+              {copy(['导入图片', 'Import images'])}
             </Button>
           </>
         )}
@@ -637,7 +698,7 @@ export function UnifiedContentLibrary({
             <FolderPlus size={15} />
             {copy(['新建文件夹', 'New folder'])}
           </button>
-          {cloudFolders.length > 0 && (
+          {!currentFolder && cloudFolders.length > 0 && (
             <button type="button" onClick={() => setFoldersExpanded(v => !v)}>
               {foldersExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
               {foldersExpanded ? copy(['收起文件夹', 'Hide folders']) : copy([`展开文件夹（${cloudFolders.length}）`, `Show folders (${cloudFolders.length})`])}
@@ -680,7 +741,7 @@ export function UnifiedContentLibrary({
         {foldersExpanded && !currentFolder && cloudFolders.length > 0 && (
           <div className="zs-folder-grid">
             {cloudFolders.map(folder => {
-              const count = textItems.filter(i => i.folderId === folder.id).length
+              const count = folderCount(folder)
               return (
                 <button
                   key={folder.id}
@@ -707,7 +768,7 @@ export function UnifiedContentLibrary({
                     <span className="zs-folder-fallback" aria-hidden="true" />
                   )}
                   <span className="zs-folder-name">{folder.name}</span>
-                  <small>{count} {copy(['篇', 'posts'])}</small>
+                  <small>{count} {copy(['项', 'items'])}</small>
                 </button>
               )
             })}
@@ -722,7 +783,7 @@ export function UnifiedContentLibrary({
               search
                 ? copy(['未找到匹配的文案或图片。', 'No matching posts or images.'])
                 : currentFolder
-                  ? copy([`文件夹「${currentFolder.name}」暂无帖子，点击「新建文案」即可直接归档到此目录。`, `No posts in "${currentFolder.name}" yet.`])
+                  ? copy([`文件夹「${currentFolder.name}」暂无内容。`, `No content in "${currentFolder.name}" yet.`])
                   : copy(['内容库为空。请先新建云端文件夹，再新建图文/无图帖子或上传图片。', 'Your cloud library is empty. Create a folder and add posts or images.'])
             }
           />
@@ -848,16 +909,6 @@ export function UnifiedContentLibrary({
                               aria-label={uiLabel('下载原图')}
                               icon={<Download size={14} />}
                               onClick={() => void operation.run(async () => downloadFile(await backend.readAsset!(asset.id), asset.name))}
-                            />
-                          )}
-                          {backend.uploadAsset && (
-                            <Button
-                              size="small"
-                              type="text"
-                              title={copy(['上传图片', 'Upload image'])}
-                              aria-label={copy(['上传图片', 'Upload image'])}
-                              icon={<Upload size={14} />}
-                              onClick={() => uploadInputRef.current?.click()}
                             />
                           )}
                           {backend.removeAsset && (
@@ -1034,7 +1085,7 @@ export function UnifiedContentLibrary({
               <>
                 <p>
                   {copy([
-                    `文件夹「${folderDialog.folder.name}」内仍有 ${removeContainedCount} 篇内容。后端要求每篇帖子必须归属有效文件夹且禁止直接删除非空目录，请选择迁入目标文件夹（全部迁出后再删除原目录）：`,
+                    `文件夹「${folderDialog.folder.name}」内有 ${removeContainedCount} 项内容。请选择迁移目标，迁移完成后将移除原文件夹。`,
                     `"${folderDialog.folder.name}" contains ${removeContainedCount} item(s). Choose a destination folder to migrate all items before deleting this folder:`,
                   ])}
                 </p>
