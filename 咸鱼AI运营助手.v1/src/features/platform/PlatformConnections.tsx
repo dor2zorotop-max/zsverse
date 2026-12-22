@@ -404,10 +404,12 @@ export function PlatformAccessGate({
             : copy([`请先在系统设置确认「${name}」官网登录，再启用运营与智能发布`, `Confirm ${name} sign-in in Settings before using operations`])}
       </h3>
       <p>
-        {copy([
-          `当前账号尚未获得「${name}」平台授权证据（connected = ${state.serverConnected === false ? 'false' : 'null'}），且${isExpired ? '此前的官网登录确认已超过 12 小时有效期' : '尚未完成本账号的官网登录显式确认'}。为防止误操作，当前平台的选题运营与智能发布入口已锁定。`,
-          `No valid platform authorization (connected = ${state.serverConnected === false ? 'false' : 'null'}) or active user confirmation for this account on ${name}. Operations and publishing are locked until confirmed in Settings.`,
-        ])}
+        {state.serverConnected === false
+          ? copy([`请重新授权「${name}」，再刷新登录状态。`, `Reconnect ${name}, then refresh your sign-in status.`])
+          : copy([
+            `登录「${name}」官网后，请返回系统设置确认。确认后 12 小时内可使用选题运营与智能发布。`,
+            `Sign in on the ${name} website, then confirm in Settings. Operations and publishing will be available for 12 hours.`,
+          ])}
       </p>
       <div className="zv-ops-card-actions">
         {onOpenSettings && (
@@ -431,8 +433,8 @@ export function PlatformLoginSettingsPanel() {
     <div className="zv-stack">
       <p className="zv-muted" style={{ margin: 0 }}>
         {copy([
-          '小红书、闲鱼、抖音均按当前 ZSVerse 账号独立隔离管理。若服务端未检测到平台官方授权（connected=null），需先点「打开官网登录」，完成后回到本页点击「我已在官网完成登录（确认启用）」方可解锁对应平台运营与智能发布（单次确认 12 小时有效，随时可撤销或标记失效）。',
-          'Xiaohongshu, Xianyu, and Douyin access is isolated per ZSVerse account. When server authorization is unknown (connected=null), open the official site, sign in, then return here to explicitly confirm access (valid 12h; revocable anytime).',
+          '各平台的登录状态按 ZSVerse 账号分别保存。在平台官网登录后，请回到本页确认。确认有效期为 12 小时，可随时撤销。',
+          'Platform sign-ins are saved separately for each ZSVerse account. After signing in on the official site, return here to confirm. Confirmation lasts 12 hours and can be revoked at any time.',
         ])}
       </p>
       {!scope && (

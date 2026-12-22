@@ -299,6 +299,8 @@ describe('V1.0.0 Core Functional Fixes (item 87)', () => {
 
     // Blocked initially when connected=null
     await waitFor(() => expect(screen.getByText(/请先在系统设置确认「抖音」官网登录/)).toBeInTheDocument())
+    expect(document.body).not.toHaveTextContent(/connected\s*=\s*(null|false)/i)
+    expect(screen.getByText(/登录「抖音」官网后，请返回系统设置确认/)).toBeInTheDocument()
     expect(screen.queryByTestId('douyin-ops-body')).not.toBeInTheDocument()
 
     // Open official Douyin site in Settings, then explicitly confirm

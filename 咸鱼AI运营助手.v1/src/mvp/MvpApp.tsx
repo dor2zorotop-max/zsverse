@@ -365,11 +365,15 @@ function MvpWorkspace({initialPage, billing}:{initialPage:Page; billing: ReturnT
         setReferenceImages([])
         setTopic(nextTopic); setPlatform(source); setCount(2); setReferenceContext(nextContext); setReferenceNotice(refs.some(post => !post.rawBody?.trim())); setStyle('专业'); setError(''); setPage('内容创作'); setNotice(tx("已带入选题参考，可编辑主题后开始创作。")) }} /></div>
       <Toast />
-      {(page === '闲鱼运营'||page === '小红书运营'||page === '抖音运营') && (() => { const activePlatform: Platform = page === '闲鱼运营' ? 'xianyu' : page === '抖音运营' ? 'douyin' : 'xiaohongshu'; return <div className="zv-stack"><div className="zv-ops-switcher-bar"><GlassTabs aria-label={uiLabel('平台工作区')} value="topics" onValueChange={next => { if (next === 'publish') navigate('智能发布中心'); else if (next === 'copy') { setPlatform(activePlatform); navigate('内容创作') } }} options={[{ value: 'topics', label: language === 'en-US' ? 'Topics' : '热门选题' }, { value: 'copy', label: uiLabel('创作文案') }, { value: 'publish', label: uiLabel('智能发布') }]} /></div><PlatformAccessGate platform={activePlatform} onOpenSettings={() => navigate('设置')}><PlatformTopics key={page} platform={activePlatform} onCreate={value=>{
+      {(page === '闲鱼运营'||page === '小红书运营'||page === '抖音运营') && (() => { const activePlatform: Platform = page === '闲鱼运营' ? 'xianyu' : page === '抖音运营' ? 'douyin' : 'xiaohongshu'; return <div className="zv-stack"><div className="zv-ops-switcher-bar"><GlassTabs aria-label={uiLabel('平台工作区')} value="topics" onValueChange={next => {
+          if (next !== 'publish' && next !== 'copy') return
+          setPlatform(activePlatform)
+          navigate(next === 'publish' ? '智能发布中心' : '内容创作')
+        }} options={[{ value: 'topics', label: language === 'en-US' ? 'Topics' : '热门选题' }, { value: 'copy', label: uiLabel('创作文案') }, { value: 'publish', label: uiLabel('智能发布') }]} /></div><PlatformAccessGate platform={activePlatform} onOpenSettings={() => navigate('设置')}><PlatformTopics key={page} platform={activePlatform} onCreate={value=>{
         setReferenceContext('')
         setReferenceNotice(false)
         setReferenceImages([])
-        setTopic(value);setPlatform(page==='闲鱼运营'?'xianyu':page==='抖音运营'?'douyin':'xiaohongshu');setPage('内容创作')
+        setTopic(value);setPlatform(activePlatform);setPage('内容创作')
       }}/></PlatformAccessGate></div> })()}
       {page === '内容创作' && <>{PERSONAL_API && <div className="mvp-actions"><label>{uiLabel("创作服务")}<UISelect aria-label={uiLabel("创作服务")} value={managed?'account':'channel'} disabled={busy} onChange={e=>{setManaged(e.target.value==='account');setError('')}}><option value="channel">{uiLabel("已配置的文本 API")}</option>{(billing||managed)&&<option value="account" disabled={!billing}>{uiLabel("账户 AI 服务")}</option>}</UISelect></label><span>{managed?'使用账户额度；连接失败时不会切换接口':'使用设置中原有的 API 配置；供应商费用由该 API 账户承担，不扣账户 Credits'}</span></div>}{managed&&PERSONAL_API&&<WorkbenchBilling snapshot={billing} operation="copywriting"/>}{managed&&!billing&&<Alert type="warning" title={PERSONAL_API ? "账户服务未连接，请恢复服务或主动选择已配置的文本 API。不会自动切换或重复请求。" : "暂时无法获取创作额度，请稍后重试。"}/>}
         <div className="desktop-copy-layout">

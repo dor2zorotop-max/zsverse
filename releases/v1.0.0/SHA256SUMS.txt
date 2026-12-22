@@ -1,1 +1,1 @@
-90b89f65903c9ae5a8a3c060ab514c946d706ead14270f7f6ecc98c078d88ec5  ZSVerse-1.0.0-x64-setup.exe
+a8344dd98779a39ee304446cec24dd1b2f218a48a2c8ee8e8477dec962579ecb  ZSVerse-1.0.0-x64-setup.exe

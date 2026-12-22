@@ -99,6 +99,18 @@ describe('MVP acceptance workflow', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: '小红书运营' }))
     expect(header.getByRole('button', { name: '小红书运营' })).toBeInTheDocument()
   })
+  it.each(['闲鱼', '抖音'])('keeps %s selected from topics through publishing and back', async name => {
+    render(<MvpApp />)
+    fireEvent.click(screen.getByRole('button', { name: '自媒体平台运营' }))
+    if (name === '抖音') {
+      fireEvent.click(screen.getByRole('button', { name: '闲鱼运营' }))
+      fireEvent.click(await screen.findByRole('menuitem', { name: '抖音运营' }))
+    }
+    fireEvent.click(screen.getByText('智能发布'))
+    expect(await screen.findByText(`请先在系统设置确认「${name}」官网登录，再启用运营与智能发布`)).toBeInTheDocument()
+    fireEvent.click(screen.getByText('热门选题'))
+    expect(screen.getByRole('button', { name: `${name}运营` })).toBeInTheDocument()
+  })
   it('F–L: edits and saves two independent posts, reopens, updates, confirms deletion and reopens again', async () => {
     const first = render(<MvpApp />); await generate()
     expect(mvpApi.generate).toHaveBeenCalledWith({ topic: 'APP定制', platform: 'xiaohongshu', count: 2, style: '专业' })
