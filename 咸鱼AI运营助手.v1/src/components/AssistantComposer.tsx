@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowUp, FileText, Image as ImageIcon, Paperclip, Square, X } from 'lucide-react'
+import { ArrowUp, FileText, Image as ImageIcon, Paperclip, Plus, Square, X } from 'lucide-react'
 import type { useTaskModel } from '../features/billing/TaskModel'
 import { useSiteLanguage } from '../web/siteLocale'
+import { UploadTray } from '../byunie/upload-tile/UploadTray'
 import './assistant-composer.css'
 
 export type ComposerAttachment = {
@@ -9,6 +10,7 @@ export type ComposerAttachment = {
   name: string
   kind: 'image' | 'document' | 'file'
   previewUrl?: string
+  sizeBytes?: number
 }
 
 type Props = {
@@ -33,6 +35,7 @@ type Props = {
   accept?: string
   multiple?: boolean
   extraTools?: ReactNode
+  chat?: boolean
 }
 
 // Keep exported helper for callers/tests; native React composer is always supported without Shadow DOM IME issues.
@@ -62,6 +65,7 @@ export function AssistantComposer({
   accept,
   multiple = true,
   extraTools,
+  chat = false,
 }: Props) {
   const { copy } = useSiteLanguage()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -128,10 +132,29 @@ export function AssistantComposer({
     >
       {attachmentList.length > 0 && (
         <div className="zs-composer-attachments" role="list" aria-label={copy(['已添加附件', 'Attached files'])}>
-          {attachmentList.map(item => (
+          {chat && typeof CanvasRenderingContext2D !== 'undefined' ? (
+            <div className="zs-chat-tray" inert={busy}>
+              <UploadTray
+                locale={copy(['zh', 'en']) as 'zh' | 'en'}
+                size={62}
+                files={attachmentList.map(item => ({
+                  id: item.id, name: item.name, uri: item.previewUrl, size: item.sizeBytes ?? 0,
+                }))}
+                upload={async (file, progress, signal) => {
+                  if (file.uri) {
+                    const image = new Image()
+                    image.src = file.uri
+                    await image.decode()
+                  }
+                  if (!signal.aborted) progress(1)
+                }}
+                onRemove={file => { if (file.id) onRemoveAttachment?.(file.id) }}
+              />
+            </div>
+          ) : attachmentList.map(item => (
             <div key={item.id} className="zs-composer-attachment-chip" role="listitem" title={item.name}>
               {item.previewUrl ? (
-                <img className="zs-composer-attachment-thumb" src={item.previewUrl} alt="" />
+                <img className="zs-composer-attachment-thumb" src={item.previewUrl} alt={item.name} />
               ) : (
                 <span className="zs-composer-attachment-icon" aria-hidden="true">
                   {item.kind === 'image' ? <ImageIcon size={12} /> : <FileText size={12} />}
@@ -143,7 +166,9 @@ export function AssistantComposer({
                   type="button"
                   className="zs-composer-attachment-remove"
                   disabled={busy}
-                  aria-label={copy([`移除 ${item.name}`, `Remove ${item.name}`])}
+                  aria-label={chat && item.kind === 'image'
+                    ? copy([`移除参考图 ${item.name}`, `Remove reference ${item.name}`])
+                    : copy([`移除 ${item.name}`, `Remove ${item.name}`])}
                   onClick={() => onRemoveAttachment(item.id)}
                 >
                   <X size={12} />
@@ -151,7 +176,7 @@ export function AssistantComposer({
               )}
             </div>
           ))}
-          <span className="zs-composer-attachment-count">{attachmentList.length}/{maxAttachments}</span>
+          {maxAttachments > 1 && <span className="zs-composer-attachment-count">{attachmentList.length}/{maxAttachments}</span>}
         </div>
       )}
 
@@ -229,8 +254,10 @@ export function AssistantComposer({
               else fileInputRef.current?.click()
             }}
           >
-            <Paperclip size={15} aria-hidden="true" />
-            <span>{copy(['上传', 'Attach'])}</span>
+            {chat ? <Plus size={18} aria-hidden="true" /> : <>
+              <Paperclip size={15} aria-hidden="true" />
+              <span>{copy(['上传', 'Attach'])}</span>
+            </>}
           </button>
 
           {model.models.length > 0 && (
@@ -277,7 +304,7 @@ export function AssistantComposer({
             }}
           >
             {onStop ? <Square size={14} aria-hidden="true" /> : <ArrowUp size={16} aria-hidden="true" />}
-            <span>{sendLabel}</span>
+            {!chat && <span>{sendLabel}</span>}
           </button>
         </div>
       </div>

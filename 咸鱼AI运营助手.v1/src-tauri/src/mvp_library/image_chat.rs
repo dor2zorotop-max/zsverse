@@ -218,6 +218,8 @@ pub struct SendInput {
     pub replaces_message_id: Option<String>,
     #[serde(default)]
     pub attachment_paths: Vec<String>,
+    #[serde(default)]
+    pub attachment_ids: Vec<Uuid>,
     pub session_id: String,
     pub text: String,
     pub intent: String,
@@ -287,6 +289,30 @@ fn final_prompt(chat: &Conversation, input: &SendInput) -> Result<String, AppErr
 }
 
 // Resolve local references without importing images or writing chat turns during previews.
+fn check_chat_attachments(input: &SendInput, cloud_chat: bool) -> Result<(), AppError> {
+    let ids = &input.attachment_ids;
+    if ids.is_empty() {
+        return Ok(());
+    }
+    if !cloud_chat || input.intent != "chat" || !input.attachment_paths.is_empty()
+        || !input.image_ids.is_empty() || input.selected_image_id.is_some()
+    {
+        return Err(AppError::invalid_input("请使用云端聊天发送附件"));
+    }
+    if ids.len() > 15 || ids.iter().enumerate().any(|(i, id)| ids[..i].contains(id)) {
+        return Err(AppError::invalid_input("每次最多添加 15 个附件，请勿重复添加"));
+    }
+    Ok(())
+}
+
+fn chat_payload(prompt: String, ids: &[Uuid]) -> serde_json::Value {
+    let mut payload = json!({"origin":"workbench","prompt":prompt});
+    if !ids.is_empty() {
+        payload["attachmentIds"] = json!(ids);
+    }
+    payload
+}
+
 pub fn quote_payload(
     db: &Connection, paths: &AppPaths, operation: &str, local: serde_json::Value,
 ) -> Result<serde_json::Value, AppError> {
@@ -298,11 +324,15 @@ pub fn quote_payload(
         return super::vision_chat::copy_payload(db, paths, &input, &refs);
     }
     let mut input: SendInput = serde_json::from_value(local).map_err(invalid)?;
+    check_chat_attachments(&input, operation == "text_chat")?;
     let chat = if input.session_id.is_empty() {
         Conversation { id: String::new(), title: String::new(), updated_at: String::new(), messages: vec![] }
     } else {
         detail(db, &input.session_id)?
     };
+    if operation == "text_chat" {
+        return Ok(chat_payload(final_prompt(&chat, &input)?, &input.attachment_ids));
+    }
     let mut payload = json!({"origin":"workbench"});
     if matches!(operation, "image_edit" | "vision") {
         let image = match input.attachment_paths.as_slice() {
@@ -459,6 +489,7 @@ pub async fn image_chat_send(
             .generation
             .as_ref()
             .is_some_and(|g| g.config_token == "managed");
+    check_chat_attachments(&input, managed_route)?;
     let (turn, prompt, root, lease, visual) = {
         let guard = state.runtime.lock();
         let c = guard.as_ref().ok_or_else(AppError::runtime_required)?;
@@ -565,7 +596,7 @@ pub async fn image_chat_send(
                     let result = crate::billing::client::managed_execute(
                         "text_chat",
                         &input.request_id,
-                        json!({"origin":"workbench","prompt":prompt}),
+                        chat_payload(prompt, &input.attachment_ids),
                     )
                     .await?;
                     let guard = state.runtime.lock();
@@ -702,7 +733,25 @@ mod tests {
             request_id: String::new(),
             replaces_message_id: None,
             attachment_paths: vec![],
+            attachment_ids: vec![],
         }
+    }
+    #[test]
+    fn chat_attachments_keep_order_and_match_submission() {
+        let (paths, db) = setup();
+        let ids: Vec<_> = (0..15).map(|_| Uuid::new_v4()).collect();
+        let mut local = json!({"sessionId":"","text":"read","intent":"chat"});
+        let quote = |value| quote_payload(&db, &paths, "text_chat", value);
+        let plain = quote(local.clone()).unwrap();
+        assert!(plain.get("attachmentIds").is_none());
+        local["attachmentIds"] = json!(ids);
+        let result = quote(local.clone()).unwrap();
+        assert_eq!(result["attachmentIds"], local["attachmentIds"]);
+        assert_eq!(result, chat_payload(plain["prompt"].as_str().unwrap().into(), &ids));
+        local["attachmentIds"].as_array_mut().unwrap().push(json!(Uuid::new_v4()));
+        assert!(quote(local.clone()).is_err());
+        local["attachmentIds"] = json!([ids[0], ids[0]]);
+        assert!(quote(local).is_err());
     }
     #[test]
     fn quote_matches_studio_prompt_without_writing_turns() {

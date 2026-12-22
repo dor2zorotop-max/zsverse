@@ -24,9 +24,10 @@ import { walletRequest, type TaskAccessEntry } from '../features/billing/wallet'
 import { blockedReasonMessage, normalizeBlockedReason } from '../components/BillingErrorNotice'
 import { useSiteLanguage } from '../web/siteLocale'
 import { VoiceInput } from '../components/VoiceInput'
-import { DocumentAttachment, documentPrompt, type AttachedDocument } from '../components/DocumentAttachment'
+import { documentPrompt, type AttachedDocument } from '../components/DocumentAttachment'
 import { AiGenerationState, AiImageReveal } from '../components/AiGenerationState'
-import { readDocument } from '../components/readDocument'
+import { MAX_ATTACHMENTS, releaseAttachments, type UploadedAttachment } from '../web/attachments'
+import { chatSelection, needsAttachmentIds, selectChatFiles, uploadChatFiles } from './chatAttachments'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import { ZsAssistantMenu } from '../components/ZsAssistantMenu'
 import { LibraryImageMove } from '../components/LibraryFolders'
@@ -45,8 +46,8 @@ import {DownloadImage} from './ImageDownload'
 import {chatApi,sendChat,stopChat,routeMessage,billableOperation,imageCount,imageAspect,imageSize,generationDefaults,IMAGE_GENERATION_QUALITY,useChatTasks,type ImageConversation,type ChatSend,type VisionCapability} from './imageChat'
 
 type Reference={path:string;name:string;preview:string}
-type Composer={replacesMessageId?:string;text:string;refs:Reference[];constraints:string;selected?:string;document?:AttachedDocument;intent:'auto'|'chat'|'text'|'local'|'reference'|'edit'|'vision';count:number;aspect:string}
-const blank=(defaults?:Partial<Composer>):Composer=>({text:'',refs:[],constraints:'',intent:'auto',count:1,aspect:'1:1',...defaults})
+type Composer={replacesMessageId?:string;text:string;items:UploadedAttachment[];refs:Reference[];constraints:string;selected?:string;document?:AttachedDocument;intent:'auto'|'chat'|'text'|'local'|'reference'|'edit'|'vision';count:number;aspect:string}
+const blank=(defaults?:Partial<Composer>):Composer=>({text:'',refs:[],items:[],constraints:'',intent:'auto',count:1,aspect:'1:1',...defaults})
 export function imageStudioGenerationDefaults(chat?: ImageConversation, preferences?: { count: number; aspect: string } | null) {
   const explicit = chat?.messages.some(message => message.role === 'user' && message.intent === 'text')
   return explicit ? generationDefaults(chat, preferences) : { count: 1, aspect: '3:4' }
@@ -123,7 +124,8 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
  const current=chats.find(c=>c.id===active),composer=composers[active]??{...blank(imageStudio ? imageStudioGenerationDefaults(current,cap?.config?.preferences) : generationDefaults(current,cap?.config?.preferences)),constraints:current?.messages.at(-1)?.constraints??''},running=pending.includes(active)
  const studioIntent=(value:Composer)=>value.refs.length||value.selected?'edit' as const:'text' as const
  const hasCurrentImage = !!(composer.refs.length||composer.selected||current?.messages.some(m=>m.imageIds.length))
- const resolvedIntent=imageStudio?studioIntent(composer):composer.document?'chat':composer.intent==='auto'?routeMessage(composer.text,hasCurrentImage,composer.refs.length>0):composer.intent
+ const batch = needsAttachmentIds(composer.items)
+ const resolvedIntent=imageStudio?studioIntent(composer):batch || composer.document?'chat':composer.intent==='auto'?routeMessage(composer.text,hasCurrentImage,composer.refs.length>0):composer.intent
  const billedOperation=billableOperation(resolvedIntent)
  const trimmedComposerText = composer.text.trim()
  const quoteInputText = composer.document ? documentPrompt(trimmedComposerText, composer.document) : trimmedComposerText
@@ -136,12 +138,13 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
  const [quality,setQuality]=useState<Quality>('high')
  const managedQuality=managed&&!trialImages?quality:IMAGE_GENERATION_QUALITY
  const taskModel = useTaskModel(managed ? billing?.catalog?.pricing?.find(p => p.operation === billedOperation) : undefined)
- const quoteSig = JSON.stringify([taskModel.params,managedQuality,quoteRefresh,billing?.requestScope,active,current?.updatedAt,composer.constraints,composer.selected,composer.refs.map(ref=>ref.path),`${billedOperation ?? ''}:${quoteInputText}:${quoteCount}:${quoteAspect}:${hasCurrentImage}:${quoteRuleVersion}`])
+ const quoteSig = JSON.stringify([taskModel.params,managedQuality,quoteRefresh,billing?.requestScope,active,current?.updatedAt,composer.constraints,composer.selected,composer.items.map(item => item.id),composer.refs.map(ref=>ref.path),`${billedOperation ?? ''}:${quoteInputText}:${quoteCount}:${quoteAspect}:${hasCurrentImage}:${quoteRuleVersion}`])
  latestQuoteSigRef.current = quoteSig
- function desktopQuote(value:Composer, intent:string, text:string, aspect:string, count:number) {
+ async function desktopQuote(value:Composer, intent:string, text:string, aspect:string, count:number) {
   return {
    sessionId:active, text, intent, constraints:value.constraints, selectedImageId:value.selected,
    attachmentPaths:value.refs.map(ref=>ref.path), imageIds:[],
+   ...(needsAttachmentIds(value.items) ? {attachmentIds: await uploadChatFiles(value.items)} : {}),
    generation:['text','edit'].includes(intent) ? {
     draftId:'',channelId:cap?.channelId??'',model:cap?.model??'',configToken:'managed',prompt:text,confirmed:true,
     options:{action:'generate_from_prompt',count,aspect,quality:managedQuality,referenceIds:[],referencePaths:[],allowWithoutReferences:true,edit:intent==='edit'},
@@ -163,11 +166,15 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
    payload.size=imageSize(quoteAspect)
    payload.n=quoteCount
   }
-  payload.desktop=desktopQuote(composer,resolvedIntent,quoteInputText,quoteAspect,quoteCount)
   let alive=true
   const timer=window.setTimeout(()=>{
-   void walletRequest<TaskAccessEntry>({action:'quote',operation:billedOperation,payload}).then(taskModel.checkSelection)
-    .then(res=>{if(alive && seq===quoteSeq.current)setQuoteState({status:'ready',sig:quoteSig,entry:res})})
+   void desktopQuote(composer,resolvedIntent,quoteInputText,quoteAspect,quoteCount)
+    .then(desktop => {
+     if (!alive || seq !== quoteSeq.current) return
+     payload.desktop = desktop
+     return walletRequest<TaskAccessEntry>({action:'quote',operation:billedOperation,payload}).then(taskModel.checkSelection)
+    })
+    .then(res=>{if(res && alive && seq===quoteSeq.current)setQuoteState({status:'ready',sig:quoteSig,entry:res})})
     .catch(()=>{if(alive && seq===quoteSeq.current)setQuoteState({status:'error',sig:quoteSig,entry:null})})
   },220)
   return()=>{alive=false;window.clearTimeout(timer)}
@@ -198,6 +205,13 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
   canSend && !pendingId && billedOperation === 'text_chat' && quoteBlockReason === 'quote_pending',
   canSend && !quoteBlocked, () => { if (!guard.current) void submit(active, composer) })
  const quoteBlockedText = quoteBlockReason && quoteBlockReason !== 'quote_pending' ? blockedReasonMessage(quoteBlockReason, readLanguage()) : ''
+ const previousItems = useRef<UploadedAttachment[]>([])
+ useEffect(() => {
+  const items = Object.values(composers).flatMap(entry => entry.items)
+  releaseAttachments(previousItems.current.filter(item => !items.includes(item)))
+  previousItems.current = items
+ }, [composers])
+ useEffect(() => () => releaseAttachments(previousItems.current), [])
  const patch=(value:Partial<Composer>)=>setComposers(old=>({...old,[active]:{...(old[active]??composer),...value}}))
  async function refresh(){const seq=++refreshSeq.current;try{const list=await chatApi.list(imageStudio);if(seq===refreshSeq.current){setChats(list);setActive(old=>old&&list.some(c=>c.id===old)?old:list[0]?.id??'');setError('')}}catch(e){setError(libraryError(e))}finally{setLoading(false)}}
  useEffect(()=>{const invalidate=()=>{refreshSeq.current+=1};void refresh();const update=()=>void refresh();window.addEventListener('image-chats-changed',update);void chatApi.visionCapability().then(setVision).catch(()=>setVision(null));void libraryApi.imageCapability().then(setCap).catch(e=>setError(libraryError(e)));return()=>{invalidate();window.removeEventListener('image-chats-changed',update)}},[])
@@ -236,24 +250,47 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
   return()=>{active=false;off?.()}
  },[])
  attachDropped.current=paths=>{if(!running)void upload(paths)}
- async function attachDocument(file:File){
-  if(guard.current||running)return
-  guard.current=true;setPreparing(true)
-  try{
-   const document=await readDocument(file)
-   setComposers(old=>({...old,[active]:{...(old[active]??composer),document,refs:[],selected:undefined,intent:'auto'}}))
-  }catch(error){notify(error instanceof Error ? error.message : '文档无法读取。','error')}
-  finally{guard.current=false;setPreparing(false)}
- }
- async function upload(dropped?:string[]){if(guard.current)return;guard.current=true;setPreparing(true);const id=active;try{
-  const chosen=dropped??await open({multiple:!imageStudio,filters:[{name:tx('图片'),extensions:['png','jpg','jpeg','webp']}]});if(!chosen)return
-  const paths=[...new Set([...composer.refs.map(r=>r.path),...(Array.isArray(chosen)?chosen:[chosen])])];if(imageStudio&&paths.length>1){notify(copy(['图片编辑每次只支持一张参考图。','Use one reference image per edit.']),'error');return}
-  if(paths.length>6){notify(tx('最多选择6张参考图片'),'error');return}
-  const refs=await Promise.all(paths.map(async path=>composer.refs.find(r=>r.path===path)??{path,name:path.split(/[\\/]/).pop()??'',preview:await libraryApi.referencePreview(path)}))
-  setComposers(old=>({...old,[id]:{...(old[id]??composer),refs,intent:'auto',selected:undefined,document:undefined}}))
- }catch(e){notify(libraryError(e),'error')}finally{guard.current=false;setPreparing(false)}}
+ async function upload(dropped?: string[], files?: File[]) {
+  if (guard.current || running) return
+  guard.current = true
+  setPreparing(true)
+  try {
+   if (!imageStudio) {
+    const selection = await selectChatFiles(composer.items, files, dropped)
+    if (!selection) return
+    if (selection.truncated) notify(copy(['最多添加 15 个附件，已保留前 15 个。','Only the first 15 attachments were kept.']), 'warning')
+    patch(chatSelection(selection.items))
+    return
+   }
+   const chosen = dropped ?? await open({multiple:false, filters:[{name:tx('图片'), extensions:['png','jpg','jpeg','webp']}]})
+   if (!chosen) return
+   const paths = [...new Set([...composer.refs.map(r=>r.path), ...(Array.isArray(chosen)?chosen:[chosen])])]
+   if (paths.length > 1) {
+    notify(copy(['图片编辑每次只支持一张参考图。','Use one reference image per edit.']), 'error')
+    return
+   }
+   const refs = await Promise.all(paths.map(async path => ({
+    path, name:path.split(/[\\/]/).pop() ?? '', preview:await libraryApi.referencePreview(path),
+   })))
+   patch({refs,intent:'auto',selected:undefined})
+  } catch (error) {
+  if (error === 'size') notify(copy(['请选择 8 MB 以内的非空文件。','Choose a nonempty file up to 8 MB.']), 'error')
+  else if (error === 'total') notify(copy(['附件合计不能超过 32 MiB。','Attachments cannot exceed 32 MiB in total.']), 'error')
+  else if (error === 'read' || error === 'unsupported') notify(copy(['无法读取所选文件，请检查文件格式。','Unable to read the selected file. Check the file format.']), 'error')
+  else notify(error instanceof Error ? error.message : libraryError(error), 'error')
+ } finally {
+  guard.current=false
+  setPreparing(false)
+ }}
  async function submit(id:string,value:Composer){
   if(guard.current||pending.includes(id)||pendingId|| (managed && !billing))return
+  if (needsAttachmentIds(value.items)) {
+   if (!managed) {
+    notify(copy(['多附件聊天需要连接云端账户。','Sign in to use multiple chat attachments.']), 'error')
+    return
+   }
+   value = {...value, intent:'chat'}
+  }
   if(value.document){
    if(!value.text.trim()){notify('请告诉我如何处理这份文档。','error');return}
    const input=documentPrompt(value.text,value.document)
@@ -290,6 +327,7 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
   }
   const text=value.document?documentPrompt(value.text.trim(),value.document):value.text.trim()
   let quoteId:string|undefined
+  let attachmentIds: string[] | undefined
   guard.current=true;setPreparing(true)
   let sessionId=id,preparationReleased=false
   const submission=Symbol()
@@ -308,9 +346,11 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
       quotePayload.size = imageSize(value.aspect)
       quotePayload.n = value.count
      }
-     quotePayload.desktop=desktopQuote(value,value.intent,text,value.aspect,value.count)
      let freshQuote: TaskAccessEntry
      try {
+      const desktop = await desktopQuote(value,value.intent,text,value.aspect,value.count)
+      attachmentIds = desktop.attachmentIds
+      quotePayload.desktop = desktop
       freshQuote = await walletRequest<TaskAccessEntry>({ action: 'quote', operation, payload: quotePayload }).then(taskModel.checkSelection)
      } catch {
       if (mountedRef.current && qSeq === quoteSeq.current) {
@@ -348,12 +388,12 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
    const useBytes=value.intent==='vision'||value.intent==='edit'
    const imported=value.refs.length&&!useBytes?await libraryApi.importImages(value.refs.map(r=>r.path),'reference',!PERSONAL_API):[];if(imported.length)imagesChanged()
    if(!mountedRef.current||submitSeq!==submitSeqRef.current||submissions.current.get(sessionId)!==submission)return
-   const input:ChatSend={quoteId,sessionId,text,intent:value.intent as ChatSend['intent'],replacesMessageId:value.replacesMessageId,attachmentPaths:useBytes?value.refs.map(r=>r.path):[],imageIds:imported.map(i=>i.id),selectedImageId:useBytes?value.selected:undefined,constraints:value.constraints,vision:['vision','chat','edit'].includes(value.intent)?{confirmed:true,configToken:vision!.configToken}:undefined,generation:value.intent==='text'||(value.intent==='edit'&&vision?.configToken==='managed'&&cap)?{draftId:'',channelId:cap!.channelId,model:cap!.model,configToken:cap!.configToken,prompt:value.text,confirmed:true,options:{action:'generate_from_prompt',count:value.count,aspect:value.aspect,...((cap!.config?.protocol==='images'||cap!.configToken==='managed')?{quality:managedQuality}:{}),referenceIds:[],referencePaths:[],allowWithoutReferences:true,edit:value.intent==='edit'}}:null}
+   const input:ChatSend={quoteId,attachmentIds,sessionId,text,intent:value.intent as ChatSend['intent'],replacesMessageId:value.replacesMessageId,attachmentPaths:useBytes?value.refs.map(r=>r.path):[],imageIds:imported.map(i=>i.id),selectedImageId:useBytes?value.selected:undefined,constraints:value.constraints,vision:['vision','chat','edit'].includes(value.intent)?{confirmed:true,configToken:vision!.configToken}:undefined,generation:value.intent==='text'||(value.intent==='edit'&&vision?.configToken==='managed'&&cap)?{draftId:'',channelId:cap!.channelId,model:cap!.model,configToken:cap!.configToken,prompt:value.text,confirmed:true,options:{action:'generate_from_prompt',count:value.count,aspect:value.aspect,...((cap!.config?.protocol==='images'||cap!.configToken==='managed')?{quality:managedQuality}:{}),referenceIds:[],referencePaths:[],allowWithoutReferences:true,edit:value.intent==='edit'}}:null}
    if (managed && value.intent!=='local' && (!billing || (cloud && !quoteId))) return
    const sentOperation=billableOperation(input.intent)
    if(sentOperation) setLastOperation(sentOperation)
    const job=sendChat(input)
-   const nextComposer: Composer = {...value,text:'',refs:[],selected:undefined,document:undefined,replacesMessageId:undefined,intent:'auto'}
+   const nextComposer: Composer = {...value,text:'',refs:[], items:[],selected:undefined,document:undefined,replacesMessageId:undefined,intent:'auto'}
    // Clear the consumed target. The backend resolves the latest successful image on follow-up.
    setComposers(old=>({...old,[id]:nextComposer,[sessionId]:nextComposer}))
    guard.current=false;setPreparing(false);preparationReleased=true
@@ -394,14 +434,14 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
  return <div className={`conversation-workbench ${PERSONAL_API&&!imageStudio?'':'consumer-chat'}${!imageStudio?' zv-desk-assistant':' zv-desk-studio'}`}>
  <section className="chat-main">
  {imageStudio && <StudioDiagonalBackdrop />}
- {imageStudio && <div className="zv-studio-inline-gallery" aria-label={copy(['灵感画廊','Inspiration gallery'])}><StudioGallery onApply={sample => { patch({ text: copy(sample.prompt), aspect: sample.targetRatio || sample.ratio, intent: 'text', refs: [], selected: undefined, document: undefined }); document.querySelector<HTMLTextAreaElement>('.chat-composer textarea')?.focus() }} /></div>}
+ {imageStudio && <div className="zv-studio-inline-gallery" aria-label={copy(['灵感画廊','Inspiration gallery'])}><StudioGallery onApply={sample => { patch({ text: copy(sample.prompt), aspect: sample.targetRatio || sample.ratio, intent: 'text', refs:[], items:[], selected: undefined, document: undefined }); document.querySelector<HTMLTextAreaElement>('.chat-composer textarea')?.focus() }} /></div>}
  {!imageStudio && <ZsAssistantMenu open={history} onOpen={setHistory}>
  <aside className="zs-chat-history" aria-label={tx('历史对话')}><UIButton onClick={()=>void create()} disabled={preparing}><PlusOutlined aria-hidden="true"/>{tx('新建聊天')}</UIButton>{!PERSONAL_API&&<UIInput aria-label={copy(['搜索对话','Search chats'])} placeholder={copy(['搜索对话','Search chats'])} value={historyQuery} onChange={event=>setHistoryQuery(event.target.value)}/>}<div className="chat-session-list">{chats.filter(chat=>chat.title.toLowerCase().includes(historyQuery.trim().toLowerCase())).map(chat=><div key={chat.id} className={`chat-session ${chat.id===active?'selected':''}`}><ActionButton onClick={()=>{setActive(chat.id);setHistory(false)}} aria-current={chat.id===active?'page':undefined}>{chat.title||tx('新的对话')}{pending.includes(chat.id)&&<span aria-label={tx('生成中')}> ···</span>}</ActionButton><ActionButton aria-label={tx('重命名对话 {{title}}',{title:chat.title||tx('新的对话')})} onClick={()=>{setRenaming(chat);setTitle(chat.title)}}><EditOutlined aria-hidden="true"/></ActionButton><ActionButton aria-label={tx('删除对话 {{title}}',{title:chat.title||tx('新的对话')})} disabled={pending.includes(chat.id)||chat.messages.some(m=>m.status==='running')} onClick={()=>setDeleting(chat)}><DeleteOutlined aria-hidden="true"/></ActionButton></div>)}</div></aside></ZsAssistantMenu>}
  {imageStudio && <header className="chat-heading"><span>Image Studio</span>
    <UIButton onClick={() => setGalleryOpen(true)}><Images size={16}/>{copy(['灵感画廊', 'Sample gallery'])}</UIButton>
    <Modal open={galleryOpen} onCancel={() => setGalleryOpen(false)} footer={null} width={1060} destroyOnHidden>
      {galleryOpen && <StudioGallery onApply={sample => {
-       patch({ text: copy(sample.prompt), aspect: sample.targetRatio || sample.ratio, intent: 'text', refs: [], selected: undefined, document: undefined })
+       patch({ text: copy(sample.prompt), aspect: sample.targetRatio || sample.ratio, intent: 'text', refs:[], items:[], selected: undefined, document: undefined })
        setGalleryOpen(false)
        document.querySelector<HTMLTextAreaElement>('.chat-composer textarea')?.focus()
      }} />}
@@ -417,7 +457,7 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
       const label = imageStudio ? tx('选择此图编辑') : tx('以此图继续')
       return <button type="button" disabled={image.missing || running || preparing} title={label} aria-label={label}
         onClick={() => {
-          patch({selected:image.id, intent:'auto', refs:[], document:undefined})
+          patch({selected:image.id, intent:'auto', refs:[], items:[], document:undefined})
           document.querySelector<HTMLTextAreaElement>('.chat-composer textarea')?.focus()
         }}><ImagePlus size={16}/></button>
     }}>
@@ -430,7 +470,7 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
    startedAt={runningMessage?.createdAt} image={pendingImage}/>}
  </div>
  <div className="chat-composer-area">{composer.selected&&<div className="chat-reference-notice"><span>{images.find(i=>i.id===composer.selected)?.name??tx('所选图片')} · {tx(composer.intent==='vision'?'本次会发送这张图片进行分析':'已选择当前图片，将按本次问题进行分析或编辑')}</span><UIButton onClick={()=>patch({selected:undefined,intent:'text'})}>{tx('改为独立文生图')}</UIButton></div>}
- {composer.refs.length > 0 && (typeof CanvasRenderingContext2D !== 'undefined'
+ {imageStudio && composer.refs.length > 0 && (typeof CanvasRenderingContext2D !== 'undefined'
   ? <UploadTray locale={copy(['zh','en']) as 'zh' | 'en'}
       files={composer.refs.map(ref => ({id:ref.path, name:ref.name, uri:ref.preview, size:0}))}
       upload={async (file, progress, signal) => {
@@ -463,22 +503,16 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
   placeholder={tx(imageStudio?(resolvedIntent==='edit'?'请描述需要修改的内容。':'描述你想生成的图片'):'发送消息')}
   inputAriaLabel={tx('发送消息')}
   submitLabel={tx('发送')}
-  attachLabel={tx('上传参考图')}
+  chat={!imageStudio}
+  attachLabel={imageStudio ? tx('上传参考图') : copy(['添加图片或文档','Add image or document'])}
   maxLength={3000} sendDisabled={send.disabled} busy={running||preparing}
   onSubmit={send.requestSend} pickFile={()=>void upload()}
-  attachments={[
-   ...composer.refs.map(ref => ({ id: `ref:${ref.path}`, name: ref.name, kind: 'image' as const, previewUrl: ref.preview })),
-   ...(composer.document ? [{ id: 'doc', name: composer.document.name, kind: 'document' as const }] : []),
-  ]}
-  maxAttachments={imageStudio ? 1 : 6}
-  onRemoveAttachment={removedId => {
-   if (removedId === 'doc') patch({ document: undefined })
-   else if (removedId.startsWith('ref:')) patch({ refs: composer.refs.filter(r => `ref:${r.path}` !== removedId) })
-  }}
-  onFiles={files=>{const file=Array.from(files)[0];if(file&&!imageStudio&&!file.type.startsWith('image/'))void attachDocument(file)}}
+  attachments={composer.items}
+  maxAttachments={imageStudio ? 1 : MAX_ATTACHMENTS}
+  onRemoveAttachment={id => patch(chatSelection(composer.items.filter(item => item.id !== id)))}
+  onFiles={files => { if (!imageStudio) void upload(undefined, Array.from(files)) }}
   onStop={running ? ()=>void stopChat(active).then(()=>refresh()).catch(e=>notify(libraryError(e),'error')) : undefined}
   extraTools={<>
-   {!imageStudio&&<DocumentAttachment selected={composer.document} onFile={file=>void attachDocument(file)} onRemove={()=>patch({document:undefined})} disabled={preparing||running}/>}
    {PERSONAL_API&&!imageStudio&&<Popover trigger="click" content={options}><UIButton aria-label={tx('生成选项')}><SettingOutlined aria-hidden="true"/></UIButton></Popover>}
    <VoiceInput key={active} disabled={preparing||running} onText={text=>setComposers(old=>{
     const value=old[active]??composer

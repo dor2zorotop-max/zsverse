@@ -4,7 +4,7 @@ import { ImageQuality, type Quality } from '../components/ImageQuality'
 import { useTaskModel } from '../features/billing/TaskModel'
 import { quoteChanged, unresolved } from '../features/billing/taskQuote'
 import { useQuotedSend } from '../features/billing/useQuotedSend'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Alert, Input, Modal, Tag } from 'antd'
 import {
   FolderPlus, MessagesSquare, Pencil, Plus,
@@ -15,10 +15,11 @@ import { operationLabel, type TaskAccessEntry } from '../features/billing/wallet
 import { spendable, taskHold, validateAuthoritativeQuote } from '../features/billing/taskQuote'
 import { assistantImageOptions, routeMessage } from '../mvp/imageChat'
 import { VoiceInput } from '../components/VoiceInput'
-import { documentPrompt, isDocumentFile, type AttachedDocument } from '../components/DocumentAttachment'
-import { readDocument } from '../components/readDocument'
+import { documentExtensions, documentPrompt } from '../components/DocumentAttachment'
+import { notify } from '../mvp/toast'
+import { ensureUploadedAttachmentIds, MAX_ATTACHMENTS, prepareChatBatch, releaseAttachments, type UploadedAttachment } from './attachments'
 import { ZsAssistantMenu } from '../components/ZsAssistantMenu'
-import { AssistantComposer, type ComposerAttachment } from '../components/AssistantComposer'
+import { AssistantComposer } from '../components/AssistantComposer'
 import { MessageCopy } from '../components/MessageCopy'
 import { BillingErrorNotice, blockedReasonMessage, normalizeBlockedReason, resolveBillingBlockReason } from '../components/BillingErrorNotice'
 import { accountApi, assetsApi, createTask, http, post, quoteTask, type AiTask } from './api'
@@ -78,9 +79,11 @@ export function AssistantView({ displayName }: { displayName?: string }) {
     } catch { /* ignore */ }
     return ''
   })
-  const [file, setFile] = useState<File | null>(null)
-  const [filePreview, setFilePreview] = useState<string>()
-  const [documentFile, setDocumentFile] = useState<AttachedDocument>()
+  const [attachments, setAttachments] = useState<UploadedAttachment[]>([])
+  const single = attachments.length === 1 ? attachments[0] : undefined
+  const file = single?.kind === 'image' ? single.file : null
+  const documentFile = single?.document
+  const batch = attachments.length > 1
   const [assetId, setAssetId] = useState('')
   const [task, setTask] = useState<AiTask>()
   const [pollError, setPollError] = useState('')
@@ -92,15 +95,12 @@ export function AssistantView({ displayName }: { displayName?: string }) {
   const latestQuoteSigRef = useRef('')
   const mountedRef = useRef(true)
 
+  const previousFiles = useRef<UploadedAttachment[]>([])
   useEffect(() => {
-    if (!file) {
-      setFilePreview(undefined)
-      return
-    }
-    const url = URL.createObjectURL(file)
-    setFilePreview(url)
-    return () => URL.revokeObjectURL(url)
-  }, [file])
+    releaseAttachments(previousFiles.current.filter(item => !attachments.includes(item)))
+    previousFiles.current = attachments
+  }, [attachments])
+  useEffect(() => () => releaseAttachments(previousFiles.current), [])
 
   async function hydrateConversation(entry: ConversationEntry, seq: number) {
     const turns = entry.value.turns
@@ -138,7 +138,7 @@ export function AssistantView({ displayName }: { displayName?: string }) {
   useEffect(() => {
     if (restored.current || !conversations.value) return
     restored.current = true
-    if (prompt || file || documentFile || assetId) return
+    if (prompt || attachments.length || assetId) return
     let selected: string | null
     try { selected = sessionStorage.getItem(activeThreadKey) } catch { return }
     const entry = conversations.value.find(item => item.id === selected && item.value.mode !== 'copy')
@@ -146,7 +146,7 @@ export function AssistantView({ displayName }: { displayName?: string }) {
     updateConversation(entry)
     const seq = ++switchSeqRef.current
     void hydrateConversation(entry, seq)
-  }, [conversations.value, prompt, file, documentFile, assetId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [conversations.value, prompt, attachments, assetId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     mountedRef.current = true
@@ -164,7 +164,7 @@ export function AssistantView({ displayName }: { displayName?: string }) {
 
   const lastImageTask = conversation?.value.turns.slice().reverse().find(turn => imageTypes.includes(turn.operation))
   const lastReference = conversation?.value.turns.slice().reverse().find(turn => !!turn.assetId)?.assetId
-  const intent = documentFile
+  const intent = batch || documentFile
     ? 'chat'
     : routeMessage(prompt, !!(file || assetId || lastImageTask || lastReference), !!(file || assetId))
   const kind = ({ chat: 'text_chat', text: 'image_generation', vision: 'vision', edit: 'image_edit', local: 'text_chat', reference: 'vision' } as const)[intent]
@@ -184,7 +184,7 @@ export function AssistantView({ displayName }: { displayName?: string }) {
   const hasImageSource = Boolean(file || assetId || lastImageTask || lastReference)
   const trimmedPrompt = prompt.trim()
   const refIdentity = file ? `${file.name}:${file.size}:${file.lastModified}` : assetId || lastImageTask?.taskId || lastReference || ''
-  const docIdentity = documentFile ? `${documentFile.name}:${documentFile.text.length}` : ''
+  const docIdentity = attachments.map(item => item.id).join(',')
   const [selectedQuality, setQuality] = useState<Quality>('high')
   const quality = isAcceptance ? 'high' : selectedQuality
   const quoteSig = `${JSON.stringify(params)}:${quality}:${kind}:${trimmedPrompt}:${imageCount}:${imageOptions?.size ?? ''}:${requiresImage}:${refIdentity}:${docIdentity}:${conversation?.id ?? ''}:${wallet.value?.catalog.pricing.find(r => r.operation === kind)?.version ?? ''}:${quoteRetry}`
@@ -219,6 +219,7 @@ export function AssistantView({ displayName }: { displayName?: string }) {
     const fullPrompt = kind === 'text_chat' ? await continueText(conversation, text) : text
     const payload: Record<string, unknown> = { origin: 'workbench', prompt: fullPrompt }
     Object.assign(payload, params)
+    if (batch) payload.attachmentIds = await ensureUploadedAttachmentIds(attachments)
     if (isImage && imageOptions) Object.assign(payload, { quality, size: imageOptions.size, n: imageOptions.count })
     if (requiresImage) {
       let reference: Blob | null = file
@@ -265,7 +266,7 @@ export function AssistantView({ displayName }: { displayName?: string }) {
       alive = false
       window.clearTimeout(timer)
     }
-  }, [shouldLiveQuote, quoteSig, file, conversation, kind, trimmedPrompt, documentFile, isImage, imageOptions?.size, imageOptions?.count, requiresImage]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shouldLiveQuote, quoteSig, attachments, conversation, kind, trimmedPrompt, documentFile, isImage, imageOptions?.size, imageOptions?.count, requiresImage]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Support both new `assistant` mode and legacy `image` naturalChat threads
   const threads = (conversations.value ?? []).filter(entry =>
@@ -273,25 +274,31 @@ export function AssistantView({ displayName }: { displayName?: string }) {
     (!historyQuery.trim() || entry.value.title.toLowerCase().includes(historyQuery.trim().toLowerCase())),
   )
 
-  const handleUseReference = (image: File) => {
-    setFile(image)
-    setAssetId('')
-    setDocumentFile(undefined)
+  function addFiles(files: FileList | File[]) {
+    if (operation.busy || !files.length) return
+    const selected = Array.from(files, file => ({file}))
+    const seq = switchSeqRef.current
+    void operation.run(async () => {
+      const added = await prepareChatBatch(attachments, selected)
+      if (!mountedRef.current || seq !== switchSeqRef.current) {
+        releaseAttachments(added)
+        return
+      }
+      if (selected.length > added.length) {
+        notify(copy(['最多添加 15 个附件，已保留前 15 个。', 'Only the first 15 attachments were kept.']), 'warning')
+      }
+      setAttachments(current => [...current, ...added])
+      setAssetId('')
+    })
   }
+
+  const handleUseReference = (image: File) => addFiles([image])
 
   const pokerImages = useTaskPokerImages(task, handleUseReference)
 
   useEffect(() => {
     if (flowRef.current) flowRef.current.scrollTop = flowRef.current.scrollHeight
   }, [conversation?.id, conversation?.value.turns.length, task?.id, task?.status])
-
-  function attachDocument(doc: File) {
-    void operation.run(async () => {
-      setDocumentFile(await readDocument(doc))
-      setFile(null)
-      setAssetId('')
-    })
-  }
 
   async function saveLink(link: NonNullable<typeof unlinked>) {
     const updated = await linkTask(link.thread, link.id, 'assistant', link.turn)
@@ -317,8 +324,7 @@ export function AssistantView({ displayName }: { displayName?: string }) {
     setPollError('')
     setHistoryOpen(false)
     setPrompt('')
-    setFile(null)
-    setDocumentFile(undefined)
+    setAttachments([])
     setAssetId('')
     pending.current = null
     void hydrateConversation(entry, seq)
@@ -332,8 +338,7 @@ export function AssistantView({ displayName }: { displayName?: string }) {
     setTask(undefined)
     setTurnTasks({})
     setPrompt('')
-    setFile(null)
-    setDocumentFile(undefined)
+    setAttachments([])
     setAssetId('')
     setPollError('')
     setHistoryOpen(false)
@@ -386,8 +391,7 @@ export function AssistantView({ displayName }: { displayName?: string }) {
     setTurnTasks(prev => ({ ...prev, [result.id]: result }))
     if (latestQuoteSigRef.current === submittedQuoteSig) {
       setPrompt('')
-      setFile(null)
-      setDocumentFile(undefined)
+      setAttachments([])
       setAssetId('')
     }
     await Promise.all([list.reload(), wallet.reload()])
@@ -439,17 +443,6 @@ export function AssistantView({ displayName }: { displayName?: string }) {
     timer = setTimeout(poll, 2000)
     return () => { alive = false; clearTimeout(timer) }
   }, [id, status, refreshTasks, refreshWallet])
-
-  const composerAttachments = useMemo<ComposerAttachment[]>(() => {
-    const items: ComposerAttachment[] = []
-    if (file) {
-      items.push({ id: 'image', name: file.name, kind: 'image', previewUrl: filePreview })
-    }
-    if (documentFile) {
-      items.push({ id: 'document', name: documentFile.name, kind: 'document' })
-    }
-    return items
-  }, [file, filePreview, documentFile])
 
   const greetingName = displayName?.trim()
   const greetingText = greetingName
@@ -629,6 +622,10 @@ export function AssistantView({ displayName }: { displayName?: string }) {
 
         <form onSubmit={event => { event.preventDefault(); send.requestSend() }}>
           <AssistantComposer
+            chat
+            multiple
+            accept={`image/png,image/jpeg,image/webp,${documentExtensions}`}
+            attachLabel={copy(['添加图片或文档', 'Add image or document'])}
             model={composerModel}
             text={prompt}
             onTextChange={setPrompt}
@@ -646,18 +643,10 @@ export function AssistantView({ displayName }: { displayName?: string }) {
               })
               : undefined}
             sendDisabled={send.disabled}
-            attachments={composerAttachments}
-            maxAttachments={1}
-            onRemoveAttachment={removedId => {
-              if (removedId === 'image') setFile(null)
-              if (removedId === 'document') setDocumentFile(undefined)
-            }}
-            onFiles={files => {
-              const selected = Array.from(files)[0]
-              if (!selected || operation.busy) return
-              if (isDocumentFile(selected)) attachDocument(selected)
-              else { setFile(selected); setAssetId(''); setDocumentFile(undefined) }
-            }}
+            attachments={attachments}
+            maxAttachments={MAX_ATTACHMENTS}
+            onRemoveAttachment={id => setAttachments(items => items.filter(item => item.id !== id))}
+            onFiles={addFiles}
             extraTools={
               <VoiceInput
                 disabled={operation.busy}

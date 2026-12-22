@@ -1,4 +1,4 @@
-import { isDocumentFile } from '../components/DocumentAttachment'
+import { isDocumentFile, type AttachedDocument } from '../components/DocumentAttachment'
 import { readDocument } from '../components/readDocument'
 import { sendRaw } from './api'
 
@@ -12,6 +12,8 @@ const CHUNK_BYTES = 1024 * 1024
 export type UploadedAttachment = {
   id: string
   file: File
+  document?: AttachedDocument
+  path?: string
   name: string
   kind: 'image' | 'document' | 'file'
   contentType: 'image/png' | 'image/jpeg' | 'image/webp' | 'text/plain'
@@ -27,7 +29,7 @@ function allowedImageType(type: string): 'image/png' | 'image/jpeg' | 'image/web
   return null
 }
 
-export async function prepareAttachment(file: File): Promise<UploadedAttachment> {
+export async function prepareAttachment(file: File, previewUrl?: string): Promise<UploadedAttachment> {
   if (file.size > MAX_FILE_BYTES) {
     throw new Error(`文件「${file.name}」超过 8 MiB 单文件上限。`)
   }
@@ -41,7 +43,7 @@ export async function prepareAttachment(file: File): Promise<UploadedAttachment>
       kind: 'image',
       contentType: imageType,
       sizeBytes: buffer.byteLength,
-      previewUrl: URL.createObjectURL(file),
+      previewUrl: previewUrl ?? URL.createObjectURL(file),
       bytes: buffer,
     }
   }
@@ -56,12 +58,37 @@ export async function prepareAttachment(file: File): Promise<UploadedAttachment>
       file,
       name: file.name,
       kind: 'document',
+      document: doc,
       contentType: 'text/plain',
       sizeBytes: encoded.byteLength,
       bytes: encoded,
     }
   }
   throw new Error(`文件「${file.name}」格式暂不支持，请上传 PNG/JPG/WebP 图片或常见文档。`)
+}
+
+export function releaseAttachments(items: UploadedAttachment[]) {
+  for (const item of items) {
+    if (item.previewUrl?.startsWith('blob:')) URL.revokeObjectURL(item.previewUrl)
+  }
+}
+
+export async function prepareChatBatch(
+  current: UploadedAttachment[],
+  selected: {file: File; path?: string; previewUrl?: string}[],
+) {
+  const added: UploadedAttachment[] = []
+  try {
+    for (const {file, path, previewUrl} of selected.slice(0, MAX_ATTACHMENTS - current.length)) {
+      const item = await prepareAttachment(file, previewUrl)
+      added.push({...item, path})
+      validateTotalAttachmentSize([...current, ...added])
+    }
+    return added
+  } catch (error) {
+    releaseAttachments(added)
+    throw error
+  }
 }
 
 export function validateTotalAttachmentSize(items: Pick<UploadedAttachment, 'sizeBytes'>[]) {

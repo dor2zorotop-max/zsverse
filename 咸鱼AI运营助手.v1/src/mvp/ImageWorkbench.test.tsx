@@ -2,7 +2,6 @@ import { quoteFields } from '../test/quote'
 import {act,fireEvent,render,screen,waitFor,within} from '@testing-library/react'
 import {beforeEach,expect,it,vi} from 'vitest'
 import {invoke} from '@tauri-apps/api/core'
-import {open} from '@tauri-apps/plugin-dialog'
 import ImageWorkbench from './ImageWorkbench'
 import Toast from './ToastViewport'
 import {dismissToast} from './toast'
@@ -11,14 +10,18 @@ import type {LibraryImage} from './libraryApi'
 import type {ChatSend,ImageConversation} from './imageChat'
 vi.mock('@tauri-apps/api/core',()=>({invoke:vi.fn()}))
 vi.mock('@tauri-apps/plugin-dialog',()=>({open:vi.fn(),save:vi.fn()}))
+const pickChatAttachments = vi.fn()
+const imageFile = (name: string) => ({name, path: 'D:/' + name, contentType: 'image/png', data:btoa(name)})
+const textFile = (name: string) => ({name, contentType: 'application/octet-stream', data:btoa('Reference: 1100')})
 let images:LibraryImage[],chats:ImageConversation[],sequence:number
 const img=(id:string):LibraryImage=>({id,name:`${id}.png`,createdAt:'2026-10-26T00:00:00Z',sizeBytes:100,missing:false,draftIds:[],metadata:{source:'ai',purpose:'reference',prompt:'产品照'}})
 function complete(input:ChatSend){if(input.attachmentPaths?.length){input={...input,imageIds:['reference']};if(!images.some(i=>i.id==='reference'))images.push({...img('reference'),metadata:{source:'imported',purpose:'reference',prompt:''}})}const c=chats.find(c=>c.id===input.sessionId)!;const id=`result-${++sequence}`;const resultIds=input.intent==='text'?Array.from({length:input.generation?.options?.count??1},(_,i)=>`${id}-${i}`):input.intent==='edit'?[id]:[];for(const resultId of resultIds)images.push(img(resultId));c.title=c.title||input.text.slice(0,22)||'图片灵感';c.messages.push({id:`u-${sequence}`,role:'user',text:input.text,status:'saved',imageIds:input.imageIds,intent:input.intent,createdAt:'',requestedCount:input.generation?.options?.count,requestedAspect:input.generation?.options?.aspect,requestedQuality:input.generation?.options?.quality},{id:`a-${sequence}`,role:'assistant',text:input.intent==='vision'?'本地 Mock 图片描述':input.intent==='chat'?'你好，这是本地 Mock 聊天回复':'',status:['text','vision','chat','edit'].includes(input.intent)?'success':'local',imageIds:resultIds.length?resultIds:input.intent==='vision'?input.imageIds:[],intent:input.intent,createdAt:''});return structuredClone(c)}
 beforeEach(()=>{
  dismissToast()
  vi.clearAllMocks();images=[];chats=[];sequence=0
- vi.mocked(open).mockResolvedValue(['D:\\reference.png'])
+ pickChatAttachments.mockResolvedValue({files:[{...imageFile('reference.png'), path:'D:\\reference.png'}]})
  vi.mocked(invoke).mockImplementation(async(command,args)=>{const a=args as Record<string,unknown>;switch(command){
+ case 'pick_chat_attachments':return pickChatAttachments()
  case 'image_chat_list':return structuredClone(chats)
  case 'image_chat_create':{const c={id:`chat-${++sequence}`,title:'',updatedAt:'',messages:[]};chats.unshift(c);return structuredClone(c)}
  case 'image_chat_send':return complete(a.input as ChatSend)
@@ -45,14 +48,30 @@ it('conversation composer sends text generation up to six without a fee dialog a
  expect(calls('image_chat_send')[0]?.[1]).toMatchObject({input:{text:'白色背景产品照',intent:'text',generation:{options:{count:6,action:'generate_from_prompt',referencePaths:[],referenceIds:[]}}}})
  expect(screen.getAllByRole('button',{name:/查看大图 result/})).toHaveLength(6);fireEvent.click(screen.getAllByRole('button',{name:/查看大图 result/})[0]!);const dialog=await screen.findByRole('dialog');expect(dialog.querySelector('textarea')).not.toBeInTheDocument();await selectOption(within(dialog).getByLabelText('关联到草稿'),'产品介绍');fireEvent.click(within(dialog).getByRole('button',{name:'关联这张图片'}));await waitFor(()=>expect(images[0]?.draftIds).toEqual(['draft-a']))
 }, 15_000)
+it('uses a single attachment control and sends the selected document once with an icon-only send button', async () => {
+  await ready()
+  pickChatAttachments.mockResolvedValueOnce({files:[textFile('QA120-01.txt')]})
+  expect(screen.queryByRole('button', {name:/添加文档|上传参考图/})).toBeNull()
+  fireEvent.click(screen.getByRole('button', {name:'添加图片或文档'}))
+  await screen.findByText('QA120-01.txt')
+  expect(calls('pick_chat_attachments')).toHaveLength(1)
+  const submit = screen.getByRole('button', {name:'发送'})
+  expect(submit.textContent).toBe('')
+  fireEvent.change(screen.getByLabelText('发送消息'), {target:{value:'只回复文件里的 Reference 数字'}})
+  fireEvent.click(submit)
+  await screen.findByText('你好，这是本地 Mock 聊天回复')
+  const {input} = calls('image_chat_send')[0]![1] as {input:ChatSend}
+  expect(input.intent).toBe('chat')
+  expect(input.text).toContain('只回复文件里的 Reference 数字')
+  expect(input.text.match(/Reference: 1100/g)).toHaveLength(1)
+})
 it('reference uploads remain local, can be removed, and persist on a local-only message without a fee or generation request',async()=>{
- await ready();fireEvent.click(screen.getByRole('button',{name:'上传参考图'}));await screen.findByAltText('reference.png');expect(calls('import_workflow_images')).toHaveLength(0)
- fireEvent.click(screen.getByRole('button',{name:'移除参考图 reference.png'}));expect(screen.queryByAltText('reference.png')).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'上传参考图'}));await screen.findByAltText('reference.png');fireEvent.click(screen.getByRole('button',{name:'只保存到对话'}));fireEvent.click(screen.getByRole('button',{name:'发送'}));await screen.findByText('图片已存入本地，未发送给模型。')
+ await ready();fireEvent.click(screen.getByRole('button',{name:'添加图片或文档'}));await screen.findByAltText('reference.png');expect(calls('import_workflow_images')).toHaveLength(0)
+ fireEvent.click(screen.getByRole('button',{name:'移除参考图 reference.png'}));expect(screen.queryByAltText('reference.png')).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'添加图片或文档'}));await screen.findByAltText('reference.png');fireEvent.click(screen.getByRole('button',{name:'只保存到对话'}));fireEvent.click(screen.getByRole('button',{name:'发送'}));await screen.findByText('图片已存入本地，未发送给模型。')
  expect(calls('image_chat_send')[0]?.[1]).toMatchObject({input:{intent:'local',imageIds:['reference'],generation:null}});expect(calls('mvp_generate_image')).toHaveLength(0)
 })
-it('explicit text-only opt-in never includes uploaded bytes in the generation payload and rejects over six references',async()=>{
- await ready();fireEvent.click(screen.getByRole('button',{name:'上传参考图'}));await screen.findByAltText('reference.png');fireEvent.click(screen.getByRole('button',{name:'仅按文字生成'}));await send('自然产品照');await screen.findByText(/已保存 \d+ 张图片/);expect(calls('image_chat_send')[0]?.[1]).toMatchObject({input:{imageIds:['reference'],intent:'text',generation:{options:{referencePaths:[],referenceIds:[]}}}})
- vi.mocked(open).mockResolvedValue(Array.from({length:7},(_,n)=>`D:\\${n}.png`));fireEvent.click(screen.getByRole('button',{name:'上传参考图'}));await screen.findByText('最多选择6张参考图片');expect(calls('reference_file_preview')).toHaveLength(1)
+it('explicit text-only opt-in never includes uploaded bytes in the generation payload',async()=>{
+ await ready();fireEvent.click(screen.getByRole('button',{name:'添加图片或文档'}));await screen.findByAltText('reference.png');fireEvent.click(screen.getByRole('button',{name:'仅按文字生成'}));await send('自然产品照');await screen.findByText(/已保存 \d+ 张图片/);expect(calls('image_chat_send')[0]?.[1]).toMatchObject({input:{imageIds:['reference'],intent:'text',generation:{options:{referencePaths:[],referenceIds:[]}}}})
 })
 it('editing dispatches directly for the selected image; switching chats cannot leak selection',async()=>{
  await ready();await send('黑色高跟鞋');await screen.findByText(/已保存 \d+ 张图片/);const first=chats[0]!.id;fireEvent.click(screen.getByRole('button',{name:'以此图继续'}));fireEvent.change(screen.getByLabelText('发送消息'),{target:{value:'改成红色，其他不变'}});fireEvent.click(screen.getByRole('button',{name:'发送'}));expect(screen.queryByRole('dialog')).not.toBeInTheDocument();await waitFor(()=>expect(calls('image_chat_send')).toHaveLength(2));expect(calls('image_chat_send')[1]?.[1]).toMatchObject({input:{intent:'edit',selectedImageId:images[0]!.id}})
@@ -79,7 +98,7 @@ it('persisted provider failure stays in its own conversation and releases its ta
 })
 
 it('uploads default to vision, never blocks on charges, preserves answers and follows up without image generation',async()=>{
- const view=await ready();fireEvent.click(screen.getByRole('button',{name:'上传参考图'}));await screen.findByAltText('reference.png');
+ const view=await ready();fireEvent.click(screen.getByRole('button',{name:'添加图片或文档'}));await screen.findByAltText('reference.png');
  fireEvent.change(screen.getByLabelText('发送消息'),{target:{value:'描述图片中的服装颜色'}});fireEvent.click(screen.getByRole('button',{name:'发送'}));
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();await screen.findByText('本地 Mock 图片描述');
  expect(calls('image_chat_send')[0]?.[1]).toMatchObject({input:{intent:'vision',attachmentPaths:['D:\\reference.png'],generation:null,vision:{confirmed:true,configToken:'vision-current'}}});
@@ -91,18 +110,22 @@ it('uploads default to vision, never blocks on charges, preserves answers and fo
 it('vision requests survive leaving the page; reject duplicates and release a failed task without leaking to another chat',async()=>{
  let resolve!:(v:ImageConversation)=>void;const original=vi.mocked(invoke).getMockImplementation()!;
  vi.mocked(invoke).mockImplementation((cmd,args)=>cmd==='image_chat_send'?new Promise(r=>{resolve=r}):original(cmd,args));
- const v=await ready();fireEvent.click(screen.getByRole('button',{name:'上传参考图'}));await screen.findByAltText('reference.png');fireEvent.change(screen.getByLabelText('发送消息'),{target:{value:'描述图片'}});fireEvent.click(screen.getByRole('button',{name:'发送'}));
+ const v=await ready();fireEvent.click(screen.getByRole('button',{name:'添加图片或文档'}));await screen.findByAltText('reference.png');fireEvent.change(screen.getByLabelText('发送消息'),{target:{value:'描述图片'}});fireEvent.click(screen.getByRole('button',{name:'发送'}));
  await waitFor(()=>expect(calls('image_chat_send')).toHaveLength(1));expect(screen.getByRole('button',{name:'停止'})).toBeEnabled();v.unmount();await ready();expect(screen.getByRole('button',{name:'停止'})).toBeEnabled();
  const first=chats[0]!;fireEvent.click(screen.getByRole('button',{name:'新建聊天'}));await waitFor(()=>expect(chats).toHaveLength(2));
  first.messages.push({id:'failed-vision',role:'assistant',text:'',status:'error',imageIds:[],intent:'vision',createdAt:'',error:{code:'VISION_HTTP_ERROR',httpStatus:403,providerError:{message:'Mock permission denied'}}});
  await act(async()=>resolve(structuredClone(first)));expect(screen.getByRole('log')).not.toHaveTextContent('Mock permission denied');
  fireEvent.change(screen.getByLabelText('发送消息'),{target:{value:'新会话'}});expect(screen.getByRole('button',{name:'发送'})).toBeEnabled();expect(calls('image_chat_send')).toHaveLength(1);
 })
-it('selects the explicit historical image for vision and rejects multiple new attachments',async()=>{
+it('selects the explicit historical image for vision and retains multiple new attachments',async()=>{
  await ready();await send('独立图片');await screen.findByText(/已保存 \d+ 张图片/);const id=images[0]!.id;
  fireEvent.click(screen.getByRole('button',{name:'询问这张图片'}));fireEvent.change(screen.getByLabelText('发送消息'),{target:{value:'描述当前图'}});fireEvent.click(screen.getByRole('button',{name:'发送'}));
  await waitFor(()=>expect(calls('image_chat_send')).toHaveLength(2));expect(calls('image_chat_send')[1]?.[1]).toMatchObject({input:{intent:'vision',selectedImageId:id,generation:null}});
- vi.mocked(open).mockResolvedValue(['D:/a.png','D:/b.png']);fireEvent.click(screen.getByRole('button',{name:'上传参考图'}));await screen.findByAltText('b.png');fireEvent.change(screen.getByLabelText('发送消息'),{target:{value:'描述两张'}});fireEvent.click(screen.getByRole('button',{name:'发送'}));await screen.findByText('图片问答每次支持一张图片，请移除多余图片');expect(calls('image_chat_send')).toHaveLength(2);
+ pickChatAttachments.mockResolvedValue({files:[imageFile('a.png'),imageFile('b.png')]})
+ fireEvent.click(screen.getByRole('button',{name:'添加图片或文档'}))
+ await screen.findByAltText('b.png')
+ expect(screen.getByAltText('a.png')).toBeInTheDocument()
+ expect(screen.getByText('2/15')).toBeInTheDocument()
 })
 
 it('ordinary greeting calls text Responses without generation confirmation or attachments',async()=>{
@@ -170,10 +193,10 @@ it('a cancelled request finishing cannot release a newer upload preparation guar
  await ready();fireEvent.change(screen.getByLabelText('发送消息'),{target:{value:'你好'}});fireEvent.click(screen.getByRole('button',{name:'发送'}))
  await waitFor(()=>expect(calls('image_chat_send')).toHaveLength(1));fireEvent.click(screen.getByRole('button',{name:'停止'}))
  await waitFor(()=>expect(screen.queryByRole('button',{name:'停止'})).not.toBeInTheDocument())
- vi.mocked(open).mockImplementation(()=>new Promise(r=>{choose=r}));fireEvent.click(screen.getByRole('button',{name:'上传参考图'}))
+ pickChatAttachments.mockImplementation(()=>new Promise(r=>{choose=r}));fireEvent.click(screen.getByRole('button',{name:'添加图片或文档'}))
  fireEvent.change(screen.getByLabelText('发送消息'),{target:{value:'下一条消息'}})
  await act(async()=>late(structuredClone(chats[0]!)))
- expect(screen.getByRole('button',{name:'发送'})).toBeDisabled();expect(screen.getByRole('button',{name:'上传参考图'})).toBeDisabled()
+ expect(screen.getByRole('button',{name:'发送'})).toBeDisabled();expect(screen.getByRole('button',{name:'添加图片或文档'})).toBeDisabled()
  await act(async()=>choose(null));expect(screen.getByRole('button',{name:'发送'})).toBeEnabled()
 })
 
@@ -250,7 +273,7 @@ it('fixed high travels through IPC, survives reload and applies to a new chat wi
 it('default high quality is never attached to ordinary chat, vision or image edit requests',async()=>{
  await ready();fireEvent.click(screen.getByRole('button',{name:'生成选项'}));expect(screen.queryByLabelText('生图质量')).not.toBeInTheDocument();expect(screen.getByText('文生图默认请求高质量参数（high），实际处理以服务商为准。')).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'生成选项'}))
  fireEvent.change(screen.getByLabelText('发送消息'),{target:{value:'你好'}});fireEvent.click(screen.getByRole('button',{name:'发送'}));await screen.findByText('你好，这是本地 Mock 聊天回复')
- fireEvent.click(screen.getByRole('button',{name:'上传参考图'}));await screen.findByAltText('reference.png')
+ fireEvent.click(screen.getByRole('button',{name:'添加图片或文档'}));await screen.findByAltText('reference.png')
  fireEvent.change(screen.getByLabelText('发送消息'),{target:{value:'请描述这张图片'}});fireEvent.click(screen.getByRole('button',{name:'发送'}));await screen.findByText('本地 Mock 图片描述')
  fireEvent.change(screen.getByLabelText('发送消息'),{target:{value:'把图片背景改成白色'}});fireEvent.click(screen.getByRole('button',{name:'发送'}));await screen.findByText('已保存 1 张图片')
  const inputs=calls('image_chat_send').map(c=>(c[1] as {input:ChatSend}).input)
@@ -443,7 +466,7 @@ it.each([
  expect(screen.getByText(summary)).toBeInTheDocument()
  fireEvent.click(screen.getByRole('button',{name:'发送'}));await screen.findByText('请先上传或选择当前对话中的图片')
  expect(calls('image_chat_send')).toHaveLength(0)
- fireEvent.click(screen.getByRole('button',{name:'上传参考图'}));await screen.findByAltText('reference.png')
+ fireEvent.click(screen.getByRole('button',{name:'添加图片或文档'}));await screen.findByAltText('reference.png')
  expect(screen.getByText(intent==='vision'?'图片问答 · 发送1张图片':'图片编辑 · 1 张')).toBeInTheDocument()
  fireEvent.click(screen.getByRole('button',{name:'发送'}))
  await screen.findByText(intent==='vision'?'本地 Mock 图片描述':'已保存 1 张图片')
@@ -510,6 +533,73 @@ it('managed image route displays and sends high even without desktop supplier co
  expect(calls('image_chat_send')[0]?.[1]).toMatchObject({input:{intent:'text',generation:{configToken:'managed',options:{quality:'high',count:1,aspect:'3:4'}}}})
 })
 
+it('preserves image + 14 documents and sends exactly the ordered quoted IDs after removing and replacing one', async () => {
+ vi.resetModules()
+ vi.doMock('../appMode',()=>({PERSONAL_API:false,APP_MODE:'production',MODE_LABEL:'生产模式',APP_VERSION:'1.0.21'}))
+ try {
+  const {default:ManagedWorkbench} = await import('./ImageWorkbench')
+  const {invoke:mockedInvoke} = await import('@tauri-apps/api/core')
+  const snapshot={
+   status:'connected_cloud',testMode:false,email:'cloud@example.test',requestScope:'r'.repeat(64),
+   credits:{available:100,frozen:0,consumed:0,expiringSoon:0,expiringAt:null},
+   hostedCredits:{source:'alipay_ai_pay',available:100,quotaUnit:'POINT',frozen:0,consumed:0,recharged:100,aiConsumptionEnabled:true,commercial:true},
+   subscription:{status:'none'},
+   catalog:{products:[],pricing:[{operation:'text_chat',version:'v1',reserve:5}]},
+   taskAccess:{text_chat:{operation:'text_chat',...quoteFields(5,'hosted'),enabled:true,source:'hosted',availableCredits:100,reserve:null,blockedReason:null,ruleVersion:'v1'}},
+   ledger:{entries:[]},orders:{entries:[]},tasks:{entries:[]},lottery:{available:false},lotteryHistory:{entries:[]},
+  }
+  const original = vi.mocked(mockedInvoke).getMockImplementation()!
+  const uploads = new Map<string, string>()
+  const quotes: string[][] = []
+  const documents = Array.from({length:14}, (_,i) => textFile('doc'+i+'.txt'))
+  pickChatAttachments.mockResolvedValueOnce({files:[imageFile('photo.png')]})
+    .mockResolvedValueOnce({files:documents}).mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({files:[textFile('last.txt')]})
+  vi.mocked(mockedInvoke).mockImplementation(async (cmd,args) => {
+    if (cmd === 'billing_status') return {status:'connected_cloud',testMode:false}
+    if (cmd === 'billing_snapshot') return snapshot
+    if (cmd === 'image_chat_vision_capability') return {available:true,model:'gpt-5.5',configToken:'managed'}
+    if (cmd === 'billing_wallet_request') {
+      const {input} = args as {input:{payload:{desktop:{attachmentIds:string[]}}}}
+      quotes.push(input.payload.desktop.attachmentIds)
+      return {...snapshot.taskAccess.text_chat,reserve:5}
+    }
+    if (cmd === 'upload_chat_attachment') {
+      const {id} = args as {id:string}
+      if (!uploads.has(id)) uploads.set(id,crypto.randomUUID())
+      return uploads.get(id)
+    }
+    return original(cmd,args)
+  })
+  render(<ManagedWorkbench onSettings={vi.fn()}/>)
+  const add = await screen.findByRole('button',{name:'添加图片或文档'})
+  fireEvent.click(add)
+  await screen.findByAltText('photo.png')
+  fireEvent.click(add)
+  await screen.findByText('15/15')
+  expect(add).toBeDisabled()
+  fireEvent.click(screen.getByRole('button',{name:'移除 doc6.txt'}))
+  fireEvent.click(add)
+  await waitFor(()=>expect(add).toBeEnabled())
+  expect(screen.getByText('14/15')).toBeInTheDocument()
+  fireEvent.click(add)
+  await screen.findByText('15/15')
+  const names = ['photo.png',...documents.filter((_,i)=>i!==6).map(file=>file.name),'last.txt']
+  expect(screen.getAllByRole('listitem').map(el=>el.title).filter(Boolean)).toEqual(names)
+  fireEvent.change(screen.getByLabelText('发送消息'),{target:{value:'核对附件'}})
+  const send = screen.getByRole('button',{name:'发送'})
+  await waitFor(()=>expect(quotes.length).toBe(1))
+  fireEvent.click(send)
+  await waitFor(()=>expect(calls('image_chat_send')).toHaveLength(1))
+  const ids = [...uploads.values()]
+  expect([...uploads.keys()].map(id=>id.split(':')[0])).toEqual(names)
+  expect(quotes).toEqual([ids,ids])
+  expect(calls('image_chat_send')[0]?.[1]).toMatchObject({input:{intent:'chat',attachmentIds:ids,imageIds:[],attachmentPaths:[]}})
+ } finally {
+  vi.doUnmock('../appMode')
+  vi.resetModules()
+ }
+})
 it('managed desktop double-click within 140ms during slow re-quote sends at most 1 re-quote and 1 image_chat_send',async()=>{
  vi.resetModules()
  vi.doMock('../appMode',()=>({PERSONAL_API:false,APP_MODE:'production',MODE_LABEL:'生产模式',APP_VERSION:'1.0.21'}))

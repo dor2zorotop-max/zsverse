@@ -87,6 +87,8 @@ impl Mode {
                 | "import_image"
                 | "image_preview"
                 | "reference_file_preview"
+                | "pick_chat_attachments"
+                | "upload_chat_attachment"
                 | "link_image"
                 | "delete_image"
                 | "image_download_name"

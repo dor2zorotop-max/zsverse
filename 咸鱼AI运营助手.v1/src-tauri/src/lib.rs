@@ -6,6 +6,7 @@ pub mod billing;
 mod bootstrap;
 mod browser;
 mod chat;
+mod chat_picker;
 mod commands;
 mod credentials;
 mod daily_operations;
@@ -75,6 +76,8 @@ pub fn run() {
                 .build(),
         )
         .manage(app_state)
+        .manage(chat_picker::PendingDrop::default())
+        .on_window_event(chat_picker::record_drop)
         .setup(move |app| {
             let mode = app_mode::current();
             let title = if mode == app_mode::Mode::Production {
@@ -163,6 +166,8 @@ pub fn run() {
                 mvp_library::import_image,
                 mvp_library::image_preview,
                 mvp_library::reference_file_preview,
+                chat_picker::pick_chat_attachments,
+                chat_picker::upload_chat_attachment,
                 mvp_library::link_image,
                 mvp_library::delete_image,
                 mvp_library::generation::mvp_image_capability,

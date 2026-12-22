@@ -6,7 +6,7 @@ import {libraryError,libraryApi} from './libraryApi'
 import {tx} from './locale'
 export type ImageMessage={id:string;role:'user'|'assistant';createdAt:string;text:string;status:string;imageIds:string[];selectedImageId?:string|null;intent:string;error?:unknown;context?:string|null;constraints?:string;version?:number;requestId?:string;replyTo?:string;replacesMessageId?:string;requestedCount?:number;requestedAspect?:string;requestedQuality?:'low'|'medium'|'high'}
 export type ImageConversation={id:string;title:string;updatedAt:string;messages:ImageMessage[]}
-export type ChatSend={quoteId?:string;sessionId:string;text:string;intent:'text'|'local'|'reference'|'edit'|'vision'|'chat';requestId?:string;replacesMessageId?:string;attachmentPaths?:string[];vision?:{confirmed:boolean;configToken:string};imageIds:string[];selectedImageId?:string;constraints:string;generation?:Parameters<typeof libraryApi.generateImage>[0]|null}
+export type ChatSend={quoteId?:string;sessionId:string;text:string;intent:'text'|'local'|'reference'|'edit'|'vision'|'chat';requestId?:string;replacesMessageId?:string;attachmentPaths?:string[];attachmentIds?:string[];vision?:{confirmed:boolean;configToken:string};imageIds:string[];selectedImageId?:string;constraints:string;generation?:Parameters<typeof libraryApi.generateImage>[0]|null}
 export type VisionCapability={available:boolean;model:string;endpoint:string;configToken:string}
 export const chatApi={
  visionCapability:()=>invoke<VisionCapability>('image_chat_vision_capability'),
