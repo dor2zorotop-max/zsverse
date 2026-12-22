@@ -19,6 +19,7 @@ import { documentPrompt, isDocumentFile, type AttachedDocument } from '../compon
 import { readDocument } from '../components/readDocument'
 import { ZsAssistantMenu } from '../components/ZsAssistantMenu'
 import { AssistantComposer, type ComposerAttachment } from '../components/AssistantComposer'
+import { MessageCopy } from '../components/MessageCopy'
 import { BillingErrorNotice, blockedReasonMessage, normalizeBlockedReason, resolveBillingBlockReason } from '../components/BillingErrorNotice'
 import { accountApi, assetsApi, createTask, http, post, quoteTask, type AiTask } from './api'
 import { continueText, linkTask, listConversations, saveConversation, type ConversationEntry, type Turn } from './conversations'
@@ -553,10 +554,11 @@ export function AssistantView({ displayName }: { displayName?: string }) {
               const hasPriorContent = Boolean(response?.result?.text || response?.result?.images?.length)
               return (
                 <article className="zv-chat-turn" key={turn.taskId}>
-                  <div className="zv-user-bubble">{turn.prompt}</div>
+                  <div className="zv-user-bubble">{turn.prompt}<MessageCopy text={turn.prompt} fromUser /></div>
                   {!isCurrent && hasPriorContent && (
                     <div className="zv-ai-bubble">
                       <span className="zv-ai-meta">{operationLabel(turn.operation)}</span>
+                      {response?.result?.text && <MessageCopy text={response.result.text} />}
                       {response?.result?.text && <p className="zv-output-text">{response.result.text}</p>}
                       <TurnPokerImages task={response} onReference={handleUseReference} />
                     </div>
@@ -569,6 +571,7 @@ export function AssistantView({ displayName }: { displayName?: string }) {
               <div className="zv-ai-bubble current">
                 <div className="zv-ai-meta-row">
                   <span className="zv-ai-meta">{operationLabel(task.operation)}</span>
+                  {task.result?.text && <MessageCopy key={task.id} text={task.result.text} />}
                   {task.result?.simulated && <Tag>{uiLabel('预览结果')}</Tag>}
                 </div>
 

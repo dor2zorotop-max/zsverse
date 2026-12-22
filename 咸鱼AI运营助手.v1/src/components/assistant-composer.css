@@ -31,6 +31,55 @@
   background: color-mix(in srgb, var(--zv-accent, #1677ff) 5%, var(--zv-bg-elevated, #ffffff));
 }
 
+/* LeiBox surface, keeping the editable textarea in the native document. */
+:is(.zv-assistant-composer-wrap, .zs-chat-input) .zs-native-composer {
+  --composer-shadow: 31 38 48;
+  padding: 14px 16px 12px;
+  border: 1px solid rgb(var(--composer-shadow) / 10%);
+  border-radius: 24px;
+  box-shadow: 0 8px 24px rgb(var(--composer-shadow) / 9%);
+  transition: box-shadow 200ms ease, border-color 200ms ease, translate 200ms ease;
+}
+[data-theme="dark"] :is(.zv-assistant-composer-wrap, .zs-chat-input) .zs-native-composer {
+  --composer-shadow: 0 0 0;
+  border-color: rgb(255 255 255 / 14%);
+  background: rgb(26 34 49 / 98%);
+}
+:is(.zv-assistant-composer-wrap, .zs-chat-input) .zs-native-composer:focus-within {
+  border-color: color-mix(in srgb, var(--zv-accent, #1677ff) 40%, transparent);
+  box-shadow: 0 10px 30px rgb(var(--composer-shadow) / 13%);
+}
+:is(.zv-assistant-composer-wrap, .zs-chat-input) .zs-native-composer.is-drag-over {
+  border: 1px dashed var(--zv-accent, #1677ff);
+}
+:is(.zv-assistant-composer-wrap, .zs-chat-input) .zs-native-composer-bar {
+  border: 0;
+  padding-top: 2px;
+}
+:is(.zv-assistant-composer-wrap, .zs-chat-input) .zs-composer-send-btn {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
+:is(.zv-assistant-composer-wrap, .zs-chat-input) .zs-composer-send-btn span {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.zv-assistant-composer-wrap, .zs-chat-input) .zs-native-composer {
+    animation: zs-composer-appear 260ms ease-out;
+  }
+  :is(.zv-assistant-composer-wrap, .zs-chat-input) .zs-native-composer:focus-within {
+    translate: 0 -3px;
+  }
+}
+@keyframes zs-composer-appear {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 /* Codex-style compact inline attachment chips inside the composer */
 .zs-composer-attachments {
   display: flex;

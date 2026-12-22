@@ -1,0 +1,31 @@
+.zs-message-copy {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  margin-inline-start: 6px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: inherit;
+  opacity: .74;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  user-select: none;
+}
+.zs-message-copy:hover, .zs-message-copy:focus-visible {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.zs-message-copy span {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.zv-user-bubble, .zv-output-text, .chat-message p {
+  user-select: text;
+  -webkit-user-select: text;
+}

@@ -269,6 +269,7 @@ export function AssistantComposer({
             type={!onStop && submitType === 'submit' ? 'submit' : 'button'}
             className={`zs-composer-send-btn${onStop ? ' is-stop' : ''}`}
             aria-label={sendLabel}
+            title={sendLabel}
             disabled={!onStop && (busy || sendDisabled)}
             onClick={() => {
               if (onStop) onStop()

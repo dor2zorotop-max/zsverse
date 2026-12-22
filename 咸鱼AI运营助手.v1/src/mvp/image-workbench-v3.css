@@ -198,26 +198,8 @@
   box-shadow: var(--zv-shadow-sm, 0 6px 18px rgba(18, 72, 150, 0.08));
 }
 
-/* Glacial Silver Prism Frost Composer (#10) */
 .conversation-workbench.zv-desk-assistant .chat-composer {
   position: relative;
-  border-radius: 22px;
-  padding: 12px 14px 10px;
-  background: var(--zv-bg-elevated, #ffffff);
-  border: 1.5px solid rgba(36, 132, 255, 0.24);
-  box-shadow: 0 12px 32px rgba(18, 72, 150, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  transition: border-color 200ms ease, box-shadow 200ms ease;
-}
-
-[data-theme="dark"] .conversation-workbench.zv-desk-assistant .chat-composer {
-  background: rgba(18, 28, 48, 0.92);
-  border-color: rgba(92, 180, 255, 0.34);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
-}
-
-.conversation-workbench.zv-desk-assistant .chat-composer:focus-within {
-  border-color: var(--zv-accent, #1264d1);
-  box-shadow: 0 16px 40px rgba(18, 100, 209, 0.16), 0 0 0 4px var(--zv-accent-soft, rgba(18, 100, 209, 0.12));
 }
 
 .conversation-workbench.zv-desk-assistant .chat-composer textarea {
