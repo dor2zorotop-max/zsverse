@@ -1,1 +1,0 @@
-DROP TABLE captcha_registration_receipts;

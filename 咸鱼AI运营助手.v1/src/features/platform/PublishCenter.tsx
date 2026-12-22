@@ -1,0 +1,565 @@
+import { Button } from '../../components/GlassControls'
+import { label as uiLabel } from '../../web/siteLocale'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { ArrowDown, ArrowUp, Settings } from 'lucide-react'
+import { Alert, Checkbox, Empty, Tag } from 'antd'
+import { mvpApi, type Draft } from '../../mvp/api'
+import { libraryApi, type LibraryImage } from '../../mvp/libraryApi'
+import { libraryImage } from '../../mvp/imageWorkflow'
+import ImageThumbnail from '../../mvp/ImageThumbnail'
+import ImageImport from '../../mvp/ImageImport'
+import Analysis from './Analysis'
+import { platformRequest, publishLabels, platformLabel, date, type PublishRecord, type Platform } from './api'
+import { platformBlockMessage, usePlatformAccess } from './PlatformConnections'
+import { useAction, Pager } from './shared'
+
+const nextStates: Record<string, string[]> = {
+  draft: ['review', 'manual'],
+  review: ['ready', 'draft', 'manual'],
+  ready: ['publishing', 'manual', 'review'],
+  publishing: ['published', 'failed', 'manual'],
+  failed: ['review', 'ready'],
+  manual: ['review', 'ready'],
+  published: [],
+}
+
+export type PublishStorage = {
+  drafts: Pick<typeof mvpApi, 'list' | 'save'>
+  images: Pick<typeof libraryApi, 'images' | 'link' | 'preview' | 'exportPackage' | 'openFolder' | 'openPlatform'>
+  Thumbnail: ComponentType<{ image: LibraryImage }>
+  Import: ComponentType<{ onImported: (items: LibraryImage[]) => void }>
+}
+
+const desktopStorage: PublishStorage = {
+  drafts: mvpApi,
+  images: libraryApi,
+  Thumbnail: ImageThumbnail,
+  Import: ImageImport,
+}
+
+export default function PublishCenter({
+  storage = desktopStorage,
+  initialPlatform = 'xiaohongshu',
+  onOpenSettings,
+}: {
+  storage?: PublishStorage
+  initialPlatform?: Platform
+  onOpenSettings?: () => void
+}) {
+  const { drafts: mvpApi, images: libraryApi, Thumbnail, Import } = storage
+  const platformAccess = usePlatformAccess()
+  const a = useAction()
+  const [drafts, setDrafts] = useState<Draft[]>([])
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const [platform, setPlatform] = useState<Platform>(initialPlatform)
+  const [fields, setFields] = useState({ category: '', price: '', specifications: '', keywords: '' })
+  const [images, setImages] = useState<LibraryImage[]>([])
+  const [chosen, setChosen] = useState<string[]>([])
+  const [sizes, setSizes] = useState<Record<string, string>>({})
+  const [records, setRecords] = useState<PublishRecord[]>([])
+  const [page, setPage] = useState(0)
+  const [record, setRecord] = useState<PublishRecord | null>(null)
+  const [bundle, setBundle] = useState<Awaited<ReturnType<typeof libraryApi.exportPackage>> | null>(null)
+  const [checked, setChecked] = useState(false)
+  const [url, setUrl] = useState('')
+  const [confirmed, setConfirmed] = useState(false)
+  const key = useRef(crypto.randomUUID())
+
+  const targetAccess = platformAccess.getState(platform)
+  const recordAccess = record ? platformAccess.getState(record.document.platform) : null
+
+  async function loadRecords() {
+    const r = await platformRequest<{ entries: PublishRecord[] }>({ action: 'publish_list', offset: page * 20 })
+    if (!r || !Array.isArray(r.entries)) throw new Error(uiLabel('发布服务响应无效'))
+    setRecords(r.entries)
+  }
+
+  useEffect(() => {
+    void a.run(async () => {
+      const d = await mvpApi.list()
+      const i = await libraryApi.images()
+      setDrafts(d)
+      setImages(i.filter(libraryImage))
+      await loadRecords()
+    })
+  }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  function dirty() {
+    setConfirmed(false)
+    setUrl('')
+    setRecord(null)
+    setBundle(null)
+    setChecked(false)
+    key.current = crypto.randomUUID()
+  }
+
+  function moveImage(id: string, offset: number) {
+    setChosen(items => {
+      const position = items.indexOf(id)
+      const destination = position + offset
+      if (position < 0 || destination < 0 || destination >= items.length) return items
+      const next = [...items]
+      next.splice(position, 1)
+      next.splice(destination, 0, id)
+      return next
+    })
+    dirty()
+  }
+
+  useEffect(() => {
+    let active = true
+    for (const id of chosen) {
+      if (sizes[id]) continue
+      void libraryApi
+        .preview(id, false)
+        .then(
+          src =>
+            new Promise<string>(resolve => {
+              const im = new Image()
+              im.onload = () => resolve(`${im.naturalWidth} × ${im.naturalHeight}`)
+              im.onerror = () => resolve('无法读取')
+              im.src = src
+            }),
+        )
+        .then(size => {
+          if (active) setSizes(s => ({ ...s, [id]: size }))
+        })
+        .catch(() => {
+          if (active) setSizes(s => ({ ...s, [id]: '无法读取' }))
+        })
+    }
+    return () => {
+      active = false
+    }
+  }, [chosen, sizes, libraryApi])
+
+  function assertTargetPlatformAllowed(targetPlatform: Platform) {
+    const check = platformAccess.verifyAction(targetPlatform)
+    if (!check.allowed) {
+      throw new Error(check.message)
+    }
+  }
+
+  async function save() {
+    if (!draft) return
+    assertTargetPlatformAllowed(platform)
+    const d = { ...draft, platform, updatedAt: new Date().toISOString() }
+    await mvpApi.save(d)
+    const r = await platformRequest<PublishRecord>({
+      action: 'publish_save',
+      key: key.current,
+      document: {
+        draftId: d.id,
+        platform,
+        title: d.title,
+        body: d.body,
+        tags: d.tags,
+        sellingPoints: d.sellingPoints,
+        ...fields,
+        imageIds: chosen,
+        imageDimensions: chosen.map(id => sizes[id] ?? 'UNKNOWN'),
+      },
+    })
+    setRecord(r)
+    setUrl('')
+    setConfirmed(false)
+    await loadRecords()
+    a.setNotice(uiLabel('草稿与发布记录已保存，等待人工发布。'))
+  }
+
+  const badImages = chosen.some(id => images.find(i => i.id === id)?.missing || !sizes[id] || sizes[id] === '无法读取')
+
+  return (
+    <div className="platform-page">
+      {a.feedback}
+      {!targetAccess.allowed && (
+        <Alert
+          type="warning"
+          showIcon
+          role="alert"
+          title={platformBlockMessage(platform, targetAccess.status)}
+          action={
+            onOpenSettings ? (
+              <Button size="small" type="primary" icon={<Settings size={13} />} onClick={onOpenSettings}>
+                前往系统设置确认
+              </Button>
+            ) : undefined
+          }
+        />
+      )}
+      <div className="platform-split">
+        <section>
+          <h2>{uiLabel('准备内容')}</h2>
+          <div className="platform-grid">
+            <label>
+              {uiLabel('从已有草稿选择')}
+              <select
+                aria-label={uiLabel('选择发布草稿')}
+                value={draft?.id ?? ''}
+                onChange={e => {
+                  const d = drafts.find(v => v.id === e.target.value)
+                  setDraft(d ? { ...d } : null)
+                  setFields({ category: '', price: '', specifications: '', keywords: '' })
+                  if (d) setPlatform(d.platform)
+                  const linked = d ? images.filter(i => i.draftIds.includes(d.id)).map(i => i.id) : []
+                  const ordered = d?.cloudAssetIds ?? d?.referenceImages?.map(ref => ref.id) ?? []
+                  setChosen([...new Set([...ordered.filter(id => linked.includes(id)), ...linked])])
+                  dirty()
+                }}
+              >
+                <option value="">{uiLabel('请选择草稿')}</option>
+                {drafts.map(d => (
+                  <option key={d.id} value={d.id}>
+                    {d.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {uiLabel('发布平台')}
+              <select
+                aria-label={uiLabel('发布平台')}
+                value={platform}
+                onChange={e => {
+                  setPlatform(e.target.value as Platform)
+                  dirty()
+                }}
+              >
+                <option value="xiaohongshu">{uiLabel('小红书')}</option>
+                <option value="xianyu">{uiLabel('闲鱼')}</option>
+                <option value="douyin">{uiLabel('抖音')}</option>
+              </select>
+            </label>
+          </div>
+          {!draft ? (
+            <Empty description={uiLabel('先在内容创作或模板库准备草稿，再到这里整理发布')} />
+          ) : (
+            <>
+              <label>
+                {uiLabel('商品 / 帖子标题')}
+                <input
+                  aria-label={uiLabel('发布标题')}
+                  maxLength={300}
+                  value={draft.title}
+                  onChange={e => {
+                    setDraft({ ...draft, title: e.target.value })
+                    dirty()
+                  }}
+                />
+              </label>
+              <label>
+                {uiLabel('正文 / 商品描述')}
+                <textarea
+                  rows={8}
+                  value={draft.body}
+                  onChange={e => {
+                    setDraft({ ...draft, body: e.target.value })
+                    dirty()
+                  }}
+                />
+              </label>
+              <label>
+                {uiLabel('话题标签')}
+                <input
+                  value={draft.tags}
+                  onChange={e => {
+                    setDraft({ ...draft, tags: e.target.value })
+                    dirty()
+                  }}
+                />
+              </label>
+              <Button
+                onClick={() => {
+                  setDraft({
+                    ...draft,
+                    body: draft.body
+                      .split('\n')
+                      .map(l => l.trim())
+                      .join('\n')
+                      .replace(/\n{3,}/g, '\n\n'),
+                    tags: draft.tags
+                      .split(/[\s,，]+/)
+                      .filter(Boolean)
+                      .map(s => (s.startsWith('#') ? s : `#${s}`))
+                      .join(' '),
+                  })
+                  dirty()
+                }}
+              >
+                {uiLabel('整理段落与标签格式')}
+              </Button>
+              {platform === 'xianyu' && (
+                <div className="platform-grid">
+                  {(['category', 'price', 'specifications', 'keywords'] as const).map((k, i) => (
+                    <label key={k}>
+                      {['商品分类', '商品价格（元）', '商品规格', '搜索关键词'][i]}
+                      <input
+                        value={fields[k]}
+                        type={k === 'price' ? 'number' : 'text'}
+                        min={0}
+                        onChange={e => {
+                          setFields({ ...fields, [k]: e.target.value })
+                          dirty()
+                        }}
+                      />
+                    </label>
+                  ))}
+                  <label>
+                    {uiLabel('商品亮点')}
+                    <textarea
+                      value={draft.sellingPoints}
+                      onChange={e => {
+                        setDraft({ ...draft, sellingPoints: e.target.value })
+                        dirty()
+                      }}
+                    />
+                  </label>
+                </div>
+              )}
+              <div className="platform-actions">
+                <Button
+                  type="primary"
+                  disabled={a.busy || !targetAccess.allowed || !draft.title.trim() || !draft.body.trim()}
+                  onClick={() => void a.run(save)}
+                >
+                  {uiLabel('保存发布准备')}
+                </Button>
+              </div>
+              {record && <Analysis key={record.id} target={record.id} kinds={['title', 'tags']} />}
+              <p className="platform-note">{uiLabel('审核 AI 建议后再发布。')}</p>
+            </>
+          )}
+        </section>
+        <section>
+          <h2>{uiLabel('{platform}内容预览').replace('{platform}', platformLabel(platform))}</h2>
+          {draft && (
+            <>
+              <h3>{draft.title}</h3>
+              {chosen[0] && images.find(i => i.id === chosen[0]) && <Thumbnail image={images.find(i => i.id === chosen[0])!} />}
+              <div className="platform-preview">{draft.body}</div>
+              <p>{draft.tags}</p>
+              {platform === 'xianyu' && (
+                <p>
+                  {fields.category} · ¥{fields.price || '待填写'}
+                  <br />
+                  {fields.specifications}
+                  <br />
+                  {draft.sellingPoints}
+                  <br />
+                  {fields.keywords}
+                </p>
+              )}
+            </>
+          )}
+          <h3>{uiLabel('图片准备 · {n} 张').replace('{n}', String(chosen.length))}</h3>
+          <p className="platform-note">{uiLabel('首张为封面。')}</p>
+          <Import
+            onImported={items => {
+              setImages(old => [...items, ...old.filter(i => !items.some(n => n.id === i.id))])
+              dirty()
+            }}
+          />
+          <div className="platform-images">
+            {[...chosen.flatMap(id => images.filter(i => i.id === id)), ...images.filter(i => !chosen.includes(i.id))].map(i => (
+              <div key={i.id} className="publish-image">
+                <Thumbnail image={i} />
+                <Checkbox
+                  checked={chosen.includes(i.id)}
+                  disabled={i.missing}
+                  onChange={e => {
+                    setChosen(ids => (e.target.checked ? [...ids, i.id] : ids.filter(id => id !== i.id)))
+                    dirty()
+                  }}
+                >
+                  {i.name}
+                </Checkbox>
+                {chosen.includes(i.id) && (
+                  <>
+                    <small>{sizes[i.id] ?? '读取尺寸中…'}</small>
+                    <Button
+                      aria-label={`上移 ${i.name}`}
+                      title={uiLabel('上移')}
+                      icon={<ArrowUp size={15} />}
+                      disabled={chosen[0] === i.id}
+                      onClick={() => moveImage(i.id, -1)}
+                    />
+                    <Button
+                      aria-label={`下移 ${i.name}`}
+                      title={uiLabel('下移')}
+                      icon={<ArrowDown size={15} />}
+                      disabled={chosen.at(-1) === i.id}
+                      onClick={() => moveImage(i.id, 1)}
+                    />
+                    <Button
+                      onClick={() => {
+                        setChosen(ids => [i.id, ...ids.filter(id => id !== i.id)])
+                        dirty()
+                      }}
+                    >
+                      {uiLabel('设为封面')}
+                    </Button>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+      <section>
+        <h2>{uiLabel('发布前检查与交付')}</h2>
+        <ol>
+          <li>{uiLabel('检查标题、正文、话题、商品价格与规格。')}</li>
+          <li>{uiLabel('确认图片版权、封面、数量与尺寸，在平台核对最终排版。')}</li>
+          <li>{uiLabel('确认生成内容标识、平台规则和事实真实性。')}</li>
+          <li>{uiLabel('手动上传并由你点击发布，返回记录结果。')}</li>
+        </ol>
+        <Checkbox checked={checked} onChange={e => setChecked(e.target.checked)}>
+          {uiLabel('我已检查内容和图片，理解仍需在官方平台确认')}
+        </Checkbox>
+        {(chosen.length > 9 || badImages) && (
+          <Alert type="warning" title={uiLabel('图片超过工作台建议数量或尺寸无法读取，请调整后再生成发布包。')} />
+        )}
+        <div className="platform-actions">
+          <Button
+            disabled={a.busy || !targetAccess.allowed || !draft || !checked || badImages || chosen.length > 9}
+            onClick={() =>
+              void a.run(async () => {
+                if (!draft) return
+                assertTargetPlatformAllowed(platform)
+                await save()
+                const body =
+                  platform === 'xianyu'
+                    ? `${draft.body}\n\n商品分类：${fields.category}\n价格：${fields.price} 元\n规格：${fields.specifications}\n亮点：${draft.sellingPoints}\n关键词：${fields.keywords}`
+                    : draft.body
+                const exportDraft = { ...draft, id: crypto.randomUUID(), platform, title: draft.title, body }
+                await mvpApi.save(exportDraft)
+                for (const id of chosen) await libraryApi.link(id, exportDraft.id, true)
+                setBundle(await libraryApi.exportPackage(exportDraft.id, platform, chosen))
+                a.setNotice(uiLabel('发布包已生成，包含最终文案和选中图片。未向平台提交。'))
+              })
+            }
+          >
+            {uiLabel('生成最终发布包')}
+          </Button>
+          <Button
+            disabled={!draft}
+            onClick={() =>
+              void a.run(async () => {
+                await navigator.clipboard.writeText(draft!.title)
+                a.setNotice(uiLabel('标题已复制'))
+              })
+            }
+          >
+            {uiLabel('复制标题')}
+          </Button>
+          <Button
+            disabled={!bundle}
+            onClick={() =>
+              void a.run(async () => {
+                await navigator.clipboard.writeText(bundle!.text)
+                a.setNotice(uiLabel('最终正文已复制'))
+              })
+            }
+          >
+            {uiLabel('复制最终文案')}
+          </Button>
+          <Button disabled={!bundle} onClick={() => void a.run(() => libraryApi.openFolder(bundle!.directory))}>
+            {uiLabel('打开发布包')}
+          </Button>
+          <Button
+            disabled={!bundle || !targetAccess.allowed}
+            onClick={() =>
+              void a.run(async () => {
+                assertTargetPlatformAllowed(platform)
+                await libraryApi.openPlatform(platform)
+              })
+            }
+          >
+            {uiLabel('打开官方平台')}
+          </Button>
+        </div>
+        {bundle && (
+          <p role="status">
+            {bundle.imageCount} 张图片 · {bundle.directory}
+          </p>
+        )}
+      </section>
+      <section>
+        <h2>{uiLabel('发布任务记录')}</h2>
+        {!records.length && <Empty description={uiLabel('暂无发布记录')} />}
+        {records.map(r => {
+          const rAccess = platformAccess.getState(r.document.platform)
+          return (
+            <article key={r.id}>
+              <h3>{r.document.title}</h3>
+              <Tag>{platformLabel(r.document.platform)}</Tag>
+              <Tag>{publishLabels[r.state]}</Tag>
+              {!rAccess.allowed && <Tag color="gold">未确认平台（已拦截变更）</Tag>}
+              <small>
+                {r.id} · {date(r.created_at)}
+              </small>
+              <Button
+                onClick={() => {
+                  setRecord(r)
+                  setConfirmed(false)
+                  setUrl('')
+                }}
+              >
+                {uiLabel('管理此记录')}
+              </Button>
+            </article>
+          )
+        })}
+        <Pager page={page} total={page * 20 + records.length + (records.length === 20 ? 1 : 0)} onChange={setPage} />
+        {record && (
+          <section>
+            <h3>
+              状态：{publishLabels[record.state]} · {record.document.title}
+            </h3>
+            {recordAccess && !recordAccess.allowed && (
+              <Alert
+                type="warning"
+                showIcon
+                role="alert"
+                title={platformBlockMessage(record.document.platform, recordAccess.status)}
+                action={
+                  onOpenSettings ? (
+                    <Button size="small" type="primary" icon={<Settings size={13} />} onClick={onOpenSettings}>
+                      前往系统设置确认
+                    </Button>
+                  ) : undefined
+                }
+              />
+            )}
+            <label>
+              {uiLabel('官方发布链接（可选）')}
+              <input value={url} onChange={e => setUrl(e.target.value)} />
+            </label>
+            <Checkbox checked={confirmed} onChange={e => setConfirmed(e.target.checked)}>
+              {uiLabel('我确认下方结果')}
+            </Checkbox>
+            <div className="platform-actions">
+              {(nextStates[record.state] ?? []).map(state => (
+                <Button
+                  key={state}
+                  disabled={a.busy || !recordAccess?.allowed || (['published', 'failed'].includes(state) && !confirmed)}
+                  onClick={() =>
+                    void a.run(async () => {
+                      assertTargetPlatformAllowed(record.document.platform)
+                      await platformRequest({ action: 'publish_state', id: record.id, state, url, confirmed })
+                      setRecord({ ...record, state })
+                      setConfirmed(false)
+                      await loadRecords()
+                    })
+                  }
+                >
+                  记录为{publishLabels[state]}
+                </Button>
+              ))}
+            </div>
+          </section>
+        )}
+      </section>
+    </div>
+  )
+}

@@ -1,0 +1,35 @@
+@import '../../public/brand/tokens.css';
+
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  --workspace-feedback: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  --studio-bg: var(--zv-bg);
+  --studio-surface: var(--zv-bg-elevated);
+  --studio-panel: var(--zv-bg-glass-strong);
+  --studio-text: var(--zv-ink);
+  --studio-ink: var(--zv-ink);
+  --studio-muted: var(--zv-ink-secondary);
+  --studio-line: var(--zv-border);
+  --studio-accent: var(--zv-accent);
+  --studio-brand: var(--zv-accent);
+  --studio-accent-soft: var(--zv-accent-soft);
+  --studio-raised: var(--zv-bg-subtle);
+  --studio-secondary: var(--zv-ink-secondary);
+  --studio-on-primary: var(--zv-on-accent);
+  --studio-primary: var(--zv-accent);
+  --studio-primary-hover: var(--zv-accent-hover);
+  --studio-primary-soft: var(--zv-accent-soft);
+  --studio-warning: var(--zv-warning);
+  --studio-warning-soft: var(--zv-warning-soft);
+  --studio-error: var(--zv-danger);
+  --studio-error-soft: var(--zv-danger-soft);
+  --studio-feedback-success: var(--zv-success);
+  --studio-feedback-error: var(--zv-danger);
+  --studio-sidebar: var(--zv-bg-elevated);
+  --studio-sidebar-ink: var(--zv-ink);
+  --studio-sidebar-muted: var(--zv-ink-secondary);
+  --studio-sidebar-active: var(--zv-accent-soft);
+  --studio-shadow: var(--zv-shadow-sm);
+  --radius-surface: 14px;
+}

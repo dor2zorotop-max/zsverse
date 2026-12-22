@@ -1,1 +1,0 @@
-DROP INDEX gateway_transactions_provider_identity;

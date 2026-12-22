@@ -1,0 +1,34 @@
+.account-entry.ant-btn { height: auto; min-height: 36px; display: flex; gap: 8px; padding: 4px 8px; max-width: min(320px,32vw); border-color:var(--studio-line); box-shadow:none; }
+.account-entry > span:not(.ant-avatar) { overflow: hidden; text-overflow: ellipsis; }
+.account-entry small { white-space: nowrap; color: var(--studio-muted); font-variant-numeric:tabular-nums; }
+.account-entry > span:not(.ant-avatar) { white-space:nowrap; min-width:0; }
+.account-entry .ant-avatar { flex-shrink:0; background:var(--studio-raised); color:var(--studio-secondary); }
+.account-form { display: grid; gap: 12px; }
+.account-form form { display: grid; gap: 14px; }
+.account-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 500; color: var(--zv-ink-secondary, var(--studio-secondary)); }
+.account-preferences { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; }
+.account-form .account-preferences label { display:inline-flex; font-weight:400; }
+.account-form [role="alert"] { color: var(--studio-error); }
+.account-form [role="status"] { color: var(--studio-secondary); }
+.mvp-sidebar-account .account-entry.ant-btn { width:100%; max-width:none; border:0; background:transparent; justify-content:flex-start; }
+.mvp-sidebar-account .account-entry small { display:none; }
+.account-brand { display:grid; justify-items:center; gap:6px; text-align:center; padding-block:6px 10px; }
+.account-brand img { animation:zsverse-logo-in 420ms ease-out both; }
+.account-brand strong { font-size:18px; }
+.account-brand small { color:var(--studio-muted); }
+.account-brand h2 { font-size:15px; margin:2px 0 0; font-weight:600; }
+.account-profile { display:flex; align-items:center; gap:10px; overflow-wrap:anywhere; }
+.account-balances { display:flex; gap:24px; margin:0; }
+.account-balances dt { color:var(--studio-muted); font-size:12px; }
+.account-balances dd { margin:0; font-variant-numeric:tabular-nums; }
+@media(max-width:740px){.account-entry.ant-btn{max-width:100%}}
+.mvp-shell:not(:has(.mvp-sider)) .mvp-page-header { visibility:hidden; }
+/* #1/#3 Floating frosted backdrop instead of solid white full-screen mask */
+body:has(.mvp-shell:not(:has(.mvp-sider))) .ant-modal-mask {
+  background: rgba(15, 28, 52, 0.24);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+}
+[data-theme="dark"] body:has(.mvp-shell:not(:has(.mvp-sider))) .ant-modal-mask {
+  background: rgba(4, 10, 24, 0.58);
+}

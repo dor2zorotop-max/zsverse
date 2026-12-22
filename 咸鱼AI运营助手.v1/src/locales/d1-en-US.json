@@ -1,0 +1,31 @@
+{
+  "d1": {
+    "subtitle": "Keep platform metrics distinct and observe acquisition funnels using known data.",
+    "tabs": { "overview": "Overview", "xianyu": "Xianyu", "xiaohongshu": "Xiaohongshu", "topics": "Business & topics", "recommendations": "Recommendations" },
+    "window": "Time range", "windows": { "days7": "Last 7 days", "days30": "Last 30 days", "days90": "Last 90 days", "all": "All time" },
+    "windowSemantics": "This view filters content by publication date and uses records within the range, after publication and no later than now. Totals are latest cumulative values, not period growth. Original Xianyu analytics retains its record window and full-history CSV.",
+    "publishedCount": "Published content: {{count}}", "coverage": "Based on {{known}}/{{total}} items with known data",
+    "exposure": "Known exposure/views", "inquiries": "Known inquiries", "orders": "Known orders", "revenue": "Known revenue",
+    "platform": "Platform", "group": "Group", "published": "Published", "confidence": "Confidence",
+    "funnelHint": "Exposure → platform engagement → inquiry → conversion → revenue. Xianyu uses views and wants. Xiaohongshu prefers impressions, falls back to views, and uses likes + favorites + comments. Raw engagement counts are not ranked across platforms.",
+    "enterMetrics": "Enter performance data", "manualHint": "Enter cumulative metrics manually. Every save appends an immutable record. Blank means no data; 0 means known zero. Revenue alone is allowed.",
+    "capturedAt": "Captured at", "notes": "Notes (optional)", "saveSnapshot": "Save new record", "history": "Snapshot history",
+    "metrics": { "impressions": "Impressions", "views": "Views", "likes": "Likes", "favorites": "Favorites", "comments": "Comments", "inquiries": "Private inquiries", "orders": "Orders", "revenue": "Revenue" },
+    "noData": "No data entered yet", "latest": "Latest record", "exposureBasis": "Exposure basis", "engagementRate": "Engagement rate", "inquiryRate": "Inquiry rate", "conversionRate": "Inquiry conversion rate",
+    "rateDefinition": "Engagement rate = (likes + favorites + comments) / known exposure; all three components must be known and exposure > 0. Inquiry rate = inquiries / exposure; conversion rate = orders / inquiries. Missing values and zero denominators remain no data.",
+    "trend": "View record trend", "trendHint": "Compare raw cumulative observations over time. A decrease may be a platform correction, not negative growth. Changes in exposure basis do not count as stable growth.",
+    "dimension": "Analysis dimension", "dimensions": { "service_type": "Service type", "topic": "Topic", "content_goal": "Content goal", "content_style": "Content style", "source_type": "Content source", "platform": "Platform", "research_session": "Research session", "trend_cluster": "Trend cluster" },
+    "sourceCaution": "These are observations of current samples, not proof that research outperforms manual topics. Content may belong to multiple research sessions or clusters; overlapping groups must not be summed. Source count does not affect scores.",
+    "confidences": { "insufficient_data": "Insufficient data (<3)", "low_confidence": "Low confidence (3–4)", "preliminary": "Preliminary (5+)" },
+    "recommendationHint": "Local explainable rules compare inquiry rates within each platform and do not predict future performance. Adjustments require at least five known samples; increases also require three stable items with two valid observations. Original analytics scoring remains in Xianyu.",
+    "actions": { "observe": "Keep observing", "increase": "Add a modest number of ideas", "adjust": "Adjust the angle with an exploration idea" },
+    "reasons": { "smallSample": "Too few known samples to adjust volume", "aboveMedianStable": "Mean exceeds the platform median with stable recent observations", "belowMedianRepeated": "At least three items stayed below the platform median in two observations; reconsider the angle", "needStableEvidence": "No stable difference established; continue collecting observations" },
+    "evidence": "{{published}} published items; {{known}} known inquiry rates; {{stable}} stable samples", "platformMedian": "Platform median inquiry rate",
+    "applyToday": "Preview applying to Today", "todayPreview": "Today plan preview", "previewCounts": "{{existing}} existing; add {{add}}, remove {{remove}}.",
+    "locks": "{{count}} locked items skipped and preserved.", "noChanges": "Nothing to add: observation only, a matching topic exists, or the plan is full.",
+    "confirmPlan": "I reviewed the platform, topics and quantities and confirm adding them to Today", "exploration": "Exploration slot",
+    "explorationHint": "Target about {{percent}}% exploration. Add an available small-sample topic when capacity allows. Whole-item rounding can raise this share for small plans; existing content is never deleted to force a ratio.",
+    "privacyTitle": "Cross-platform metrics and local recommendations", "privacy": "Xiaohongshu performance can be entered manually and is stored locally by default. Metrics are not sent to Research or Text Providers. Recommendations use local rules, make no AI calls and do not read cookies.",
+    "errors": { "publishedOnly": "Only published Xiaohongshu posts accept performance data.", "metrics": "Metrics must be blank or valid nonnegative values; counts must be integers. Check the notes length.", "date": "Capture time must be valid, at or after publication, and no later than now.", "confirmation": "Explicit confirmation is required to apply a recommendation.", "stale": "Evidence or today's plan changed, or this suggestion was already applied. Refresh the preview." }
+  }
+}

@@ -1,0 +1,47 @@
+.zv-v4-overlay:has(.zs-success-badge, .zs-credits-added) {
+  padding: 0;
+  overflow: auto;
+  align-items: safe center;
+}
+.zs-success-badge { width: min(100vw, 640px); }
+.zs-credits-added { width: min(calc(100vw - 24px), 354px); }
+
+.zs-payment-qr {
+  width: fit-content;
+  max-width: 100%;
+  margin: 10px auto;
+  background: white;
+  padding: 8px;
+  border-radius: 8px;
+}
+.zs-payment-qr .ant-qrcode { max-width: 100%; height: auto !important; aspect-ratio: 1; }
+.zv-v4-overlay[data-kind="recharge"] .zv-badge-modal { position: relative; isolation: isolate; overflow: hidden; text-align: center; }
+.zv-v4-overlay[data-kind="recharge"] .zv-status-badge,
+.zv-v4-overlay[data-kind="recharge"] h2 { color: #08774a; }
+[data-theme="dark"] .zv-v4-overlay[data-kind="recharge"] h2,
+[data-theme="dark"] .zv-v4-overlay[data-kind="recharge"] .zv-status-badge { color: #60e6af; }
+.zs-credit-waves { position: absolute; inset: 0; display: grid; place-items: center; z-index: -1; pointer-events: none; }
+.zs-credit-waves i { grid-area: 1/1; width: 55%; aspect-ratio: 1; border: 2px solid #23b884; box-shadow: 0 0 32px #23b88465; border-radius: 50%; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .zs-credit-waves i { animation: zs-credit-wave 2.4s ease-out both; }
+  .zs-credit-waves i:nth-child(2) { animation-delay: .24s; }
+  .zs-credit-waves i:nth-child(3) { animation-delay: .48s; }
+  .zv-v4-overlay[data-kind="login"] .zv-badge-stage, .zv-ceremony-modal .zv-ceremony-kicker { animation: zs-access-rise 1.25s ease-out both; }
+}
+@keyframes zs-credit-wave {
+  from { transform: scale(.28); opacity: .6; border-radius: 47% 53% 57% 43%; }
+  to { transform: scale(2.6) rotate(70deg); opacity: 0; }
+}
+@keyframes zs-access-rise { from { opacity: 0; transform: translateY(14px) scale(.85); } }
+/* #3 Floating translucent frosted-glass overlay directly above the live page — NEVER solid white fullscreen */
+.zv-v4-overlay[data-kind="login"], .zv-v4-overlay:has(.zv-ceremony-modal) {
+  background: rgba(15, 28, 52, 0.24);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+[data-theme="dark"] .zv-v4-overlay[data-kind="login"],
+[data-theme="dark"] .zv-v4-overlay:has(.zv-ceremony-modal) {
+  background: rgba(4, 10, 24, 0.56);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+}

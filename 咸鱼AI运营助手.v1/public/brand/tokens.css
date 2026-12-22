@@ -1,0 +1,132 @@
+/* ZSVerse Luminous Blue-Silver Design Tokens v2.1 (Default Bright Pearl + Optional Ocean-Wave Dark) */
+:root,
+[data-theme="light"] {
+  --zv-brand-blue-900: #082b59;
+  --zv-brand-blue-700: #0c4da2;
+  --zv-brand-blue-600: #1264d1;
+  --zv-brand-blue-500: #2484ff;
+  --zv-brand-blue-400: #5cb0ff;
+  --zv-brand-cyan: #22c1dc;
+  --zv-brand-ice: #b8e3ff;
+  --zv-silver: #eef5ff;
+  --zv-ice: #9cdcff;
+  --zv-space: #141e2c;
+
+  --zv-bg: #f7f9fc;
+  --zv-paper: #ffffff;
+  --zv-bg-elevated: #ffffff;
+  --zv-bg-subtle: #f1f5fa;
+  --zv-bg-glass: rgba(255, 255, 255, 0.78);
+  --zv-bg-glass-strong: rgba(255, 255, 255, 0.92);
+  --zv-border: rgba(15, 35, 66, 0.08);
+  --zv-border-strong: rgba(18, 100, 209, 0.24);
+  --zv-border-glass: rgba(255, 255, 255, 0.85);
+  --zv-line: rgba(15, 35, 66, 0.09);
+
+  --zv-ink: #0f172a;
+  --zv-ink-secondary: #475569;
+  --zv-ink-muted: #7c8ca3;
+  --zv-muted: #526176;
+  --zv-on-accent: #ffffff;
+
+  --zv-accent: #1264d1;
+  --zv-accent-hover: #0d52b0;
+  --zv-active-ink: #0c4da2;
+  --zv-accent-soft: rgba(18, 100, 209, 0.09);
+  --zv-accent-glow: rgba(36, 132, 255, 0.22);
+  --zv-raised: #eff4fb;
+  --zv-emerald: #0a8f6a;
+  --zv-coral: #e85545;
+  --zv-indigo: #5b5bd6;
+
+  --zv-success: #0a8f6a;
+  --zv-success-soft: rgba(10, 143, 106, 0.10);
+  --zv-warning: #c2720e;
+  --zv-warning-soft: rgba(194, 114, 14, 0.10);
+  --zv-danger: #d93838;
+  --zv-danger-soft: rgba(217, 56, 56, 0.09);
+  --zv-info: #1264d1;
+  --zv-info-soft: rgba(18, 100, 209, 0.08);
+
+  --zv-shadow-xs: 0 1px 2px rgba(15, 35, 66, 0.04);
+  --zv-shadow-sm: 0 4px 16px rgba(15, 35, 66, 0.05), 0 1px 2px rgba(15, 35, 66, 0.03);
+  --zv-shadow-md: 0 12px 32px rgba(15, 35, 66, 0.08), 0 2px 6px rgba(15, 35, 66, 0.04);
+  --zv-shadow-lg: 0 24px 60px rgba(15, 35, 66, 0.11), 0 4px 14px rgba(15, 35, 66, 0.05);
+  --zv-shadow-glass: 0 12px 32px rgba(18, 60, 120, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+  --zv-radius-xs: 8px;
+  --zv-radius-sm: 12px;
+  --zv-radius-md: 16px;
+  --zv-radius-lg: 24px;
+  --zv-radius-pill: 9999px;
+
+  --zv-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --zv-ease-spring: cubic-bezier(0.34, 1.38, 0.64, 1);
+  --zv-ease-wave: cubic-bezier(0.65, 0, 0.35, 1);
+  --zv-dur-fast: 160ms;
+  --zv-dur-normal: 280ms;
+  --zv-dur-slow: 460ms;
+  --zv-dur-wave: 760ms;
+
+  --zv-font-sans: "Inter", "PingFang SC", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --zv-font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --zv-z-sticky: 20;
+  --zv-z-dropdown: 60;
+  --zv-z-modal: 1050;
+  --zv-z-lightbox: 1400;
+  --zv-z-toast: 3500;
+  --zv-z-wave: 9999;
+}
+
+[data-theme="dark"] {
+  --zv-bg: #0b111e;
+  --zv-paper: #121b2d;
+  --zv-bg-elevated: #121b2d;
+  --zv-bg-subtle: #18243a;
+  --zv-bg-glass: rgba(18, 27, 45, 0.80);
+  --zv-bg-glass-strong: rgba(20, 31, 52, 0.93);
+  --zv-border: rgba(190, 218, 255, 0.12);
+  --zv-border-strong: rgba(100, 182, 255, 0.34);
+  --zv-border-glass: rgba(190, 222, 255, 0.16);
+  --zv-line: rgba(190, 218, 255, 0.12);
+
+  --zv-ink: #f1f6ff;
+  --zv-ink-secondary: #a8bad4;
+  --zv-ink-muted: #7b90ae;
+  --zv-muted: #a8bad4;
+  --zv-on-accent: #071426;
+
+  --zv-accent: #5cb4ff;
+  --zv-accent-hover: #82c8ff;
+  --zv-active-ink: #9cdcff;
+  --zv-accent-soft: rgba(92, 180, 255, 0.14);
+  --zv-accent-glow: rgba(92, 180, 255, 0.30);
+  --zv-raised: #1a2740;
+
+  --zv-success: #34d399;
+  --zv-success-soft: rgba(52, 211, 153, 0.14);
+  --zv-warning: #fbbf24;
+  --zv-warning-soft: rgba(251, 191, 36, 0.14);
+  --zv-danger: #f87171;
+  --zv-danger-soft: rgba(248, 113, 113, 0.14);
+  --zv-info: #60a5fa;
+  --zv-info-soft: rgba(96, 165, 250, 0.14);
+
+  --zv-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --zv-shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.34);
+  --zv-shadow-md: 0 16px 38px rgba(0, 0, 0, 0.44);
+  --zv-shadow-lg: 0 28px 68px rgba(0, 0, 0, 0.56);
+  --zv-shadow-glass: 0 14px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(200, 226, 255, 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-theme="light"],
+  [data-theme="dark"] {
+    --zv-dur-fast: 0ms;
+    --zv-dur-normal: 0ms;
+    --zv-dur-slow: 0ms;
+    --zv-dur-wave: 0ms;
+  }
+}

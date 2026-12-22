@@ -1,0 +1,17 @@
+.zs-hammerhead {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  margin: 0;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  color: var(--zv-accent);
+  width: 124px;
+  transition: transform .24s ease-out, opacity .18s;
+}
+.zs-hammerhead[data-swimming] { opacity: .85; }
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .zs-hammerhead { display: none; }
+}

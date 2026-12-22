@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "composite": true,
+    "erasableSyntaxOnly": false,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "outDir": "./node_modules/.tmp/leibox",
+    "tsBuildInfoFile": "./node_modules/.tmp/leibox.tsbuildinfo",
+    "noUncheckedIndexedAccess": false
+  },
+  "include": ["src/leibox"],
+  "exclude": []
+}

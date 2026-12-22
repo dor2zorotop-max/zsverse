@@ -1,0 +1,24 @@
+.zs-invite-share, .zs-access-code {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.zs-invite-share { text-align: center; padding: 12px 0; }
+.zs-invite-share strong {
+  padding: 16px 0;
+  font: 600 32px/1.25 ui-monospace, monospace;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  border-radius: 8px;
+  user-select: all;
+}
+.zs-invite-share p { margin: 0 0 8px; }
+.zs-invite-share button, .zs-access-code input, .zs-email-code button { min-height: 40px; }
+.zs-email-code button { width: fit-content; justify-self: start; }
+.account-form .zs-access-code label.ant-checkbox-wrapper,
+.account-form .account-preferences label.ant-checkbox-wrapper,
+.zv-auth-form label.ant-checkbox-wrapper { display: inline-flex; align-items: center; min-height: 36px; gap: 0; }
+.zv-auth-form .ant-segmented-item-label { min-height: 40px; line-height: 40px; }
+@media (max-width: 480px) {
+  .zv-auth-form .ant-segmented-item-label { white-space: normal; line-height: 1.3; padding: 6px 3px; }
+  .account-form .account-preferences, .zv-auth-form .zv-account-preferences { flex-wrap: wrap; }
+}

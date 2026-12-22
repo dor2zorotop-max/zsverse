@@ -1,0 +1,174 @@
+/* ============================================================================
+ * ZSVerse Theme & Shared Liquid-Glass Interaction Kit (#9 Ocean Wave + Micro-Motion)
+ * ============================================================================ */
+
+/* Top-Down Ocean Wave Curtain (GPU-composited translate3d, 60fps in Web & WebView2) */
+.zv-wave-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: var(--zv-z-wave, 9999);
+  pointer-events: none;
+  overflow: hidden;
+  visibility: hidden;
+}
+.zv-wave-curtain.active {
+  visibility: visible;
+}
+.zv-wave-curtain svg {
+  position: absolute;
+  left: 0;
+  top: -120vh;
+  width: 100vw;
+  height: 145vh;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+.zv-wave-curtain.sweeping svg {
+  animation: zv-ocean-wash var(--zv-dur-wave, 760ms) var(--zv-ease-wave, cubic-bezier(0.65, 0, 0.35, 1)) forwards;
+}
+@keyframes zv-ocean-wash {
+  0%   { transform: translate3d(0, 0, 0); }
+  58%  { transform: translate3d(0, 118vh, 0); }
+  100% { transform: translate3d(0, 236vh, 0); }
+}
+
+/* Topbar 36x36 Liquid-Glass Moon/Sun Theme Orb (#9) */
+.zv-theme-orb {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  min-height: 36px !important;
+  padding: 0 !important;
+  border-radius: 9999px;
+  border: 1px solid var(--zv-border, rgba(15, 35, 66, 0.1));
+  background: var(--zv-bg-glass, rgba(255, 255, 255, 0.78));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--zv-ink, #0f172a);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: var(--zv-shadow-xs);
+  transition: transform 160ms cubic-bezier(0.34, 1.38, 0.64, 1),
+              border-color 160ms ease,
+              box-shadow 160ms ease,
+              background 160ms ease;
+}
+.zv-theme-orb:hover {
+  transform: translateY(-1px) scale(1.05);
+  border-color: var(--zv-border-strong, rgba(18, 100, 209, 0.28));
+  box-shadow: 0 0 0 4px var(--zv-accent-soft, rgba(18, 100, 209, 0.09));
+}
+.zv-theme-orb:active {
+  transform: scale(0.94);
+}
+.zv-theme-orb svg {
+  transition: transform 360ms cubic-bezier(0.34, 1.38, 0.64, 1), color 220ms ease;
+}
+[data-theme="dark"] .zv-theme-orb svg {
+  transform: rotate(-18deg);
+  color: #b8e3ff;
+}
+
+/* Hover Caption / Tooltip (停留字幕) */
+[data-zv-caption] {
+  position: relative;
+}
+[data-zv-caption]::before {
+  content: attr(data-zv-caption);
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 8px);
+  transform: translate(-50%, -4px) scale(0.95);
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: #edf4ff;
+  background: rgba(12, 22, 38, 0.92);
+  border: 1px solid rgba(156, 220, 255, 0.24);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 170ms ease, transform 210ms cubic-bezier(0.34, 1.38, 0.64, 1);
+  z-index: 120;
+}
+[data-zv-caption][data-zv-caption-pos="top"]::before {
+  top: auto;
+  bottom: calc(100% + 8px);
+  transform: translate(-50%, 4px) scale(0.95);
+}
+[data-zv-caption]:hover::before,
+[data-zv-caption]:focus-visible::before {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+/* Bespoke ZSVerse Glacier-Silver Prism Frost Composer Frame (#10) */
+.zv-composer-prism {
+  position: relative;
+  border-radius: 26px;
+  padding: 1.5px;
+  background: linear-gradient(
+    135deg,
+    rgba(36, 132, 255, 0.36),
+    rgba(184, 227, 255, 0.88) 38%,
+    rgba(34, 193, 220, 0.44) 68%,
+    rgba(18, 100, 209, 0.34)
+  );
+  box-shadow: 0 14px 38px rgba(18, 72, 150, 0.08), 0 2px 8px rgba(15, 35, 66, 0.04);
+  overflow: hidden;
+  transition: box-shadow 240ms ease;
+}
+.zv-composer-prism:focus-within {
+  box-shadow: 0 18px 46px rgba(18, 100, 209, 0.16), 0 0 0 3px var(--zv-accent-soft);
+}
+.zv-composer-prism::before {
+  content: "";
+  position: absolute;
+  inset: -45%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 255deg,
+    rgba(36, 132, 255, 0.72) 295deg,
+    rgba(34, 193, 220, 0.65) 325deg,
+    transparent 360deg
+  );
+  animation: zv-prism-orbit 8s linear infinite;
+  pointer-events: none;
+}
+.zv-composer-prism-inner {
+  position: relative;
+  z-index: 1;
+  border-radius: 24.5px;
+  background: var(--zv-bg-glass-strong, rgba(255, 255, 255, 0.94));
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  padding: 14px 16px 12px;
+}
+.zv-composer-prism-inner::before,
+.zv-composer-prism-inner::after {
+  content: "";
+  position: absolute;
+  width: 84px;
+  height: 22px;
+  pointer-events: none;
+  opacity: 0.72;
+  background: radial-gradient(ellipse at top left, rgba(92, 176, 255, 0.30), transparent 72%);
+}
+.zv-composer-prism-inner::before { top: 0; left: 16px; }
+.zv-composer-prism-inner::after { bottom: 0; right: 16px; transform: rotate(180deg); }
+@keyframes zv-prism-orbit {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-wave-curtain.sweeping svg,
+  .zv-composer-prism::before {
+    animation: none !important;
+  }
+}

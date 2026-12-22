@@ -1,0 +1,129 @@
+{
+  "research": {"default":"默认热点检索通道","liveTest":"验证实时搜索（可能计费）","confirm":"确认执行一次搜索","costNotice":"本次测试只向所选提供方发送 1 条 Query，可能产生 API 费用。","unverifiedNotice":"已配置不代表已验证。只有真实搜索测试成功后才标记为已验证。","configurationValid":"配置校验通过，未发送网络请求。","verified":"实时搜索验证成功","protocol":"Research 协议","capability":"启用 Web Search","store":"发送 store=false（仅中转站契约明确不接受时关闭）","privacyTitle":"热点检索提供方","privacy":"热点研究会将用户主题、目标平台、时间范围与搜索 Query 发送到当前选择的 Research Provider。热点检索、文本和图片提供方可以不同，凭据按通道独立保存。","states":{"unsupported":"不支持","configured":"已配置未验证","verified":"已验证","failed":"验证失败"},"errors":{"RESEARCH_PROVIDER_NOT_CONFIGURED":"尚未配置默认热点检索通道。","RESEARCH_CAPABILITY_NOT_ENABLED":"当前热点检索通道未启用搜索能力。","RESEARCH_CAPABILITY_UNVERIFIED":"该通道尚未验证，请明确确认后继续。","RESEARCH_ALREADY_RUNNING":"该研究任务或通道测试正在执行，请勿重复提交。","RESEARCH_CONFIRMATION_REQUIRED":"请先确认本次请求可能产生 API 费用。","API_KEY_NOT_CONFIGURED":"请为此热点检索通道单独配置 API Key。","INVALID_API_KEY":"热点检索通道 API Key 无效。","ACCESS_FORBIDDEN":"提供方拒绝访问，请检查账户、模型和工具权限。","RATE_LIMITED":"提供方请求限流，请稍后手动重试。","MODEL_NOT_FOUND":"当前通道的模型不可用，请核对模型名称和权限。","WEB_SEARCH_NOT_SUPPORTED":"当前协议或提供方不支持 Web Search 工具。","TIMEOUT":"检索请求超时，可能已经计费，因此不会自动重试。","NETWORK_ERROR":"无法连接热点检索提供方。","UPSTREAM_UNAVAILABLE":"中转站上游线路、模型或工具权限不可用，请携带 HTTP 状态与请求 ID 联系提供方。","INVALID_RESPONSE":"提供方返回了无效或未完成的搜索响应。","NO_RESEARCH_RESULTS":"所选时间范围内没有可用的来源 URL。"},"validateConfig":"配置校验","endpoint":"Research Endpoint"},
+  "app": { "name": "智枢万象 ZSVerse", "shortName": "智枢万象", "loading": "正在启动工作空间..." },
+  "nav": {
+    "today": "今日运营", "discovery": "今日榜单采集", "templates": "素材模板库", "center": "发布与数据中心", "assistant": "AI 一下", "products": "商品库", "ai": "AI 生成", "assets": "素材库",
+    "publish": "发布中心", "analytics": "数据分析", "settings": "设置"
+  },
+  "common": {
+    "browse": "浏览...", "confirm": "确认", "cancel": "取消", "save": "保存", "saving": "正在保存...",
+    "delete": "删除", "edit": "编辑", "close": "关闭", "openFolder": "打开文件夹", "retry": "重试",
+    "configured": "已配置", "notConfigured": "未配置", "testing": "正在测试...", "loading": "正在加载...",
+    "enabled": "已启用", "disabled": "未启用", "future": "后续阶段", "bytes": "字节"
+  },
+  "firstRun": {
+    "welcomeTitle": "欢迎使用 AI 咸鱼 / 小红书获客运营助手", "welcomeBody": "先设置独立的业务数据目录。应用程序与商品数据会始终分开存放。",
+    "start": "开始设置", "stepWelcome": "欢迎", "stepStorage": "存储位置", "stepInitialize": "初始化",
+    "storageTitle": "选择业务数据存储位置", "storageBody": "数据库、素材、生成图片、浏览器资料和日志都将存放在此目录。",
+    "pathLabel": "业务数据存储位置", "recommended": "推荐位置", "spaceAvailable": "可用空间 {{value}}",
+    "confirmStart": "确认并开始", "initializing": "正在创建目录并初始化数据库...", "ready": "初始化完成",
+    "privacy": "OpenAI API 可稍后在设置中配置，不影响首次启动。"
+  },
+  "today": {
+    "title": "今日运营", "subtitle": "集中查看今日商品准备和发布进度。", "planned": "今日发布计划",
+    "pending": "待发布", "published": "已发布", "aiAssets": "AI 素材", "generate": "生成今日商品",
+    "nextStage": "每日计划将在 M4 阶段启用", "activityTitle": "今日工作流", "activityEmpty": "暂无今日任务。当前可进入 AI 生成创建单个商品方案。"
+  },
+  "products": {
+    "title": "商品库", "subtitle": "管理可复用、可追踪的商品基础资料。", "new": "新建商品", "emptyTitle": "商品库还是空的",
+    "emptyBody": "创建第一件商品后，资料会保存在当前 SQLite 数据库中。", "search": "搜索 SKU、标题或分类",
+    "sku": "SKU", "category": "分类", "titleField": "标题", "description": "描述", "price": "价格",
+    "status": "内容状态", "contentStatus": "内容状态", "publishStatus": "发布状态", "updated": "最近更新", "draft": "草稿", "active": "启用", "archived": "已归档",
+    "published": "已发布", "notPublished": "未发布", "openPublished": "打开闲鱼商品",
+    "createTitle": "新建商品", "editTitle": "编辑商品", "saveSuccess": "商品已保存", "required": "SKU 和标题为必填项"
+  },
+  "ai": {
+    "title": "AI 生成", "subtitle": "为后续选品、文案与视觉生成提供统一入口。", "selection": "选品",
+    "copy": "标题与文案", "bundle": "商品整套生成", "images": "图片生成", "stageNotice": "完整工作流将在 M2/M3 启用。当前可验证 Provider 配置。",
+    "prompt": "测试提示词", "promptPlaceholder": "输入一条简短指令进行文本测试", "testText": "测试文本生成",
+    "testImage": "验证图片 API 配置", "imageNoCost": "仅检查本地配置，不发送付费图片请求。", "configureApi": "前往 API 设置",
+    "output": "测试结果", "keyNeeded": "请先配置 OpenAI API Key。"
+  },
+  "assets": {
+    "title": "素材库", "subtitle": "导入后的文件由应用管理，不依赖原始外部路径。", "import": "导入素材",
+    "emptyTitle": "尚未导入素材", "emptyBody": "支持 PNG、JPG/JPEG、WebP 和 PDF。文件将复制到 DATA_ROOT\\assets。",
+    "imported": "已导入 {{count}} 个素材", "image": "图片", "document": "文档", "size": "大小"
+  },
+  "publish": {
+    "title": "发布中心", "subtitle": "为辅助发布和人工最终确认保留清晰队列。", "mode": "当前发布模式",
+    "assisted": "辅助发布（人工最终确认）", "explain": "后续应用可以填写发布内容，但最终提交始终由用户确认。",
+    "browserState": "浏览器模块", "notInstalled": "尚未启用", "queueTitle": "发布队列", "queueEmpty": "当前没有发布任务。",
+    "queued": "待准备", "review": "待审核", "preparing": "准备发布", "published": "已发布", "failed": "失败"
+  },
+  "analytics": {
+    "title": "数据分析", "subtitle": "指标接入前保持真实的零数据状态。", "impressions": "曝光", "views": "浏览",
+    "wants": "想要", "inquiries": "咨询", "orders": "成交", "emptyTitle": "暂无可分析数据", "emptyBody": "M7 将在明确的数据来源和导入规则建立后启用指标分析。"
+  },
+  "settings": {
+    "title": "设置", "subtitle": "管理桌面应用、业务数据和外部服务。", "appearance": "外观", "appearanceHint": "调整界面主题、密度和字号，设置仅保存在本机。", "theme": "主题", "themeSystem": "跟随系统", "themeLight": "浅色", "themeDark": "深色", "density": "密度", "densityComfortable": "舒适", "densityCompact": "紧凑", "fontSize": "字号", "fontSmall": "小", "fontMedium": "标准", "fontLarge": "大", "general": "常规", "storage": "存储",
+    "api": "AI 提供方与模型", "aiRetrieval": "AI 与检索", "platforms": "平台与数据源", "safety": "发布安全", "operations": "运营偏好", "browser": "浏览器与发布", "autostart": "开机启动", "backup": "数据与备份", "advanced": "高级",
+    "language": "语言", "languageHint": "切换后立即生效并持久保存。", "launchBehavior": "应用启动行为",
+    "launchMinimized": "启动后最小化", "currentDataRoot": "当前数据存储位置", "dataUsage": "当前占用",
+    "freeSpace": "可用空间", "changeStorage": "更改存储位置", "migrationDestination": "新位置",
+    "migrationWarning": "迁移会复制并校验全部数据，成功后切换位置；旧目录不会删除。", "startMigration": "开始迁移",
+    "migrationSuccess": "数据迁移完成，旧目录仍保留在 {{path}}", "directoryPurpose": "目录用途",
+    "database": "SQLite 数据库", "managedAssets": "托管素材", "generated": "AI 生成文件",
+    "provider": "Provider", "openai": "OpenAI", "apiKey": "API Key", "apiKeyPlaceholder": "输入新的 OpenAI API Key",
+    "showKey": "显示 API Key", "hideKey": "隐藏 API Key", "saveKey": "保存 Key", "modifyKey": "修改 Key",
+    "deleteKey": "删除 Key", "testConnection": "测试连接", "keySecurity": "API Key 由 Windows Credential Manager 保存，不会写入数据库或日志。",
+    "operationsModel": "运营/日常文本模型", "advancedModel": "高级推理模型", "imageModel": "图片模型", "saveModels": "保存模型设置",
+    "modelsSaved": "模型设置已保存", "connectionSuccess": "OpenAI 连接测试成功", "keySaved": "API Key 已安全保存", "keyDeleted": "API Key 已删除",
+    "browserStatus": "浏览器状态", "browserData": "浏览器数据目录", "browserBinaries": "Playwright 浏览器目录",
+    "publishMode": "发布模式", "browserBoundary": "当前版本不访问闲鱼网站，也不下载 Playwright 浏览器。",
+    "windowsAutostart": "Windows 开机启动", "autostartHint": "开机启动只会启动应用，绝不会自动发布商品。",
+    "checkToday": "启动后检查今日任务", "checkTodayFuture": "将在后续版本提供", "createBackup": "创建数据库备份",
+    "backupHint": "手工备份使用 SQLite Online Backup API，输出到 DATA_ROOT\\backups。", "backupCreated": "备份已创建：{{path}}",
+    "appVersion": "应用版本", "schemaVersion": "数据库 Schema 版本", "dataRoot": "Data root", "logDirectory": "日志目录",
+    "diagnostics": "开发诊断", "openLogs": "打开日志目录"
+  },
+  "errors": {
+    "unknown": "操作失败，请稍后重试。", "invalidInput": "输入内容无效。", "fileOperationFailed": "文件操作失败。",
+    "databaseFailed": "数据库操作失败。", "dataRootNotReady": "业务数据目录尚未初始化。", "pathNotWritable": "所选路径不可写，请选择其他目录。",
+    "pathMustBeAbsolute": "请选择完整的绝对路径。", "pathIsFile": "所选位置是文件，不是目录。", "productNotFound": "未找到该商品。",
+    "skuAlreadyExists": "该 SKU 已存在，请使用其他值。", "socialPostNotFound": "未找到小红书内容。", "socialPostVariantNotFound": "未找到标题变体。", "researchProviderNotConfigured": "尚未配置热点检索 Provider。", "researchProviderCapabilityNotSupported": "当前 Provider 不支持热点检索。", "researchSessionNotFound": "未找到热点检索会话。", "trendClusterNotFound": "未找到热点聚类。", "credentialStoreFailed": "Windows 凭据存储操作失败。", "apiNotConfigured": "尚未配置 OpenAI API Key。",
+    "apiTestFailed": "OpenAI 连接测试失败。", "apiResponseInvalid": "OpenAI 返回了无法识别的响应。", "assetSourceInvalid": "素材源文件不存在或不可读取。",
+    "assetTypeUnsupported": "不支持该素材格式。", "assetNameInvalid": "素材文件名无效。", "assetImportFailed": "素材导入失败。",
+    "migrationSpaceInsufficient": "目标磁盘可用空间不足。", "migrationPathConflict": "源目录与目标目录不能互相包含。",
+    "migrationDestinationNotEmpty": "目标目录必须为空。", "migrationFailed": "数据迁移失败，当前数据位置未切换。",
+    "migrationVerifyFailed": "数据复制校验失败，当前数据位置未切换。", "browserAutomationNotAvailable": "浏览器发布模块尚未启用。",
+    "requiredFields": "请填写所有必填字段。", "openExternalFailed": "无法打开外部链接。", "webviewPathUnavailable": "无法准备 WebView2 数据目录。", "startup": "应用启动失败。", "templateNotFound": "模板不存在。"
+  },
+  "warnings": { "lowDiskSpace": "目标磁盘可用空间低于 5 GB。", "systemDriveSelected": "建议使用 D、E 或其他数据盘，避免业务数据进入系统盘。" },
+  "fresh": {"empty": "还没有配置 AI 通道", "hint": "添加一个 AI 服务后，可用于对话、联网检索及支持的图片生成能力。", "configure": "去设置", "required": "请先配置 AI 通道", "saveTest": "保存并测试", "advanced": "高级参数", "imageUnavailable": "当前 AI 通道不支持图片生成",
+    "noChannel": "还没有配置 AI 通道",
+    "selectDefault": "请选择默认 AI 通道",
+    "missingCredential": "当前 AI 通道缺少可用密钥，请检查该通道的凭据。",
+    "researchUnsupported": "当前 AI 通道不支持联网检索",
+    "webCapability": "启用 Responses 联网检索（需服务商支持）",
+    "connectionOnly": "连接测试只检查连接，不代表文本、联网或图片能力已验证。",
+    "sourceLogin": "该数据源需要登录，请在独立浏览器中完成登录。",
+    "sourcePermission": "当前账号无权读取该数据源。",
+    "sourceBrowser": "未找到可读取的平台页面，请打开该平台的独立浏览器页面。",
+    "connectionStatus": "连接",
+    "textStatus": "文本",
+    "researchStatus": "联网检索"
+  },  "folders": {"openFailed": "无法打开该文件夹，请确认路径是否存在或稍后重试。", "notFound": "该文件夹尚不存在。", "createAndOpen": "创建并打开"},
+  "discoverySearch": {
+    "timeExcluded": "已排除 {{count}} 条发布时间未知或超出时间范围的结果。",
+    "topicInvalid": "请输入 1–500 个字符的主题。",
+    "categoryInvalid": "分类条件请控制在 500 个字符以内。",
+    "localTimeFilter": "结果按可确认的发布时间筛选；3 天严格按最近 72 小时计算。",
+    "noGrowthMetrics": "当前数据不足以判断上升速度，以下为普通相关结果。",
+    "categoryRelated": "当前数据源未提供该分类筛选，返回普通相关结果。",
+    "unknownExcluded": "已排除 {{count}} 条发布时间无法确认的结果。",
+    "fallback": "平台搜索暂不可用，是否改用联网搜索？可能产生 API 费用。",
+    "noSources": "当前没有可用搜索来源，请检查平台登录或联网检索能力。",
+    "browserUnavailable": "无法启动或连接独立浏览器，请检查系统 Edge 是否可用。",
+    "loginExpired": "小红书登录已失效，请重新登录。",
+    "verificationRequired": "平台要求人工安全验证，请在独立浏览器中完成后重试。",
+    "pageChanged": "当前平台页面未提供可识别的搜索控件，请稍后重试或使用联网检索。",
+    "timeout": "平台搜索没有在限定时间内返回结果，请稍后重试或使用联网检索。",
+    "qianfanUnavailable": "千帆当前页面未提供适用于该主题的搜索能力。",
+    "interrupted": "搜索已中断，请重试。",
+    "browserHint": "应用会打开独立浏览器并提交搜索，仅读取公开结果，不进行互动或发布。",
+    "views": "浏览",
+    "likes": "点赞",
+    "comments": "评论",
+    "saves": "收藏"
+}
+}

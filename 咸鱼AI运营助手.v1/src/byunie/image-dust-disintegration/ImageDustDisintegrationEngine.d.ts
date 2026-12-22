@@ -1,0 +1,3 @@
+import type { MotionOptions, MotionController } from "../motion-runtime";
+export type ImageDustDisintegrationOptions = MotionOptions & { src?: string; dissolve?: boolean; phase?: "loading" | "ready" | "gone"; liked?: boolean; paused?: boolean; onPhaseChange?: (phase: "loading" | "revealing" | "ready" | "dusting" | "gone") => void; onLikeChange?: (liked: boolean) => void; onDownload?: (src: string) => void };
+export function mountImageDustDisintegration(target: HTMLElement, options?: ImageDustDisintegrationOptions): Omit<MotionController, "update"> & { update(options: ImageDustDisintegrationOptions): void };

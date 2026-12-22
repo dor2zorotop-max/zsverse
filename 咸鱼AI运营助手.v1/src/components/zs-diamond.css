@@ -1,0 +1,35 @@
+.zv-zs-card .zv-zs-card-crystal {
+  filter: drop-shadow(0 0 5px #aadaff8c) drop-shadow(0 2px 12px #7360c95c);
+}
+.zs-diamond-cut {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background:
+    conic-gradient(from 230deg at 81% 21%, transparent, #e0f7ff88 12deg, transparent 29deg, #fff4d058 61deg, transparent 90deg),
+    repeating-conic-gradient(from 3deg at 42% 64%, transparent 0 37deg, #dbdeff38 38deg 54deg, transparent 56deg 90deg) 0 0 / 116px 94px,
+    repeating-conic-gradient(from 30deg, #d6edff50 0deg, transparent 60deg, #7fa2fc38 120deg) 0 0 / 64px 38px,
+    linear-gradient(112deg, transparent 28%, #80ceff44 42%, #ffefd888 49%, #a789ff44 54%, transparent 66%) var(--zv-gx) center / 250% 100%;
+  mask-image: radial-gradient(ellipse at var(--zv-gx) var(--zv-gy), black, #0003 76%);
+}
+.zs-diamond-cut::before,
+.zs-diamond-cut::after {
+  content: "";
+  position: absolute;
+  top: 14%;
+  right: 18%;
+  width: 26px;
+  height: 26px;
+  clip-path: polygon(50% 0, 56% 42%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 42%);
+  background: white;
+}
+.zs-diamond-cut::after { top: 67%; right: 32%; width: 16px; height: 16px; }
+@media (prefers-reduced-motion: no-preference) {
+  .zs-diamond-cut::before { animation: zs-diamond-glint 4s ease-in-out infinite; }
+  .zs-diamond-cut::after { animation: zs-diamond-glint 4s -1.8s ease-in-out infinite; }
+}
+@keyframes zs-diamond-glint {
+  0%, 65%, 100% { opacity: 0; transform: scale(.2); }
+  82% { opacity: 1; transform: scale(1.1) rotate(45deg); }
+}

@@ -1,3 +1,0 @@
--- No automatic rollback: stop workers and export orders/tickets first.
--- Rolling back would discard payment/qualification evidence. Restore an isolated
--- test backup instead; never rewrite immutable ledger rows to undo grants.

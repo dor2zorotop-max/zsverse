@@ -1,0 +1,302 @@
+/* ── #6 Workbench Recharge Page Synced with ZS Plan Luminous Glass Aesthetic ── */
+.zv-checkout .zs-pay-sweep.ant-btn-primary {
+  height: auto;
+  min-height: 42px;
+  white-space: normal;
+  border: 1px solid #82caff;
+  background: linear-gradient(165deg, #2678d8, #084394);
+  box-shadow: inset 0 1px 2px #fff8, inset 0 -2px 5px #02275e52, 0 4px 12px #08439426;
+}
+
+.zv-recharge-v4 {
+  display: grid;
+  gap: 24px;
+}
+
+.zv-recharge-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 390px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  padding: 22px 24px;
+  border-radius: 22px;
+  background:
+    radial-gradient(90% 90% at 100% 0%, rgba(120, 200, 255, 0.16), transparent 62%),
+    var(--zv-bg-glass-strong, rgba(255, 255, 255, 0.9));
+  border: 1px solid var(--zv-border, rgba(15, 35, 66, 0.1));
+  box-shadow: 0 14px 36px rgba(15, 35, 66, 0.06);
+}
+[data-theme='dark'] .zv-recharge-hero {
+  background:
+    radial-gradient(90% 90% at 100% 0%, rgba(72, 168, 255, 0.18), transparent 62%),
+    rgba(16, 26, 46, 0.84);
+  border-color: rgba(154, 202, 255, 0.18);
+}
+
+.zv-recharge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(18, 100, 209, 0.09);
+  color: var(--zv-accent, #1264d1);
+  font-size: 12px;
+  font-weight: 650;
+  margin-bottom: 10px;
+}
+[data-theme='dark'] .zv-recharge-pill {
+  background: rgba(92, 180, 255, 0.16);
+  color: #8fd0ff;
+}
+.zv-recharge-hero-copy h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 720;
+  color: var(--zv-ink, #0f172a);
+}
+[data-theme='dark'] .zv-recharge-hero-copy h3 {
+  color: #f1f6ff;
+}
+.zv-recharge-hero-copy p {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--zv-ink-secondary, #475569);
+}
+[data-theme='dark'] .zv-recharge-hero-copy p {
+  color: rgba(210, 228, 255, 0.8);
+}
+.zv-recharge-perks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 13px;
+  color: var(--zv-ink-secondary, #334155);
+}
+[data-theme='dark'] .zv-recharge-perks {
+  color: rgba(210, 228, 255, 0.86);
+}
+.zv-recharge-perks li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zv-recharge-grid.wallet-products {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+}
+
+.zv-pack-card.credit-pack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  gap: 12px;
+  padding: 20px 18px 18px;
+  border-radius: 20px;
+  border: 1px solid var(--zv-border, rgba(15, 35, 66, 0.11));
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.96), rgba(244, 249, 255, 0.86));
+  color: var(--zv-ink, #0f172a);
+  box-shadow: 0 10px 26px rgba(15, 35, 66, 0.05);
+  cursor: pointer;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+[data-theme='dark'] .zv-pack-card.credit-pack {
+  background: linear-gradient(160deg, rgba(22, 34, 58, 0.92), rgba(14, 24, 42, 0.86));
+  border-color: rgba(158, 206, 255, 0.16);
+  color: #f1f6ff;
+}
+.zv-pack-card.credit-pack:hover:not(:disabled) {
+  transform: translateY(-3px);
+  border-color: rgba(36, 132, 255, 0.5);
+  box-shadow: 0 18px 36px rgba(18, 100, 209, 0.12);
+}
+.zv-pack-card.credit-pack.featured {
+  border-color: rgba(36, 132, 255, 0.62);
+  background:
+    radial-gradient(100% 70% at 100% 0%, rgba(124, 202, 255, 0.2), transparent 65%),
+    linear-gradient(160deg, #ffffff 0%, #eef6ff 100%);
+  box-shadow: 0 16px 38px rgba(18, 100, 209, 0.14);
+}
+[data-theme='dark'] .zv-pack-card.credit-pack.featured {
+  background:
+    radial-gradient(100% 70% at 100% 0%, rgba(72, 168, 255, 0.24), transparent 65%),
+    linear-gradient(160deg, rgba(26, 44, 78, 0.95), rgba(16, 28, 52, 0.92));
+  border-color: rgba(92, 180, 255, 0.58);
+}
+.zv-pack-card.credit-pack:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.zv-pack-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.zv-pack-name {
+  font-size: 16px;
+  font-weight: 700;
+}
+.zv-pack-tag {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(135deg, #1264d1, #2484ff, #22c1dc);
+}
+.zv-pack-price {
+  font-size: 26px;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--zv-ink, #0f172a);
+}
+[data-theme='dark'] .zv-pack-price {
+  color: #ffffff;
+}
+.zv-pack-credits {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--zv-accent, #1264d1);
+  font-variant-numeric: tabular-nums;
+}
+[data-theme='dark'] .zv-pack-credits {
+  color: #7cc6ff;
+}
+.zv-pack-credits small {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.zv-pack-entitlements {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--zv-border, rgba(15, 35, 66, 0.08));
+  font-size: 12.5px;
+  color: var(--zv-ink-secondary, #475569);
+}
+[data-theme='dark'] .zv-pack-entitlements {
+  color: rgba(204, 224, 250, 0.78);
+  border-top-color: rgba(158, 206, 255, 0.12);
+}
+.zv-pack-entitlements span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zv-pack-cta {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 650;
+  border: 1px solid rgba(18, 100, 209, 0.22);
+  background: rgba(18, 100, 209, 0.06);
+  color: var(--zv-accent, #1264d1);
+}
+[data-theme='dark'] .zv-pack-cta {
+  background: rgba(92, 180, 255, 0.14);
+  border-color: rgba(92, 180, 255, 0.28);
+  color: #9dd4ff;
+}
+.zv-pack-cta.primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, #1264d1, #2484ff, #22c1dc);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(18, 100, 209, 0.26);
+}
+
+.zv-recharge-orders {
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--zv-bg-glass, rgba(255, 255, 255, 0.78));
+  border: 1px solid var(--zv-border, rgba(15, 35, 66, 0.09));
+}
+[data-theme='dark'] .zv-recharge-orders {
+  background: rgba(16, 26, 46, 0.68);
+  border-color: rgba(158, 206, 255, 0.14);
+}
+.zv-recharge-orders h4 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 680;
+}
+.zv-recharge-order-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.zv-recharge-order-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(244, 248, 254, 0.75);
+  border: 1px solid rgba(15, 35, 66, 0.07);
+}
+[data-theme='dark'] .zv-recharge-order-list li {
+  background: rgba(24, 38, 66, 0.65);
+  border-color: rgba(158, 206, 255, 0.12);
+}
+.zv-recharge-order-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.zv-recharge-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(18, 100, 209, 0.24);
+  background: transparent;
+  color: var(--zv-accent, #1264d1);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.zv-recharge-refresh-btn:hover:not(:disabled) {
+  background: rgba(18, 100, 209, 0.08);
+}
+.zv-recharge-empty {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--zv-ink-muted, #64748b);
+}
+
+.zv-checkout { display: grid; gap: 12px; }
+.zv-checkout .ant-input-number { width: 132px; }
+.zv-checkout dl { margin: 2px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.zv-checkout dl div { border-top: 1px solid var(--ant-color-border-secondary, #d7e4f0); padding-top: 8px; }
+.zv-checkout dd { margin: 4px 0 0; font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.zv-checkout p { margin: 0; }
+.zv-checkout-link { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.zv-checkout-link p { flex-basis: 100%; }
+
+@media (max-width: 820px) {
+  .zv-recharge-hero {
+    grid-template-columns: 1fr;
+    padding: 18px;
+  }
+}

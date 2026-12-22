@@ -1,0 +1,236 @@
+/* #10 Pure borderless Glass Folders — zero outer box border, zero horizontal scrollbar */
+.zs-folders {
+  min-width: 0;
+  margin-block: 8px 16px;
+}
+
+.zs-folder-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.zs-folder-tools strong {
+  width: 100%;
+}
+
+.zs-folder-tools button,
+button.zs-file-move {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 12px;
+  min-height: 34px;
+  max-width: 100%;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  background: var(--zv-bg-subtle, rgba(15, 23, 42, 0.04));
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+.zs-folder-tools button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+.zs-folder-tools button:is(:hover, [aria-pressed=true]),
+button.zs-file-move:hover {
+  background: var(--zv-accent-soft, rgba(22, 119, 255, 0.14));
+  color: var(--zv-accent, #1264d1);
+}
+
+.zs-folder-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--zv-bg-subtle, rgba(15, 23, 42, 0.035));
+}
+
+.zs-folder-breadcrumb strong {
+  font-size: 14px;
+  color: var(--zv-ink, #0f172a);
+}
+
+.zs-folder-breadcrumb-actions {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zs-folders button:focus-visible,
+button.zs-file-move:focus-visible,
+.zs-library-bubbles button:focus-visible {
+  outline: 2px solid #329ffa;
+  outline-offset: 2px;
+}
+
+/* Pure folder grid: wraps naturally with ZERO horizontal scrollbar */
+.zs-folder-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 6px 2px;
+  margin-top: 10px;
+}
+
+button.zs-folder {
+  position: relative;
+  flex: 0 0 156px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 4px;
+  min-height: 140px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button.zs-folder:hover {
+  transform: translateY(-2px);
+}
+
+button.zs-folder[aria-pressed=true] {
+  transform: translateY(-3px);
+}
+
+button.zs-folder[aria-pressed=true]::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 36px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--zv-accent, #1677ff);
+}
+
+/* Pointer events stay on the outer button so Shadow DOM slots never swallow clicks */
+.zs-pocket {
+  width: 136px;
+  margin: 18px auto 0;
+  aspect-ratio: 340 / 326;
+  pointer-events: none;
+}
+
+.zs-folder-fallback-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--zv-bg-subtle, rgba(15, 23, 42, 0.05));
+}
+
+.zs-folder-name,
+.zs-file-move span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.zs-sheet {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: #18385c;
+  font: 600 25px/1.35 system-ui;
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding: 8px 16px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.zs-sheet:has(img),
+.zs-sheet:has(> div) {
+  padding: 0;
+}
+
+.zs-sheet > div,
+.zs-sheet img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.zv-workspace-record button.zs-file-move {
+  grid-column: 1 / -1;
+  justify-self: start;
+  font-size: 12px;
+}
+
+.zs-library-picture {
+  position: relative;
+  min-width: 0;
+}
+
+.zs-library-bubbles {
+  position: absolute;
+  z-index: 2;
+  bottom: 8px;
+  right: 8px;
+  max-width: calc(100% - 16px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 6px;
+  transition: opacity 0.18s;
+}
+
+.zs-library-picture .zs-library-bubbles > button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 50%;
+  color: white;
+  border: 1px solid #ffffff80;
+  background: #102b48a8;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 2px 7px #001c4240, inset 0 1px 2px #ffffff4d;
+  cursor: pointer;
+}
+
+.zs-library-picture .zs-library-bubbles > button:hover {
+  background: #1859a2;
+}
+
+.zs-library-bubbles button.zs-file-move span {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .zs-library-picture:not(:hover, :focus-within) .zs-library-bubbles {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zs-library-bubbles,
+  button.zs-folder {
+    transition: none;
+  }
+}

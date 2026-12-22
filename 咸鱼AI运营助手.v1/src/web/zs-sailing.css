@@ -1,0 +1,19 @@
+.zv-docs .zs-sailing { border: 0; padding: 0; }
+.zs-sailing-ship { width: 100%; min-width: 0; }
+.zs-sailing-ship + .zs-sailing-links { display: none; }
+.zs-sailing a[aria-current] { color: var(--zv-accent); font-weight: 600; }
+.zv-docs-article section[id] { scroll-margin-top: 110px; }
+@media (max-width: 960px) {
+  .zv-docs .zs-sailing { display: block; grid-column: 2; grid-row: 1; z-index: 2; top: 66px; background: var(--zv-bg); }
+  .zv-docs .zv-docs-sidebar { grid-row: 1 / span 2; }
+  .zs-sailing-ship { display: none; }
+  .zs-sailing .zs-sailing-links { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .zs-sailing a { padding: 8px 2px; text-align: center; overflow-wrap: anywhere; }
+  .zs-sailing a[aria-current] { box-shadow: inset 0 -2px var(--zv-accent); }
+  .zv-docs-article section[id] { scroll-margin-top: 150px; }
+}
+@media (max-width: 680px) {
+  .zv-docs .zs-sailing { grid-column: 1; grid-row: 2; }
+  .zv-docs .zv-docs-sidebar { grid-row: 1; }
+  .zv-docs .zv-docs-article { grid-row: 3; }
+}

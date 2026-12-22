@@ -1,0 +1,26 @@
+/* #7 Zero meaningless horizontal scrollbars on GlassTabs across Web & Windows DPI scaling */
+.zs-glass-tabs {
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+  overflow: visible;
+  vertical-align: middle;
+}
+.zs-glass-tabs > [data-glass-host] {
+  flex: none;
+  background-color: rgba(105, 135, 175, .13);
+}
+.zs-glass-tabs [role="radio"] { flex: 0 0 auto; }
+.zs-glass-tabs [aria-checked="true"] { color: #1258ad; }
+[data-theme="dark"] .zs-glass-tabs [aria-checked="true"] { color: #f1f7ff; }
+.zs-glass-tabs[inert] { opacity: .55; }
+.zs-glass-tabs + .zv-route { margin-top: 16px; }
+@media (max-width: 640px) {
+  .zs-glass-tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .zs-glass-tabs::-webkit-scrollbar {
+    display: none;
+  }
+}

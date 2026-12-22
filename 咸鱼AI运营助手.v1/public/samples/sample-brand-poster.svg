@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0f7ff"/>
+      <stop offset="48%" stop-color="#dff0ff"/>
+      <stop offset="100%" stop-color="#fef2f2"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="72%" cy="28%" r="52%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="24%" cy="76%" r="52%">
+      <stop offset="0%" stop-color="#fb7185" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#fb7185" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="podium" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#dbeafe"/>
+    </linearGradient>
+    <linearGradient id="device" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#dbeafe"/>
+      <stop offset="100%" stop-color="#60a5fa"/>
+    </linearGradient>
+    <filter id="drop" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="32" stdDeviation="30" flood-color="#1d4ed8" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="900" height="1200" fill="url(#sky)"/>
+  <rect width="900" height="1200" fill="url(#glowA)"/>
+  <rect width="900" height="1200" fill="url(#glowB)"/>
+  <!-- Floating luminous anodized silver geometric sculpture on pedestal -->
+  <ellipse cx="450" cy="885" rx="250" ry="72" fill="url(#podium)" filter="url(#drop)" stroke="#ffffff" stroke-width="3"/>
+  <rect x="275" y="295" width="350" height="450" rx="88" fill="url(#device)" filter="url(#drop)" stroke="#ffffff" stroke-width="4"/>
+  <rect x="318" y="340" width="264" height="360" rx="64" fill="#ffffff" opacity="0.62"/>
+  <circle cx="450" cy="490" r="96" fill="#2484ff" opacity="0.22"/>
+  <circle cx="450" cy="490" r="56" fill="#0ea5e9" opacity="0.86"/>
+  <circle cx="430" cy="470" r="18" fill="#ffffff" opacity="0.9"/>
+</svg>

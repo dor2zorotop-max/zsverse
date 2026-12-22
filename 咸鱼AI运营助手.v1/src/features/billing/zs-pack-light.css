@@ -1,0 +1,100 @@
+.zs-pack-motion,
+.zs-pack-motion > [data-motion-component] {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.zs-pack-motion { z-index: -1; overflow: hidden; }
+.zs-pack-motion ~ :is(.zv-plan-price, .zv-plan-quantity, .zv-plan-subtotal,
+  .zv-plan-entitlement, .zv-pack-price, .zv-pack-credits, .zv-pack-entitlements),
+.zs-pack-motion ~ * :is(h2, small, .zv-pack-name, span:not(.zv-pack-tag, .zv-plan-badge), svg) {
+  transition: color .2s;
+}
+.zs-pack-motion[data-flood-active] ~ :is(.zv-plan-price, .zv-plan-quantity, .zv-plan-subtotal,
+  .zv-plan-entitlement, .zv-pack-price, .zv-pack-credits),
+.zs-pack-motion[data-flood-active] ~ * :is(h2, .zv-pack-name) {
+  color: #fff;
+}
+.zs-pack-motion[data-flood-active] ~ :is(.zv-plan-entitlement, .zv-pack-entitlements) :is(span, svg),
+.zs-pack-motion[data-flood-active] ~ * small {
+  color: #fffc;
+}
+:is(.zv-plan-grid article, .zv-pack-card):has(> .zs-pack-motion)::before,
+:is(.zv-plan-grid article, .zv-pack-card):has(> .zs-pack-motion)::after {
+  content: none;
+}
+
+@property --zs-beam-phase {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+/* NowPay exposes the SKU in the translated button label, independent of offer order. */
+:is([data-pack="ZV-C100"], .zv-pack-card[aria-label$="ZV-C100"]) { --zs-liquid: #16b6a4; }
+:is([data-pack="ZV-C500"], .zv-pack-card[aria-label$="ZV-C500"]) { --zs-liquid: #15a6ec; }
+:is([data-pack="ZV-C1000"], .zv-pack-card[aria-label$="ZV-C1000"]) { --zs-liquid: #4769ff; }
+:is([data-pack="ZV-C3000"], .zv-pack-card[aria-label$="ZV-C3000"]) { --zs-liquid: #ac5cf3; }
+:is([data-pack="ZV-C10000"], .zv-pack-card[aria-label$="ZV-C10000"]) { --zs-liquid: #ea8b20; }
+
+:is(.zv-plan-grid article, .zv-recharge-grid .zv-pack-card, .recharge-grid .recharge-option) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  --zs-tint: var(--zs-liquid, #3988e8);
+}
+.recharge-grid .recharge-option:nth-child(1) { --zs-liquid: #16b6a4; }
+.recharge-grid .recharge-option:nth-child(2) { --zs-liquid: #15a6ec; }
+.recharge-grid .recharge-option:nth-child(3) { --zs-liquid: #4769ff; }
+.recharge-grid .recharge-option:nth-child(4) { --zs-liquid: #ac5cf3; }
+.recharge-grid .recharge-option:nth-child(5) { --zs-liquid: #ea8b20; }
+
+:is(.zv-plan-grid article, .zv-recharge-grid .zv-pack-card, .recharge-grid .recharge-option)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  padding: 1px;
+  opacity: .43;
+  background: conic-gradient(from var(--zs-beam-phase), transparent 70%, var(--zs-tint) 94%, #fff 98%, transparent);
+  mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+  mask-composite: exclude;
+  animation: zs-pack-orbit 8s linear infinite;
+}
+:is(.zv-plan-grid article, .zv-recharge-grid .zv-pack-card).featured::before {
+  padding: 2px;
+  opacity: 1;
+  animation-duration: 4s;
+}
+:is(.zv-plan-grid article, .zv-recharge-grid .zv-pack-card, .recharge-grid .recharge-option)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0 -55% -22%;
+  opacity: .21;
+  background:
+    radial-gradient(ellipse at 40% 5%, white, transparent 24%),
+    linear-gradient(165deg, var(--zs-tint), transparent 62%, var(--zs-tint));
+  border-radius: 55% 36% 0 0 / 16% 12% 0 0;
+  transform: translateY(101%);
+  transition: transform .76s cubic-bezier(.21,.72,.2,1);
+}
+:is(.zv-plan-grid article, .zv-recharge-grid .zv-pack-card, .recharge-grid .recharge-option):is(:hover, :focus-within, :active):not(:disabled)::after {
+  transform: translateY(-8%);
+  animation: zs-pack-tide 2.6s ease-in-out infinite alternate;
+}
+@keyframes zs-pack-orbit { to { --zs-beam-phase: 360deg; } }
+@keyframes zs-pack-tide {
+  from { translate: -14% 0; rotate: -5deg; }
+  to { translate: 14% 0; rotate: 5deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.zv-plan-grid article, .zv-recharge-grid .zv-pack-card, .recharge-grid .recharge-option)::before,
+  :is(.zv-plan-grid article, .zv-recharge-grid .zv-pack-card, .recharge-grid .recharge-option)::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

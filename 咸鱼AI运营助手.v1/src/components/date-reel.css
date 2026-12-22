@@ -1,0 +1,92 @@
+/* ZSVerse Inertial Date-Reel Calendar Scroller (Adapted from LeiBox liquid-glass-date-reel MIT) */
+.zv-date-reel-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--zv-border);
+  background: var(--zv-bg-elevated);
+  color: var(--zv-ink);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+  width: 100%;
+  justify-content: space-between;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.zv-date-reel-trigger:hover {
+  border-color: var(--zv-border-strong);
+}
+.zv-date-reel-trigger .placeholder {
+  color: var(--zv-ink-muted);
+}
+.zv-date-reel-pop {
+  width: 264px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+.zv-date-reel {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--zv-bg-subtle);
+  border: 1px solid var(--zv-border);
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+}
+.zv-date-reel::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 50%;
+  height: 32px;
+  transform: translateY(-50%);
+  border-radius: 9px;
+  background: var(--zv-accent-soft);
+  border: 1px solid var(--zv-border-strong);
+  pointer-events: none;
+}
+.zv-reel-col {
+  height: 112px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  padding: 40px 0;
+  text-align: center;
+  mask-image: linear-gradient(to bottom, transparent, black 28%, black 72%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 28%, black 72%, transparent);
+}
+.zv-reel-col::-webkit-scrollbar { display: none; }
+.zv-reel-item {
+  width: 100%;
+  height: 32px;
+  line-height: 32px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  scroll-snap-align: center;
+  font-size: 13px;
+  font-family: var(--zv-font-mono);
+  color: var(--zv-ink-muted);
+  cursor: pointer;
+  display: block;
+  transition: color 140ms ease, transform 140ms ease;
+}
+.zv-reel-item.active {
+  color: var(--zv-ink);
+  font-weight: 700;
+  transform: scale(1.06);
+}
+.zv-date-reel-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}

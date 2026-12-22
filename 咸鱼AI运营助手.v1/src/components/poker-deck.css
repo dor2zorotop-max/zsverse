@@ -1,0 +1,282 @@
+/* ============================================================================
+ * ZSVerse Poker-Card Fanned Image Deck & Centered Glass Lightbox (#10 & #11)
+ * ============================================================================ */
+
+.zv-poker-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 10px;
+}
+.zv-poker-wrap.align-left {
+  align-items: flex-start;
+}
+
+.zv-poker-deck {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 158px;
+  padding: 12px 14px 14px 18px;
+}
+
+.zv-poker-card {
+  position: relative;
+  width: 114px;
+  height: 146px;
+  margin-left: -46px;
+  padding: 0;
+  border-radius: 15px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  box-shadow: var(--zv-shadow-md, 0 12px 28px rgba(15, 35, 66, 0.14));
+  cursor: pointer;
+  transform-origin: bottom center;
+  transition: transform 320ms cubic-bezier(0.34, 1.38, 0.64, 1),
+              box-shadow 240ms ease,
+              margin 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 220ms ease;
+  background: var(--zv-bg-subtle, #eef4fb);
+}
+[data-theme="dark"] .zv-poker-card {
+  border-color: rgba(156, 220, 255, 0.38);
+}
+.zv-poker-card:first-child { margin-left: 0; }
+.zv-poker-card.single { transform: rotate(-1.5deg); }
+.zv-poker-card:not(.single):nth-child(1) { transform: rotate(-9deg) translateY(8px); z-index: 1; }
+.zv-poker-card:not(.single):nth-child(2) { transform: rotate(-3deg) translateY(2px); z-index: 2; }
+.zv-poker-card:not(.single):nth-child(3) { transform: rotate(3deg) translateY(2px); z-index: 3; }
+.zv-poker-card:not(.single):nth-child(4) { transform: rotate(9deg) translateY(8px); z-index: 4; }
+
+.zv-poker-deck:hover .zv-poker-card:not(:first-child) {
+  margin-left: -18px;
+}
+.zv-poker-card:hover {
+  transform: translateY(-16px) rotate(0deg) scale(1.07) !important;
+  z-index: 12 !important;
+  box-shadow: var(--zv-shadow-lg), 0 0 0 2.5px var(--zv-accent, #2484ff);
+}
+.zv-poker-card.extracted {
+  opacity: 0.22;
+  transform: translateY(-22px) scale(0.92) !important;
+}
+.zv-poker-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.zv-poker-badge {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: rgba(10, 20, 36, 0.72);
+  color: #eaf4ff;
+  backdrop-filter: blur(8px);
+}
+.zv-poker-hint {
+  font-size: 12px;
+  color: var(--zv-ink-muted, #7c8ca3);
+  padding-inline: 14px;
+}
+
+/* ── Centered Glass Lightbox ── */
+.zv-poker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--zv-z-lightbox, 1400);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(10, 18, 32, 0.56);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: zv-lb-fade 200ms ease-out forwards;
+}
+.zv-poker-backdrop.closing {
+  animation: zv-lb-fade-out 180ms ease-in forwards;
+}
+@keyframes zv-lb-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes zv-lb-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+.zv-poker-modal {
+  position: relative;
+  width: min(740px, 94vw);
+  max-height: 90dvh;
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.985);
+  border: 1px solid var(--zv-border-strong, rgba(18, 100, 209, 0.22));
+  box-shadow: 0 32px 84px rgba(8, 22, 46, 0.36);
+  color: var(--zv-ink, #0f172a);
+  animation: zv-lb-pop 320ms cubic-bezier(0.34, 1.38, 0.64, 1) forwards;
+}
+[data-theme="dark"] .zv-poker-modal {
+  background: #121b2d;
+  border-color: rgba(92, 180, 255, 0.28);
+}
+.zv-poker-backdrop.closing .zv-poker-modal {
+  animation: zv-lb-return 180ms ease-in forwards;
+}
+@keyframes zv-lb-pop {
+  from { opacity: 0; transform: translate3d(120px, 40px, 0) scale(0.72) rotate(5deg); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+}
+@keyframes zv-lb-return {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to   { opacity: 0; transform: translate3d(110px, 36px, 0) scale(0.72) rotate(4deg); }
+}
+
+.zv-poker-modal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.zv-poker-counter {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--zv-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.zv-poker-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--zv-border);
+  background: var(--zv-bg-subtle);
+  color: var(--zv-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.zv-poker-close:hover { background: var(--zv-accent-soft); color: var(--zv-accent); }
+
+.zv-poker-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 260px;
+  max-height: 54dvh;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--zv-bg-subtle);
+  border: 1px solid var(--zv-border);
+}
+.zv-poker-stage img {
+  max-width: 100%;
+  max-height: 54dvh;
+  object-fit: contain;
+  display: block;
+}
+.zv-poker-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--zv-border);
+  background: var(--zv-bg-glass-strong);
+  color: var(--zv-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--zv-shadow-sm);
+}
+.zv-poker-nav.prev { left: 12px; }
+.zv-poker-nav.next { right: 12px; }
+.zv-poker-nav:hover { border-color: var(--zv-accent); color: var(--zv-accent); }
+
+.zv-poker-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.zv-poker-rename {
+  flex: 1 1 260px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--zv-border);
+  background: var(--zv-bg-subtle);
+}
+.zv-poker-rename:focus-within {
+  border-color: var(--zv-accent);
+  box-shadow: 0 0 0 3px var(--zv-accent-soft);
+}
+.zv-poker-rename svg { color: var(--zv-ink-muted); flex-shrink: 0; }
+.zv-poker-rename input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--zv-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.zv-poker-ext {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--zv-accent-soft);
+  color: var(--zv-accent);
+  font-family: var(--zv-font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.zv-poker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.zv-poker-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--zv-border);
+  background: var(--zv-bg-elevated);
+  color: var(--zv-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+.zv-poker-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--zv-border-strong);
+  color: var(--zv-accent);
+}
+.zv-poker-btn.primary {
+  background: linear-gradient(135deg, #1264d1, #2484ff);
+  color: #ffffff;
+  border: 0;
+  box-shadow: 0 6px 16px rgba(18, 100, 209, 0.26);
+}
+.zv-poker-btn.primary:hover:not(:disabled) { color: #ffffff; opacity: 0.94; }
+.zv-poker-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-poker-card, .zv-poker-backdrop, .zv-poker-modal { animation: none !important; transition: none !important; }
+}

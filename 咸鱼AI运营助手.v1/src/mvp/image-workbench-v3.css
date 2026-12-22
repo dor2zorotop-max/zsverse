@@ -1,0 +1,251 @@
+/* Windows APP #10/#16/#17 AI Assistant — Unified Luminous Parity with Web AssistantView */
+.conversation-workbench.zv-desk-assistant {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  min-height: calc(100vh - 150px);
+  background: transparent;
+}
+
+.conversation-workbench.zv-desk-assistant .chat-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 10px;
+  overflow: visible;
+}
+
+.conversation-workbench.zv-desk-assistant .chat-composer-area {
+  position: relative;
+  z-index: 40;
+  max-height: none;
+  overflow: visible;
+}
+
+.conversation-workbench.zv-desk-assistant .assistant-input {
+  position: relative;
+  z-index: 41;
+}
+
+/* Big-Title Collapsible History Header */
+.chat-heading.zv-desk-chat-head {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 2px 10px;
+  border-bottom: 1px solid var(--zv-border, rgba(15, 23, 42, 0.08));
+}
+
+.zv-desk-title-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--zv-ink, #0f172a);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.zv-desk-title-btn:hover,
+.zv-desk-title-btn.open {
+  background: var(--zv-bg-elevated, #ffffff);
+  border-color: var(--zv-border, rgba(15, 23, 42, 0.08));
+  box-shadow: var(--zv-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.05));
+}
+
+.zv-desk-chevron {
+  color: var(--zv-ink-muted, #64748b);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms ease;
+}
+.zv-desk-title-btn.open .zv-desk-chevron {
+  transform: rotate(180deg);
+  color: var(--zv-accent, #1264d1);
+}
+
+.zv-desk-new-btn {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px !important;
+}
+
+/* Floating Glass History Drawer under Big Title */
+.conversation-workbench.zv-desk-assistant .chat-history {
+  display: none;
+  position: absolute;
+  top: 56px;
+  left: 0;
+  z-index: 30;
+  width: min(400px, calc(100vw - 64px));
+  max-height: 420px;
+  overflow: auto;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--zv-bg-glass-strong, rgba(255, 255, 255, 0.96));
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid var(--zv-border-strong, rgba(18, 100, 209, 0.22));
+  box-shadow: var(--zv-shadow-lg, 0 24px 60px rgba(15, 23, 42, 0.14));
+  gap: 10px;
+}
+
+.conversation-workbench.zv-desk-assistant .chat-history.expanded {
+  display: grid;
+}
+
+/* Aurora Welcome Canvas (#10 & #16 Greeting) */
+.zv-desk-welcome {
+  position: relative;
+  flex: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  padding: 52px 20px 36px;
+  border-radius: 26px;
+}
+
+.zv-desk-aurora-orb {
+  position: absolute;
+  width: 520px;
+  height: 280px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(36, 132, 255, 0.16) 0%, rgba(34, 193, 220, 0.10) 42%, transparent 68%);
+  filter: blur(28px);
+  pointer-events: none;
+  animation: zv-desk-orb-breathe 7s ease-in-out infinite;
+}
+
+@keyframes zv-desk-orb-breathe {
+  0%, 100% { transform: scale(1) translateY(0); opacity: 0.8; }
+  50% { transform: scale(1.07) translateY(-8px); opacity: 1; }
+}
+
+.zv-desk-welcome-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--zv-bg-elevated, #ffffff);
+  border: 1px solid var(--zv-border-strong, rgba(18, 100, 209, 0.22));
+  color: var(--zv-accent, #1264d1);
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  box-shadow: var(--zv-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.05));
+}
+
+.zv-desk-welcome h2 {
+  position: relative;
+  margin: 0 0 10px;
+  font-size: clamp(26px, 3.2vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--zv-ink, #0f172a);
+}
+
+.zv-desk-welcome p {
+  position: relative;
+  max-width: 540px;
+  margin: 0 0 24px;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--zv-ink-secondary, #475569);
+}
+
+.zv-desk-starter-chips {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 720px;
+}
+
+.zv-desk-starter-chip {
+  padding: 10px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--zv-border, rgba(15, 23, 42, 0.1));
+  background: var(--zv-bg-elevated, #ffffff);
+  color: var(--zv-ink, #0f172a);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: var(--zv-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.04));
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.zv-desk-starter-chip:hover {
+  transform: translateY(-2px);
+  border-color: var(--zv-border-strong, rgba(18, 100, 209, 0.28));
+  color: var(--zv-accent, #1264d1);
+  box-shadow: var(--zv-shadow-sm, 0 6px 18px rgba(18, 72, 150, 0.08));
+}
+
+/* Glacial Silver Prism Frost Composer (#10) */
+.conversation-workbench.zv-desk-assistant .chat-composer {
+  position: relative;
+  border-radius: 22px;
+  padding: 12px 14px 10px;
+  background: var(--zv-bg-elevated, #ffffff);
+  border: 1.5px solid rgba(36, 132, 255, 0.24);
+  box-shadow: 0 12px 32px rgba(18, 72, 150, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+[data-theme="dark"] .conversation-workbench.zv-desk-assistant .chat-composer {
+  background: rgba(18, 28, 48, 0.92);
+  border-color: rgba(92, 180, 255, 0.34);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+}
+
+.conversation-workbench.zv-desk-assistant .chat-composer:focus-within {
+  border-color: var(--zv-accent, #1264d1);
+  box-shadow: 0 16px 40px rgba(18, 100, 209, 0.16), 0 0 0 4px var(--zv-accent-soft, rgba(18, 100, 209, 0.12));
+}
+
+.conversation-workbench.zv-desk-assistant .chat-composer textarea {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  font-size: 14.5px;
+  padding: 4px 2px 8px;
+}
+
+.conversation-workbench.zv-desk-assistant .chat-composer-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--zv-border, rgba(15, 23, 42, 0.07));
+}
+
+.conversation-workbench.zv-desk-assistant .chat-composer-tools .primary {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, #1264d1, #2484ff 62%, #22c1dc) !important;
+  border: 0 !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(18, 100, 209, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-desk-aurora-orb { animation: none !important; }
+}
