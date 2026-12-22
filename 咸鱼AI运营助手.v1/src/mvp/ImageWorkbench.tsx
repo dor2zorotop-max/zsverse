@@ -1,3 +1,4 @@
+import { StudioBackdrop } from '../components/StudioBackdrop'
 import { ActionButton } from '../components/GlassControls'
 import { ImageQuality, type Quality } from '../components/ImageQuality'
 import { useTaskModel } from '../features/billing/TaskModel'
@@ -52,28 +53,14 @@ export function imageStudioGenerationDefaults(chat?: ImageConversation, preferen
   const explicit = chat?.messages.some(message => message.role === 'user' && message.intent === 'text')
   return explicit ? generationDefaults(chat, preferences) : { count: 1, aspect: '3:4' }
 }
-function StudioGallery({ onApply }: { onApply: (sample: SampleCard) => void }) {
+function StudioGallery({ onApply, inlineLabel }: { inlineLabel?: string; onApply: (sample: SampleCard) => void }) {
   const samples = useSamples()
-  return <SampleGallery samples={samples} marquee onApply={onApply} />
-}
-
-function StudioDiagonalBackdrop() {
-  const samples = useSamples().slice(0, 10)
-  if (!samples.length) return null
-  return (
-    <div className="zv-studio-diag-bg" aria-hidden="true">
-      <div className="zv-diag-row row-odd">
-        {[...samples, ...samples].map((item, idx) => (
-          <img key={`desk-d1-${item.id}-${idx}`} src={item.src} alt="" loading="lazy" decoding="async" />
-        ))}
-      </div>
-      <div className="zv-diag-row row-even">
-        {[...samples.slice().reverse(), ...samples.slice().reverse()].map((item, idx) => (
-          <img key={`desk-d2-${item.id}-${idx}`} src={item.src} alt="" loading="lazy" decoding="async" />
-        ))}
-      </div>
-    </div>
-  )
+  const gallery = <SampleGallery samples={samples} marquee onApply={onApply} />
+  if (!inlineLabel) return gallery
+  return <>
+    <StudioBackdrop samples={samples} />
+    <div className="zv-studio-inline-gallery" aria-label={inlineLabel}>{gallery}</div>
+  </>
 }
 
 export default function ImageWorkbench({onSettings,imageStudio=false}:{onSettings:()=>void;imageStudio?:boolean}){
@@ -433,8 +420,7 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
   : tx('有什么可以帮你？')
  return <div className={`conversation-workbench ${PERSONAL_API&&!imageStudio?'':'consumer-chat'}${!imageStudio?' zv-desk-assistant':' zv-desk-studio'}`}>
  <section className="chat-main">
- {imageStudio && <StudioDiagonalBackdrop />}
- {imageStudio && <div className="zv-studio-inline-gallery" aria-label={copy(['灵感画廊','Inspiration gallery'])}><StudioGallery onApply={sample => { patch({ text: copy(sample.prompt), aspect: sample.targetRatio || sample.ratio, intent: 'text', refs:[], items:[], selected: undefined, document: undefined }); document.querySelector<HTMLTextAreaElement>('.chat-composer textarea')?.focus() }} /></div>}
+ {imageStudio && <StudioGallery inlineLabel={copy(['灵感画廊','Inspiration gallery'])} onApply={sample => { patch({ text: copy(sample.prompt), aspect: sample.targetRatio || sample.ratio, intent: 'text', refs:[], items:[], selected: undefined, document: undefined }); document.querySelector<HTMLTextAreaElement>('.chat-composer textarea')?.focus() }} />}
  {!imageStudio && <ZsAssistantMenu open={history} onOpen={setHistory}>
  <aside className="zs-chat-history" aria-label={tx('历史对话')}><UIButton onClick={()=>void create()} disabled={preparing}><PlusOutlined aria-hidden="true"/>{tx('新建聊天')}</UIButton>{!PERSONAL_API&&<UIInput aria-label={copy(['搜索对话','Search chats'])} placeholder={copy(['搜索对话','Search chats'])} value={historyQuery} onChange={event=>setHistoryQuery(event.target.value)}/>}<div className="chat-session-list">{chats.filter(chat=>chat.title.toLowerCase().includes(historyQuery.trim().toLowerCase())).map(chat=><div key={chat.id} className={`chat-session ${chat.id===active?'selected':''}`}><ActionButton onClick={()=>{setActive(chat.id);setHistory(false)}} aria-current={chat.id===active?'page':undefined}>{chat.title||tx('新的对话')}{pending.includes(chat.id)&&<span aria-label={tx('生成中')}> ···</span>}</ActionButton><ActionButton aria-label={tx('重命名对话 {{title}}',{title:chat.title||tx('新的对话')})} onClick={()=>{setRenaming(chat);setTitle(chat.title)}}><EditOutlined aria-hidden="true"/></ActionButton><ActionButton aria-label={tx('删除对话 {{title}}',{title:chat.title||tx('新的对话')})} disabled={pending.includes(chat.id)||chat.messages.some(m=>m.status==='running')} onClick={()=>setDeleting(chat)}><DeleteOutlined aria-hidden="true"/></ActionButton></div>)}</div></aside></ZsAssistantMenu>}
  {imageStudio && <header className="chat-heading"><span>Image Studio</span>

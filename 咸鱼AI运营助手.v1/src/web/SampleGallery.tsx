@@ -16,6 +16,7 @@ export function SampleGallery({ samples, onApply, marquee = false }: {
 }) {
   const { copy } = useSiteLanguage()
   const [category, setCategory] = useState('all')
+  const [limit, setLimit] = useState(8)
   const [preview, setPreview] = useState<SampleCard>()
   const [previewUrl, setPreviewUrl] = useState('')
   const labels = new Map(samples.map(sample => [sample.category, sample.categoryLabel]))
@@ -68,7 +69,7 @@ export function SampleGallery({ samples, onApply, marquee = false }: {
               role="tab"
               aria-selected={category === cat.id}
               className={category === cat.id ? 'active' : undefined}
-              onClick={() => setCategory(cat.id)}
+              onClick={() => { setCategory(cat.id); setLimit(8) }}
             >
               {copy(cat.label)}
             </ActionButton>
@@ -98,7 +99,7 @@ export function SampleGallery({ samples, onApply, marquee = false }: {
       )}
 
       <div className="zv-sample-grid">
-        {visibleSamples.map(sample => (
+        {(marquee ? visibleSamples.slice(0, limit) : visibleSamples).map(sample => (
           <article key={sample.id} className="zv-sample-tile">
             <ActionButton type="button" className="zv-sample-thumb" onClick={() => { setPreviewUrl(''); setPreview(sample) }}>
               <img crossOrigin="anonymous" src={sample.src} alt={copy(sample.title)} loading="lazy" decoding="async" />
@@ -128,6 +129,11 @@ export function SampleGallery({ samples, onApply, marquee = false }: {
           </article>
         ))}
       </div>
+      {marquee && limit < visibleSamples.length && (
+        <Button htmlType="button" onClick={() => setLimit(value => value + 8)}>
+          {copy(['查看更多样例', 'Show more samples'])}
+        </Button>
+      )}
       <Modal open={!!preview} onCancel={() => setPreview(undefined)} title={preview && copy(preview.title)} centered footer={null} width={840}>
         {preview && <img className="zv-original-preview" src={previewUrl || preview.src} alt={copy(preview.title)} />}
       </Modal>

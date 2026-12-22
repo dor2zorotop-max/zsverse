@@ -1,4 +1,5 @@
 import { Button } from '../components/GlassControls'
+import '../features/billing/billingLayout.css'
 import { Settlement } from '../features/billing/TaskAmounts'
 import { label as uiLabel, useSiteLanguage } from './siteLocale'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -31,18 +32,35 @@ function statusColor(status: string): string {
   return 'default'
 }
 
-function Records({ inspect }: { inspect: (id: string) => void }) {
+const webBilling = {
+  records(query: { from: string; to: string; q: string; kind: string; offset: number }) {
+    const params = new URLSearchParams({ section: 'tasks', ...query, offset: String(query.offset) })
+    return http<RecordPage>(`/v1/records?${params}`)
+  },
+  orders: (offset: number) => http<{ entries: Order[] }>(`/v1/orders?offset=${offset}`),
+  order: (id: string) => http<Order>(`/v1/orders/${encodeURIComponent(id)}`),
+  cancelOrder: (id: string) => post<unknown>(`/v1/orders/${encodeURIComponent(id)}/cancel`, {}),
+  task: (id: string) => http<Task>(`/v1/tasks/${encodeURIComponent(id)}`),
+  draw: (idempotencyKey: string) => post<Draw>('/v1/lottery/draw', { idempotencyKey }),
+  testRecharge: accountApi.testRecharge,
+  nowPayOverview, nowPayCreate, nowPayRefresh, nowPayCancel,
+}
+
+export type BillingApi = typeof webBilling & {
+  openPayment?: (url: string) => Promise<void>
+  recharge?: () => void
+  guide?: () => Promise<void>
+}
+
+function Records({ api, inspect }: { api: BillingApi; inspect: (id: string) => void }) {
   const { copy } = useSiteLanguage()
   const [filter, setFilter] = useState({ from: '', to: '', q: '', kind: '' })
   const [query, setQuery] = useState({ ...filter, offset: 0 })
-  const load = useCallback(() => {
-    const p = new URLSearchParams({ section: 'tasks', from: query.from, to: query.to, q: query.q, kind: query.kind, offset: String(query.offset) })
-    return http<RecordPage>(`/v1/records?${p}`)
-  }, [query])
+  const load = useCallback(() => api.records(query), [api, query])
   const data = useData(load)
 
   return (
-    <div className="wallet zv-stack">
+    <div className="zv-wallet-records zv-stack">
       <form className="zv-wallet-filter-bar" onSubmit={event => { event.preventDefault(); setQuery({ ...filter, offset: 0 }) }}>
         <label>
           <span>{uiLabel('开始日期')}</span>
@@ -129,12 +147,12 @@ function Records({ inspect }: { inspect: (id: string) => void }) {
   )
 }
 
-function Orders() {
+function Orders({ api }: { api: BillingApi }) {
   const { copy } = useSiteLanguage()
   const [offset, setOffset] = useState(0)
   const [selected, setSelected] = useState<Order>()
   const operation = useOperation()
-  const load = useCallback(() => http<{ entries: Order[] }>(`/v1/orders?offset=${offset}`), [offset])
+  const load = useCallback(() => api.orders(offset), [api, offset])
   const data = useData(load)
   return (
     <div className="zv-stack">
@@ -160,17 +178,16 @@ function Orders() {
                     <td className="num mono">{order.currency === 'CNY' ? money.format(order.amountMinor / 100) : `${order.amountMinor} ${order.currency}`}</td>
                     <td><Tag color={statusColor(order.status)}>{order.status === 'paid' ? uiLabel('服务端已入账') : statusLabel(order.status)}</Tag></td>
                     <td>
-                      <Button size="small" disabled={operation.busy} onClick={() => void operation.run(async () => setSelected(await http<Order>(`/v1/orders/${order.id}`)))}>
+                      <Button size="small" disabled={operation.busy} onClick={() => void operation.run(async () => setSelected(await api.order(order.id)))}>
                         {uiLabel('查询状态')}
                       </Button>
                       {['awaiting_payment', 'waiting'].includes(order.status) &&
                         <Button disabled={operation.busy || data.busy} onClick={() => void operation.run(async () => {
-                          const path = '/v1/orders/' + encodeURIComponent(order.id)
                           try {
-                            await post(path + '/cancel', {})
+                            await api.cancelOrder(order.id)
                           } finally {
                             await data.reload()
-                            const current = await http<Order>(path)
+                            const current = await api.order(order.id)
                             if (current.id === order.id) setSelected(current)
                             if (current.status === 'paid') window.dispatchEvent(new Event('zs-wallet-changed'))
                           }
@@ -224,11 +241,13 @@ function lotterySyncKey(wallet: WebWallet, latestOverride?: Pick<Draw, 'id' | 'p
 }
 
 function WalletLottery({
+  api,
   wallet,
   refresh,
   walletError = '',
   walletBusy = false,
 }: {
+  api: BillingApi
   wallet: WebWallet
   refresh: () => Promise<void>
   walletError?: string
@@ -311,11 +330,15 @@ function WalletLottery({
     active.current = true
     const currentUserId = wallet.userId
     void operation.run(async () => {
-      const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(currentUserId))
-      const scope = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('')
+      // Desktop snapshots already carry the opaque scope used by pending requests.
+      let scope = currentUserId
+      if (api === webBilling) {
+        const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(currentUserId))
+        scope = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('')
+      }
       if (!mounted.current || userIdRef.current !== currentUserId) return
       const key = pendingRequestKey(scope, 'draw')
-      const result = await post<Draw>('/v1/lottery/draw', { idempotencyKey: key })
+      const result = await api.draw(key)
       if (!mounted.current || userIdRef.current !== currentUserId) return
       confirmPendingRequest(scope, 'draw')
       drawResult(scope, result)
@@ -388,7 +411,8 @@ export function Billing(props: BillingProps) {
   return <BillingView {...props} data={data} />
 }
 
-export function BillingView({ page, displayName, userCard, data }: BillingProps & {
+export function BillingView({ page, displayName, userCard, data, api = webBilling }: BillingProps & {
+  api?: BillingApi
   data: ReturnType<typeof useData<WebWallet | undefined>>
 }) {
   const { copy } = useSiteLanguage()
@@ -472,10 +496,10 @@ export function BillingView({ page, displayName, userCard, data }: BillingProps 
                     )}
                   </p>
                   <div className="zv-wallet-hero-actions">
-                    <Button type="primary" size="large" href="#recharge" style={{ borderRadius: 999 }}>
+                    <Button type="primary" size="large" href={api.recharge ? undefined : '#recharge'} onClick={api.recharge} style={{ borderRadius: 999 }}>
                       {copy(['立即充值', 'Top up Credits'])}
                     </Button>
-                    <Button size="large" href="/docs/?chapter=credits" style={{ borderRadius: 999 }} icon={<ArrowUpRight size={15} />}>
+                    <Button size="large" href={api.guide ? undefined : '/docs/?chapter=credits'} onClick={api.guide && (() => void operation.run(api.guide!))} style={{ borderRadius: 999 }} icon={<ArrowUpRight size={15} />}>
                       {copy(['查看计费说明', 'Billing guide'])}
                     </Button>
                     <RefreshButton busy={data.busy} onClick={() => void data.reload()} />
@@ -572,12 +596,13 @@ export function BillingView({ page, displayName, userCard, data }: BillingProps 
               <NowPay
                 scope={wallet.userId}
                 key={wallet.userId}
-                overview={nowPayOverview}
-                create={nowPayCreate}
-                refresh={nowPayRefresh}
-                cancel={nowPayCancel}
+                overview={api.nowPayOverview}
+                create={api.nowPayCreate}
+                refresh={api.nowPayRefresh}
+                cancel={api.nowPayCancel}
+                open={api.openPayment}
                 onTestRecharge={async (skuVersion, idempotencyKey) => {
-                  const res = await accountApi.testRecharge(skuVersion, idempotencyKey)
+                  const res = await api.testRecharge(skuVersion, idempotencyKey)
                   await data.reload()
                   return res
                 }}
@@ -593,15 +618,15 @@ export function BillingView({ page, displayName, userCard, data }: BillingProps 
                 fallback={<EmptyData text={uiLabel('暂无充值档位')} />}
               />
             )}
-            {wallet && page === 'lottery' && <WalletLottery key={wallet.userId} wallet={wallet} refresh={data.reload} walletError={data.error} walletBusy={data.busy} />}
-            {page === 'orders' && <Orders />}
+            {wallet && page === 'lottery' && <WalletLottery api={api} key={wallet.userId} wallet={wallet} refresh={data.reload} walletError={data.error} walletBusy={data.busy} />}
+            {page === 'orders' && <Orders api={api} />}
           </LoadState>
         </Panel>
       )}
 
       {(page === 'wallet' || page === 'usage') && (
         <Panel title={uiLabel('使用记录')}>
-          <Records inspect={id => void operation.run(async () => setDetail(await http<Task>(`/v1/tasks/${id}`)))} />
+          <Records api={api} inspect={id => void operation.run(async () => setDetail(await api.task(id)))} />
           <Modal centered title={uiLabel('使用详情')} open={!!detail} onCancel={() => setDetail(undefined)} footer={null}>
             {detail && (
               <dl className="zv-detail">

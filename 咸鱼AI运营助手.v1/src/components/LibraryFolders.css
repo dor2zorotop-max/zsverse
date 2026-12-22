@@ -78,6 +78,57 @@ button.zs-file-move:focus-visible,
 }
 
 /* Pure folder grid: wraps naturally with ZERO horizontal scrollbar */
+.zs-folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 202px), 1fr));
+  gap: 20px 14px;
+  padding-block: 14px;
+}
+
+button.zs-folder-tile {
+  appearance: none;
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  align-items: baseline;
+  justify-content: center;
+  justify-self: center;
+  width: min(100%, 228px);
+  padding: 0;
+  gap: 6px 10px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.zs-folder-tile .zs-pocket {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  min-width: 0;
+}
+
+.zs-folder-tile .zs-folder-name {
+  font-weight: 600;
+}
+
+.zs-folder-tile small {
+  color: var(--zv-ink-secondary);
+  white-space: nowrap;
+}
+
+.zs-folder-tile .zs-folder-fallback {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 85%;
+  aspect-ratio: 1.4;
+  background: var(--zv-accent, #1677ff);
+  clip-path: polygon(0 0, 36% 0, 45% 12%, 100% 12%, 100% 100%, 0 100%);
+  border-radius: 12px;
+}
+
 .zs-folder-strip {
   display: flex;
   flex-wrap: wrap;

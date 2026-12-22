@@ -1,5 +1,6 @@
 /* #5 Unified Nano Banana Image Studio layout for Windows Desktop (matches Web ImageStudioView) */
 .conversation-workbench.zv-desk-studio {
+  display: block;
   position: relative;
   overflow-x: hidden;
   overflow-y: auto;
@@ -7,6 +8,7 @@
 }
 
 .conversation-workbench.zv-desk-studio .chat-main {
+  height: max-content;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -44,6 +46,7 @@
 .conversation-workbench.zv-desk-studio .chat-flow {
   position: relative;
   z-index: 2;
+  height: max-content;
   grid-column: 2;
   grid-row: 1;
   min-width: 0;

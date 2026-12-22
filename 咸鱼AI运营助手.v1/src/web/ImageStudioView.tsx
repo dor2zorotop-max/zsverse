@@ -1,3 +1,4 @@
+import { StudioBackdrop } from '../components/StudioBackdrop'
 import { VoiceInput } from '../components/VoiceInput'
 import { AssistantComposer } from '../components/AssistantComposer'
 import { useTaskModel } from '../features/billing/TaskModel'
@@ -240,24 +241,9 @@ export function ImageStudioView() {
   }, [id, status, refreshTasks, refreshWallet])
 
   const recent = list.value?.entries.filter(item => imageTypes.includes(item.operation))
-  const diagSamples = samples.slice(0, 10)
   return (
     <div className="zv-image-studio-v3">
-      {/* #5 Nano Banana diagonal drifting sample ambient backdrop */}
-      {diagSamples.length > 0 && (
-        <div className="zv-studio-diag-bg" aria-hidden="true">
-          <div className="zv-diag-row row-odd">
-            {[...diagSamples, ...diagSamples].map((item, idx) => (
-              <img key={`d1-${item.id}-${idx}`} src={item.src} alt="" loading="lazy" decoding="async" />
-            ))}
-          </div>
-          <div className="zv-diag-row row-even">
-            {[...diagSamples.slice().reverse(), ...diagSamples.slice().reverse()].map((item, idx) => (
-              <img key={`d2-${item.id}-${idx}`} src={item.src} alt="" loading="lazy" decoding="async" />
-            ))}
-          </div>
-        </div>
-      )}
+      <StudioBackdrop samples={samples} />
 
       <div className="zv-studio-v3-content">
 

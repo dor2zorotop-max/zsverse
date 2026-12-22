@@ -1,11 +1,11 @@
-import { ActionButton } from '../../components/GlassControls'
+import { ActionButton, GlassTabs } from '../../components/GlassControls'
 import { Settlement } from './TaskAmounts'
-import {label as uiLabel} from '../../web/siteLocale'
+import {label as uiLabel, useSiteLanguage} from '../../web/siteLocale'
 import { RefreshCw } from 'lucide-react'
 import { OperationsPanel } from './OperationsPanel'
 import { MetricCard, creditsLabel, productLabel } from './Presentation'
 import { RecordExplorer } from './RecordExplorer'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { consumedCredits, availableCredits, checkedSnapshot, dateLabel, extractZsCard, operationLabel, statusLabel, walletRequest, type Snapshot, type Entry, type Order, type Task, type Draw, type Product, type ZsCardInfo } from './wallet'
 import { ZsMemberCard } from '../../components/ZsMemberCard'
@@ -17,6 +17,8 @@ import { useTranslation } from 'react-i18next'
 import { pendingRequestKey, confirmPendingRequest } from './pendingRequest'
 import { NowPay, type Installment, approvedCreditsCatalog } from './NowPay'
 import { drawResult } from './billingEvents'
+import { BillingView, type BillingApi } from '../../web/Billing'
+import { openUrl } from '@tauri-apps/plugin-opener'
 
 const nowPayOverview = <T,>() => walletRequest<T>({ action: 'now_pay_overview' })
 const nowPayCreate = <T,>(skuVersion: string, orderId?: string, batch?: Installment) => walletRequest<T>({ action: 'now_pay_create', sku_version: skuVersion, order_id: orderId, batch })
@@ -25,6 +27,31 @@ const nowPayOpen = (url: string) => invoke<void>('billing_open_nowpay', { url })
 
 const walletTabs = ['钱包', '充值与订阅', '订阅记录', '订单', '抽奖活动', 'AI 使用记录', '消费记录', 'Credits 流水']
 const diagnosticsEnabled = () => import.meta.env.DEV
+
+const cloudPages = {
+ '钱包': 'wallet',
+ '充值与订阅': 'recharge',
+ '订单': 'orders',
+ '消费记录': 'usage',
+ '抽奖活动': 'lottery',
+} as const
+
+function desktopBilling(recharge: () => void): BillingApi {
+ return {
+  records: query => walletRequest({ action: 'records', section: 'tasks', ...query }),
+  orders: offset => walletRequest({ action: 'orders', offset }),
+  order: id => walletRequest({ action: 'order_status', id }),
+  cancelOrder: id => walletRequest({ action: 'cancel_order', id }),
+  task: id => walletRequest({ action: 'task_status', id }),
+  draw: key => walletRequest({ action: 'draw', key }),
+  testRecharge: (sku, key) => walletRequest({ action: 'test_recharge', sku_version: sku, key }),
+  nowPayOverview, nowPayCreate, nowPayRefresh,
+  nowPayCancel: id => walletRequest({ action: 'now_pay_cancel', id }),
+  openPayment: nowPayOpen,
+  guide: () => openUrl('https://zhishuverse.cn/docs/?chapter=credits'),
+  recharge,
+ }
+}
 
 function OfflineCommercialCenter({ state, testMode, tab, setTab, children }: { state: 'unconfigured' | 'error' | 'connected'; testMode: boolean; tab: string; setTab: (value: string) => void; children?: ReactNode }) {
  const unavailable = state === 'error' ? '计费服务状态不可用，暂不能查询账户数据。' : '计费服务尚未配置。'
@@ -44,6 +71,7 @@ function OfflineCommercialCenter({ state, testMode, tab, setTab, children }: { s
 }
 
 export function CreditsPanel() {
+ const { copy } = useSiteLanguage()
  const { t } = useTranslation('studio')
  const tx = (copy: string) => t(copy, { defaultValue: copy, keySeparator: false, nsSeparator: false })
  useEffect(()=>{const open=(event:Event)=>{const tab=(event as CustomEvent<string>).detail||sessionStorage.getItem('wallet-open-tab');if(tab&&walletTabs.includes(tab))setTab(tab);sessionStorage.removeItem('wallet-open-tab')};open(new Event('wallet-open-tab'));window.addEventListener('wallet-open-tab',open);return()=>window.removeEventListener('wallet-open-tab',open)},[])
@@ -61,6 +89,7 @@ export function CreditsPanel() {
   return () => window.removeEventListener('zs-profile-synced', onProfile)
  }, [])
  const [tab, setTab] = useState('钱包')
+ const cloudApi = useMemo(() => desktopBilling(() => setTab('充值与订阅')), [])
  const [email, setEmail] = useState('')
  const [password, setPassword] = useState('')
  const [baseUrl, setBaseUrl] = useState('http://127.0.0.1:8787')
@@ -153,7 +182,7 @@ export function CreditsPanel() {
   if (mounted.current && current === revision.current) apply(s)
  }
  useEffect(()=>{
-  if (!data || tab!=='充值与订阅' || data.testMode) return
+  if (!data || data.testMode) return
   const confirmed = () => {
    void refresh().catch(()=>{if (mounted.current) setError(uiLabel('额度待刷新'))})
   }
@@ -234,6 +263,25 @@ export function CreditsPanel() {
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[selected?.id,selected?.status,data?.requestScope])
  const sandboxCommerce=!!(data?.testMode||data?.commerceSandbox)
+ if (data?.status === 'connected_cloud' && !sandboxCommerce && tab !== '运营管理') {
+  const page = cloudPages[tab as keyof typeof cloudPages] ?? 'usage'
+  const profile = profileInfo.email === data.email ? profileInfo : undefined
+  return <section className="desktop-credits zv-stack" aria-label={uiLabel('Credits 钱包')}>
+   <GlassTabs aria-label={uiLabel('Credits 钱包')} value={page === 'usage' ? '消费记录' : tab}
+    onValueChange={setTab}
+    options={[
+     { value: '钱包', label: copy(['余额', 'Balance']) },
+     { value: '充值与订阅', label: copy(['充值', 'Top up']) },
+     { value: '订单', label: copy(['订单', 'Orders']) },
+     { value: '消费记录', label: copy(['使用记录', 'Usage']) },
+     { value: '抽奖活动', label: copy(['抽奖活动', 'Rewards']) },
+     ...(data.role === 'admin' ? [{ value: '运营管理', label: copy(['运营管理','Operations']) }] : []),
+    ]} />
+   <BillingView key={data.requestScope + page} page={page} api={cloudApi}
+    displayName={data.displayName || profile?.displayName} userCard={profile?.zsCard}
+    data={{ value: { ...data, userId: data.requestScope }, busy, error, reload: () => run(refresh) }} />
+  </section>
+ }
  const tabs = [...(sandboxCommerce || testMode ? walletTabs : ['钱包', '充值与订阅', '订单', '消费记录', '抽奖活动']), ...(testMode && diagnosticsEnabled() ? ['AI 测试任务'] : []), ...(data?.role === 'admin' ? ['运营管理'] : [])]
  const price = data?.catalog.pricing.find(p => p.operation === operation)
  return <section className="credits-product-panel wallet" aria-label={data?.status==='connected_cloud'?uiLabel("Credits 钱包"):tx("订阅与 AI 额度")}>

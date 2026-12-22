@@ -1,0 +1,54 @@
+.zv-studio-diag-bg {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  user-select: none;
+  opacity: .45;
+}
+
+.zv-studio-window {
+  position: sticky;
+  top: 0;
+  height: min(100%, 100dvh);
+  overflow: clip;
+}
+
+[data-theme="dark"] .zv-studio-diag-bg {
+  opacity: .4;
+}
+
+.zv-studio-plane {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-9deg);
+}
+
+.zv-diag-row {
+  display: flex;
+  width: 200%;
+  animation: zv-studio-drift linear infinite;
+}
+
+.zv-diag-row:nth-child(even) {
+  animation-direction: reverse;
+  animation-delay: -3s;
+}
+
+.zv-diag-row img {
+  flex: 1 1 0;
+  min-width: 0;
+  height: calc(100% - 16px);
+  margin: 8px;
+  object-fit: cover;
+  border-radius: 16px;
+}
+
+@keyframes zv-studio-drift {
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-diag-row { animation: none; }
+}
