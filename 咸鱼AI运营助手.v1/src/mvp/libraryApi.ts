@@ -69,6 +69,7 @@ export function libraryError(error: unknown): string {
   if (code === 'BILLING_QUOTE_STALE') return '报价已变化，请核对新报价后确认。'
   if (code === 'BILLING_QUERY_REQUIRED') return '任务已受理，请查询原任务。'
   if (code === 'BILLING_PENDING') return tx('结果待核对，额度仍冻结。请在「AI 使用记录」查询原任务，不会自动重试。')
+  if (code === 'BILLING_CONTENT_POLICY') return tx('内容审核未通过，预留额度已退回。请修改描述或更换参考图后重新生成。')
   if (code === 'BILLING_TASK_FAILED') return tx('任务已失败，额度释放情况请查看「AI 使用记录」。未自动重试。')
   if (code === 'BILLING_IDENTITY_CHANGED') return tx('账户已切换，原任务保留在原账户记录中。')
   if (code === 'BILLING_REJECTED') {

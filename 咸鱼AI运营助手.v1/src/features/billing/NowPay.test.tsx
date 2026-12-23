@@ -19,7 +19,11 @@ it.each(['waiting', 'cancelled'])('unlocks a saved two-pack plan when its first 
     { id, status, offer: pilot, providerPending: status === 'cancelled' },
     { id: crypto.randomUUID(), status: 'payment_observed', offer: pilot },
   ]
-  const overview = vi.fn().mockResolvedValue({ enabled: true, repeatPurchases: true, purchaseApproved: true, catalog, orders, batch: null })
+  const ready = { enabled: true, repeatPurchases: true, purchaseApproved: true, catalog, orders, batch: null }
+  const overview = vi.fn().mockResolvedValue(ready)
+  if (status === 'waiting') {
+    overview.mockResolvedValueOnce({ ...ready, enabled: false, reason: 'pending_order' })
+  }
   const cancel = vi.fn().mockResolvedValue({ id, status: 'cancelled', providerPending: true })
   const refresh = vi.fn().mockResolvedValue({ id, status, balance: 44 })
   const create = vi.fn().mockRejectedValue(new Error('offline'))

@@ -129,6 +129,7 @@ describe('draft image flow', () => {
   })
   it.each([
     ['BILLING_PENDING', undefined, '额度仍冻结'],
+    ['BILLING_CONTENT_POLICY', undefined, '内容审核未通过'],
     ['BILLING_TASK_FAILED', undefined, '任务已失败'],
     ['BILLING_NETWORK', undefined, '结果未确认'],
     ['BILLING_IDENTITY_CHANGED', undefined, '原账户'],

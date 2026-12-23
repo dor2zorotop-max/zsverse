@@ -215,7 +215,16 @@ export function NowPay({
             setPlan(current)
           } catch { setStorageError(true) }
         }
-        setData(value)
+        setData(previous => ({
+          ...value,
+          orders: value.orders?.map(order => {
+            const prior = previous?.orders?.find(row => row.id === order.id)
+            if (prior?.status === 'cancelled' && ['waiting', 'prepared', 'unknown', 'cancel_requested'].includes(order.status)) {
+              return prior
+            }
+            return order
+          }),
+        }))
         setOverviewError('')
         setError('')
       }, (cause: unknown) => {
@@ -303,6 +312,7 @@ export function NowPay({
               ...previous,
               orders: previous.orders?.map(row => row.id === id ? { ...row, status, providerPending: result.providerPending } : row),
             })
+            if (data?.reason === 'pending_order' || !data?.enabled) setReloadNonce(n => n + 1)
             notify(copy(['订单已取消，可重新选择套餐。', 'Order cancelled. You can select another pack.']), 'info')
             return
           }
@@ -346,7 +356,7 @@ export function NowPay({
       status: observation.status,
       entry: status === 'waiting' ? observation.entry === undefined && previous?.id === id ? previous.entry : observation.entry ?? null : null,
     }))
-  }), [cancel, copy, data?.orders, refresh, run, scope, selected?.credits, statusOf])
+  }), [cancel, copy, data?.orders, data?.enabled, data?.reason, refresh, run, scope, selected?.credits, statusOf])
 
   const orders = data?.orders?.map(order => ({ ...order, status: statusOf(order.id) ?? order.status }))
   const pending = orders?.find(order => order.status === 'cancel_requested') ??

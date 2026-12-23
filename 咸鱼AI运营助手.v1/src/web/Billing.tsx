@@ -1,6 +1,7 @@
 import { Button } from '../components/GlassControls'
 import '../features/billing/billingLayout.css'
 import { Settlement } from '../features/billing/TaskAmounts'
+import { taskFailureText } from '../features/billing/taskQuote'
 import { label as uiLabel, useSiteLanguage } from './siteLocale'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Input, Modal, Select, Tag } from 'antd'
@@ -632,6 +633,9 @@ export function BillingView({ page, displayName, userCard, data, api = webBillin
               <dl className="zv-detail">
                 <dt>{uiLabel('任务编号')}</dt><dd className="mono">{detail.id}</dd>
                 <dt>{uiLabel('状态')}</dt><dd>{statusLabel(detail.status)}</dd>
+                {detail.status === 'refunded' && ['image_generation', 'image_edit'].includes(detail.operation) && (
+                  <><dt>{copy(['说明', 'Details'])}</dt><dd>{copy(taskFailureText(detail))}</dd></>
+                )}
                 <dt>{uiLabel('模型')}</dt><dd>{detail.result?.model ?? '未返回'}</dd>
                 <dt>{uiLabel('输入 Tokens')}</dt><dd>{detail.result?.usage?.input_tokens ?? detail.result?.usage?.prompt_tokens ?? '未返回'}</dd>
                 <dt>{uiLabel('输出 Tokens')}</dt><dd>{detail.result?.usage?.output_tokens ?? detail.result?.usage?.completion_tokens ?? '未返回'}</dd>

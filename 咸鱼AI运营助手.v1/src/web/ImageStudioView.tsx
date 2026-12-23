@@ -5,7 +5,7 @@ import { useTaskModel } from '../features/billing/TaskModel'
 import { ZsGeneratedDeck } from '../components/ZsGeneratedDeck'
 import { Button, ActionButton, GlassTabs } from '../components/GlassControls'
 import { Settlement } from '../features/billing/TaskAmounts'
-import { quoteChanged, unresolved } from '../features/billing/taskQuote'
+import { quoteChanged, taskFailureText, unresolved } from '../features/billing/taskQuote'
 import { useSamples, originalBlob } from './samples'
 import { SampleGallery } from './SampleGallery'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -380,7 +380,7 @@ export function ImageStudioView() {
                 </div>
                 {pollError && <Alert type="warning" title={pollError} />}
                 <Settlement task={task} />
-                {task.errorCode && !unresolved(task.status) && <p role="status">{copy(['任务未完成，请在使用记录中核对结果和额度。','Check the task and credits in Usage.'])}</p>}
+                {task.errorCode && !unresolved(task.status) && <p role="status">{copy(taskFailureText(task))}</p>}
                 {activeStatuses.includes(task.status) && <AiGenerationState key={task.id} startedAt={task.createdAt} progress={task.progressPercent} image />}
                   {pokerImages.length > 0 && (
                     <>

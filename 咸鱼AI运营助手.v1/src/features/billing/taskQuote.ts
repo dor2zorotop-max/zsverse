@@ -116,6 +116,19 @@ export function quoteChanged(previous: TaskAccessEntry | null, next: TaskAccessE
   return disclosure(previous) !== disclosure(next)
 }
 
+export function taskFailureText(task: { errorCode?: string; status: string; operation: string }): [string, string] {
+  if (task.errorCode === 'content_policy_violation' && task.status === 'refunded') {
+    return ['内容审核未通过，预留额度已退回。请修改描述或更换参考图后重新生成。', 'Content review declined this request. Credits were released. Edit the prompt or change the reference image before retrying.']
+  }
+  if (task.status === 'refunded' && ['image_generation', 'image_edit'].includes(task.operation)) {
+    if (task.errorCode === 'supplier_http_400') {
+      return ['生图服务拒绝了请求，预留额度已退回。请检查描述、参考图和尺寸后重新生成。', 'The image service rejected the request. Credits were released. Review your prompt, reference image and dimensions before retrying.']
+    }
+    return ['图片生成未完成，预留额度已退回。', 'Image generation failed. Credits were released.']
+  }
+  return ['任务未完成，请在使用记录中核对结果和额度。', 'Check the task and credits in Usage.']
+}
+
 export const unresolved = (status?: string) =>
   ['created', 'reserved', 'submitted', 'cancel_requested', 'pending_reconciliation'].includes(status ?? '')
 

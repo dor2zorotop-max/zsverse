@@ -1,7 +1,7 @@
 import { ZsGeneratedDeck } from '../components/ZsGeneratedDeck'
 import { Button, ActionButton } from '../components/GlassControls'
 import { useTaskModel } from '../features/billing/TaskModel'
-import { quoteChanged, unresolved } from '../features/billing/taskQuote'
+import { quoteChanged, taskFailureText, unresolved } from '../features/billing/taskQuote'
 import { useQuotedSend } from '../features/billing/useQuotedSend'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Input, Modal, Tag } from 'antd'
@@ -586,7 +586,7 @@ export function AssistantView({ displayName }: { displayName?: string }) {
                 )}
 
                 {pollError && <Alert title={pollError} type="warning" />}
-                {task.errorCode && !unresolved(task.status) && <p role="status">{copy(['任务未完成，请在使用记录中核对结果和额度。', 'Check the task and credits in Usage.'])}</p>}
+                {task.errorCode && !unresolved(task.status) && <p role="status">{copy(taskFailureText(task))}</p>}
 
                 {task.result?.text && <p className="zv-output-text">{task.result.text}</p>}
 

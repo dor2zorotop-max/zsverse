@@ -1913,6 +1913,12 @@ async fn managed_execute_for_session(
             }
             "refunded" | "failed" => {
                 confirm_query(db.as_ref(), &id, &task)?;
+                if task["status"] == "refunded" && task["errorCode"] == "content_policy_violation" {
+                    return Err(error(
+                        "BILLING_CONTENT_POLICY",
+                        "内容审核未通过，预留额度已退回。请修改描述或更换参考图后重新生成。",
+                    ));
+                }
                 return Err(error(
                     "BILLING_TASK_FAILED",
                     "生成失败，额度已按任务状态释放；请查看使用记录",
