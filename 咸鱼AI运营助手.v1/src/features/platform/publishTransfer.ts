@@ -25,7 +25,7 @@ export async function prepareTransfer(
   return { title, text, files }
 }
 
-function imageData(file: File) {
+export function imageData(file: File) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result))

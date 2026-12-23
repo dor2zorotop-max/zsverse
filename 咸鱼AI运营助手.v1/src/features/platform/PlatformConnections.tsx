@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { invoke } from '@tauri-apps/api/core'
 import { Alert, Tag } from 'antd'
 import { CheckCircle2, ExternalLink, Lock, RefreshCw, RotateCcw, Settings, ShieldAlert } from 'lucide-react'
 import { Button } from '../../components/GlassControls'
@@ -251,10 +252,14 @@ export function usePlatformAccess() {
     [loading, entries, scope],
   )
 
-  const openOfficialLogin = useCallback(async (platform: Platform) => {
+  const openOfficialLogin = useCallback(async (platform: Platform, creator = false) => {
     const item = resolved.find(r => r.platform === platform)
     const url = item?.loginUrl || DEFAULT_URLS[platform]
-    await openSource(url)
+    if (creator && '__TAURI_INTERNALS__' in window) {
+      await invoke('prefill_publish_platform', { platform, draft: null })
+    } else {
+      await openSource(url)
+    }
     const activeScope = scope || (await requestScope().catch(() => ''))
     if (activeScope) {
       if (!scope) setScope(activeScope)
@@ -383,7 +388,7 @@ function PublishSignIns({ access }: { access: ReturnType<typeof usePlatformAcces
               onClick={async () => {
                 setError('')
                 try {
-                  await access.openOfficialLogin(item.platform)
+                  await access.openOfficialLogin(item.platform, true)
                 } catch {
                   setError(copy([`无法打开${name}官网`, `Could not open ${name}`]))
                 }

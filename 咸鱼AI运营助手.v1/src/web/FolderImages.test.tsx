@@ -4,6 +4,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { createDesktopCloudBackend } from '../components/SaveToCloudFolderModal'
 import { LibraryAccount } from '../components/LibraryFolders'
 import { UnifiedContentLibrary, type ContentLibraryBackend } from './UnifiedContentLibrary'
+import * as local from './localLibrary'
 import { assetsApi, workspaceApi, type Asset, type WorkspaceEntry } from './api'
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
@@ -100,9 +101,8 @@ it('preserves successful imports and merges a concurrent folder edit after a par
   expect(upload).toHaveBeenCalledTimes(2)
 })
 
-it('seeds an empty account only once and saves an unfiled draft directly', async () => {
-  const rows: WorkspaceEntry<unknown>[] = []
-  const backend: ContentLibraryBackend = {
+function testLibrary(rows: WorkspaceEntry<unknown>[]): ContentLibraryBackend {
+  return {
     listWorkspace: async () => ({ entries: [...rows] }),
     listAssets: async () => ({ entries: [] }),
     saveWorkspace: vi.fn(async (kind, id, _revision, value) => {
@@ -110,6 +110,85 @@ it('seeds an empty account only once and saves an unfiled draft directly', async
       return { revision: 1 }
     }),
   }
+}
+
+const chat = { kind: 'chat' as const, id: 'conversation', revision: 1, updatedAt: '2026-12-23', value: {} }
+
+it.each(['new', 'legacy'])('seeds a %s chat-only account once, independently of other accounts', async version => {
+  const account = crypto.randomUUID()
+  if (version === 'legacy') localStorage.setItem('zsverse-library-initialized:app:' + account, '1')
+  const rows: WorkspaceEntry<unknown>[] = [chat]
+  const backend = testLibrary(rows)
+  const library = (id: string) => <LibraryAccount.Provider value={id}>
+    <UnifiedContentLibrary backend={backend} />
+  </LibraryAccount.Provider>
+  const first = render(library(account))
+  await screen.findByText('自定义新建文件夹')
+  first.unmount()
+  rows.splice(1)
+  const next = render(library(account))
+  await screen.findByText('内容库为空。')
+  expect(backend.saveWorkspace).toHaveBeenCalledTimes(1)
+  next.rerender(library(crypto.randomUUID()))
+  await screen.findByText('自定义新建文件夹')
+  expect(backend.saveWorkspace).toHaveBeenCalledTimes(2)
+})
+
+it('preserves a cleared legacy library when chat is added later', async () => {
+  const account = crypto.randomUUID()
+  localStorage.setItem('zsverse-library-initialized:app:' + account, '1')
+  const entries: WorkspaceEntry<unknown>[] = []
+  const backend = testLibrary(entries)
+  const library = <LibraryAccount.Provider value={account}>
+    <UnifiedContentLibrary backend={backend} />
+  </LibraryAccount.Provider>
+  const first = render(library)
+  await screen.findByText('内容库为空。')
+  first.unmount()
+  entries.push(chat)
+  render(library)
+  await screen.findByText('内容库为空。')
+  expect(backend.saveWorkspace).not.toHaveBeenCalled()
+})
+
+it.each([null, { deleted: true }, { name: '已有' }])('respects folder history even without a local marker: %j', async value => {
+  const backend = testLibrary([chat, {
+    kind: 'folder', id: '00000000-0000-4000-8000-000000000101', revision: 2, updatedAt: '2026-12-23', value,
+  }])
+  render(<LibraryAccount.Provider value={crypto.randomUUID()}>
+    <UnifiedContentLibrary backend={backend} />
+  </LibraryAccount.Provider>)
+  await screen.findByText(value && 'name' in value ? '已有' : '内容库为空。')
+  expect(backend.saveWorkspace).not.toHaveBeenCalled()
+})
+
+it('keeps Web cloud, browser directories and desktop initialization separate for the same account', async () => {
+  const account = crypto.randomUUID()
+  const disk = testLibrary([])
+  const app = testLibrary([])
+  vi.spyOn(local, 'localLibrary').mockReturnValue(disk)
+  vi.spyOn(assetsApi, 'list').mockResolvedValue({ entries: [] })
+  vi.spyOn(workspaceApi, 'list').mockResolvedValue({ entries: [chat], incompatibleCount: 0 })
+  const save = vi.spyOn(workspaceApi, 'save').mockImplementation(async (kind, id, _, value) =>
+    ({ kind, id, revision: 1, updatedAt: '2026-12-23', value }))
+  const web = render(<LibraryAccount.Provider value={account}>
+    <UnifiedContentLibrary />
+  </LibraryAccount.Provider>)
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+  fireEvent.click(screen.getByText('本地'))
+  await screen.findByText('自定义新建文件夹')
+  expect(disk.saveWorkspace).toHaveBeenCalledTimes(1)
+  web.unmount()
+  render(<LibraryAccount.Provider value={account}>
+    <UnifiedContentLibrary backend={app} />
+  </LibraryAccount.Provider>)
+  await screen.findByText('自定义新建文件夹')
+  expect(app.saveWorkspace).toHaveBeenCalledTimes(1)
+})
+
+it('seeds an empty account only once and saves an unfiled draft directly', async () => {
+  const rows: WorkspaceEntry<unknown>[] = []
+  const backend = testLibrary(rows)
   const view = <LibraryAccount.Provider value={crypto.randomUUID()}>
     <UnifiedContentLibrary backend={backend} />
   </LibraryAccount.Provider>

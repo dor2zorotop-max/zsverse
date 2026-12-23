@@ -57,9 +57,12 @@ export function useTaskModel(rule?: TaskPrice) {
       </label>}
     </div>
   )
+  // The image endpoint chooses the model. Keep its name visible without sending text-only quote fields.
+  const imageModel = rule?.operation === 'image_generation' || rule?.operation === 'image_edit'
+    ? pricing?.model : undefined
   const composerModel = {
-    models: model ? options : [],
-    selectedModel: model ?? '',
+    models: model ? options : imageModel ? [imageModel] : [],
+    selectedModel: model ?? imageModel ?? '',
     onModelChange(name: string) {
       if (!options.includes(name)) return
       setSelected(name)

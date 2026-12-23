@@ -51,6 +51,7 @@ impl Mode {
                 | "billing_snapshot"
                 | "billing_account_request"
                 | "platform_request"
+                | "prefill_publish_platform"
                 | "workspace_list_drafts"
                 | "workspace_list_all"
                 | "local_library"

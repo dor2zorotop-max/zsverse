@@ -219,6 +219,8 @@ pub struct SendInput {
     #[serde(default)]
     pub attachment_paths: Vec<String>,
     #[serde(default)]
+    pub pasted_image: Option<String>,
+    #[serde(default)]
     pub attachment_ids: Vec<Uuid>,
     pub session_id: String,
     pub text: String,
@@ -290,6 +292,15 @@ fn final_prompt(chat: &Conversation, input: &SendInput) -> Result<String, AppErr
 
 // Resolve local references without importing images or writing chat turns during previews.
 fn check_chat_attachments(input: &SendInput, cloud_chat: bool) -> Result<(), AppError> {
+    if input.pasted_image.is_some()
+        && (!matches!(input.intent.as_str(), "vision" | "edit")
+            || !input.attachment_paths.is_empty()
+            || !input.attachment_ids.is_empty()
+            || !input.image_ids.is_empty()
+            || input.selected_image_id.is_some())
+    {
+        return Err(AppError::invalid_input("请仅上传一张图片"));
+    }
     let ids = &input.attachment_ids;
     if ids.is_empty() {
         return Ok(());
@@ -303,6 +314,36 @@ fn check_chat_attachments(input: &SendInput, cloud_chat: bool) -> Result<(), App
         return Err(AppError::invalid_input("每次最多添加 15 个附件，请勿重复添加"));
     }
     Ok(())
+}
+
+fn decode_paste(data: &str) -> Result<crate::providers::vision::VisionInput, AppError> {
+    use crate::providers::vision;
+    if data.len() > vision::MAX_BYTES.div_ceil(3) * 4 {
+        return Err(AppError::invalid_input("参考图过大"));
+    }
+    let bytes = STANDARD.decode(data).map_err(|_| vision::failure("VISION_IMAGE_INVALID"))?;
+    vision::image(bytes)
+}
+
+fn import_paste(db: &Connection, paths: &AppPaths, data: &str) -> Result<Vec<String>, AppError> {
+    use std::io::Write;
+    let image = decode_paste(data)?;
+    let extension = match image.mime.as_str() {
+        "image/png" => "png",
+        "image/jpeg" => "jpg",
+        "image/webp" => "webp",
+        _ => return Err(AppError::invalid_input("不支持的图片格式")),
+    };
+    // The normal import owns the managed copy. Only stage bytes during the send.
+    let path = paths.assets().join(format!("paste-{}.{}", Uuid::new_v4(), extension));
+    let mut file = fs::File::create_new(&path)?;
+    let written = file.write_all(&image.bytes);
+    drop(file);
+    let imported = written.map_err(AppError::from).and_then(|_| {
+        import_selected(db, paths, &path.to_string_lossy(), true)
+    });
+    fs::remove_file(path)?;
+    Ok(imported?.into_iter().map(|image| image.id).collect())
 }
 
 fn chat_payload(prompt: String, ids: &[Uuid]) -> serde_json::Value {
@@ -325,6 +366,11 @@ pub fn quote_payload(
     }
     let mut input: SendInput = serde_json::from_value(local).map_err(invalid)?;
     check_chat_attachments(&input, operation == "text_chat")?;
+    if input.pasted_image.is_some()
+        && !matches!((operation, input.intent.as_str()), ("vision", "vision") | ("image_edit", "edit"))
+    {
+        return Err(AppError::invalid_input("图片类型与报价不符"));
+    }
     let chat = if input.session_id.is_empty() {
         Conversation { id: String::new(), title: String::new(), updated_at: String::new(), messages: vec![] }
     } else {
@@ -335,9 +381,10 @@ pub fn quote_payload(
     }
     let mut payload = json!({"origin":"workbench"});
     if matches!(operation, "image_edit" | "vision") {
-        let image = match input.attachment_paths.as_slice() {
-            [] => super::vision_chat::resolve(db, paths, &mut input)?,
-            [path] => {
+        let image = match (input.pasted_image.as_deref(), input.attachment_paths.as_slice()) {
+            (Some(data), []) => decode_paste(data)?,
+            (None, []) => super::vision_chat::resolve(db, paths, &mut input)?,
+            (None, [path]) => {
                 let path = std::path::Path::new(path);
                 validate_image(path)?;
                 if fs::metadata(path)?.len() > crate::providers::vision::MAX_BYTES as u64 {
@@ -496,7 +543,9 @@ pub async fn image_chat_send(
         if input.request_id.is_empty() {
             input.request_id = Uuid::new_v4().to_string();
         }
-        if !input.attachment_paths.is_empty() {
+        if let Some(data) = input.pasted_image.as_deref() {
+            input.image_ids = import_paste(&c.connection, &c.paths, data)?;
+        } else if !input.attachment_paths.is_empty() {
             if input.attachment_paths.len() != 1
                 || !input.image_ids.is_empty()
                 || input.selected_image_id.is_some()
@@ -733,8 +782,47 @@ mod tests {
             request_id: String::new(),
             replaces_message_id: None,
             attachment_paths: vec![],
+            pasted_image: None,
             attachment_ids: vec![],
         }
+    }
+    #[test]
+    fn pasted_and_picked_images_match_quotes_and_imported_bytes() {
+        let (paths, db) = setup();
+        let chat = create(&db).unwrap();
+        let file = paths.root().join("test.png");
+        image::RgbImage::new(24, 24).save(&file).unwrap();
+        let bytes = fs::read(&file).unwrap();
+        let encoded = STANDARD.encode(&bytes);
+        for (intent, operation) in [("vision", "vision"), ("edit", "image_edit")] {
+            let mut local = json!({
+                "sessionId":chat.id, "intent":intent, "text":"test",
+                "generation":{"channelId":"fixture","model":"fixture","prompt":"test",
+                    "confirmed":true,"draftId":"","configToken":"managed",
+                    "options":{"action":"generate_from_prompt","count":1,"aspect":"1:1",
+                        "quality":"medium","referenceIds":[],"referencePaths":[],
+                        "allowWithoutReferences":true,"edit":true}}
+            });
+            let mut picked = local.clone();
+            picked["attachmentPaths"] = json!([file]);
+            local["pastedImage"] = json!(encoded);
+            let quote = quote_payload(&db, &paths, operation, local.clone()).unwrap();
+            assert_eq!(quote["referenceBase64"], encoded);
+            assert_eq!(quote, quote_payload(&db, &paths, operation, picked).unwrap());
+            assert!(quote_payload(&db, &paths, "text_chat", local.clone()).is_err());
+            local["attachmentPaths"] = json!([file]);
+            assert!(quote_payload(&db, &paths, operation, local).is_err());
+        }
+        assert!(images(&db).unwrap().is_empty());
+        assert!(decode_paste("broken").is_err());
+        let mut send = input(&chat.id, "test");
+        send.intent = "vision".into();
+        send.pasted_image = Some(encoded.clone());
+        send.image_ids = import_paste(&db, &paths, &encoded).unwrap();
+        let image = super::super::vision_chat::resolve(&db, &paths, &mut send).unwrap();
+        assert_eq!(image.bytes, bytes);
+        assert_eq!(import_paste(&db, &paths, &encoded).unwrap(), send.image_ids);
+        assert_eq!(fs::read_dir(paths.assets()).unwrap().count(), 1);
     }
     #[test]
     fn chat_attachments_keep_order_and_match_submission() {

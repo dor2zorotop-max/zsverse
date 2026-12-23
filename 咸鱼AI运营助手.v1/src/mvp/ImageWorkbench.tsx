@@ -27,7 +27,7 @@ import { VoiceInput } from '../components/VoiceInput'
 import { documentPrompt, type AttachedDocument } from '../components/DocumentAttachment'
 import { AiGenerationState, AiImageReveal } from '../components/AiGenerationState'
 import { MAX_ATTACHMENTS, releaseAttachments, type UploadedAttachment } from '../web/attachments'
-import { chatSelection, needsAttachmentIds, selectChatFiles, uploadChatFiles } from './chatAttachments'
+import { chatSelection, hasSingleImage, pastedImage, selectChatFiles, uploadChatFiles } from './chatAttachments'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import { ZsAssistantMenu } from '../components/ZsAssistantMenu'
 import { LibraryImageMove } from '../components/LibraryFolders'
@@ -109,9 +109,10 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
  const guard=useRef(false),refreshSeq=useRef(0),pending=useChatTasks(),{images}=useLibraryImages(),flow=useRef<HTMLDivElement>(null),submissions=useRef(new Map<string,symbol>())
  const current=chats.find(c=>c.id===active),composer=composers[active]??{...blank(imageStudio ? imageStudioGenerationDefaults(current,cap?.config?.preferences) : generationDefaults(current,cap?.config?.preferences)),constraints:current?.messages.at(-1)?.constraints??''},running=pending.includes(active)
  const studioIntent=(value:Composer)=>value.refs.length||value.selected?'edit' as const:'text' as const
- const hasCurrentImage = !!(composer.refs.length||composer.selected||current?.messages.some(m=>m.imageIds.length))
- const batch = needsAttachmentIds(composer.items)
- const resolvedIntent=imageStudio?studioIntent(composer):batch || composer.document?'chat':composer.intent==='auto'?routeMessage(composer.text,hasCurrentImage,composer.refs.length>0):composer.intent
+ const hasUpload = (value: Composer) => value.refs.length > 0 || hasSingleImage(value.items)
+ const hasCurrentImage = !!(hasUpload(composer)||composer.selected||current?.messages.some(m=>m.imageIds.length))
+ const batch = composer.items.length > 1
+ const resolvedIntent=imageStudio?studioIntent(composer):batch || composer.document?'chat':composer.intent==='auto'?routeMessage(composer.text,hasCurrentImage,hasUpload(composer)):composer.intent
  const billedOperation=billableOperation(resolvedIntent)
  const trimmedComposerText = composer.text.trim()
  const quoteInputText = composer.document ? documentPrompt(trimmedComposerText, composer.document) : trimmedComposerText
@@ -128,8 +129,9 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
  async function desktopQuote(value:Composer, intent:string, text:string, aspect:string, count:number) {
   return {
    sessionId:active, text, intent, constraints:value.constraints, selectedImageId:value.selected,
-   attachmentPaths:value.refs.map(ref=>ref.path), imageIds:[],
-   ...(needsAttachmentIds(value.items) ? {attachmentIds: await uploadChatFiles(value.items)} : {}),
+   attachmentPaths: intent === 'vision' || intent === 'edit' ? value.refs.map(ref=>ref.path) : [], imageIds:[],
+   pastedImage: pastedImage(value.items, intent),
+   ...(intent === 'chat' && (value.items.length > 1 || hasSingleImage(value.items)) ? {attachmentIds: await uploadChatFiles(value.items)} : {}),
    generation:['text','edit'].includes(intent) ? {
     draftId:'',channelId:cap?.channelId??'',model:cap?.model??'',configToken:'managed',prompt:text,confirmed:true,
     options:{action:'generate_from_prompt',count,aspect,quality:managedQuality,referenceIds:[],referencePaths:[],allowWithoutReferences:true,edit:intent==='edit'},
@@ -271,7 +273,7 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
  }}
  async function submit(id:string,value:Composer){
   if(guard.current||pending.includes(id)||pendingId|| (managed && !billing))return
-  if (needsAttachmentIds(value.items)) {
+  if (value.items.length > 1) {
    if (!managed) {
     notify(copy(['多附件聊天需要连接云端账户。','Sign in to use multiple chat attachments.']), 'error')
     return
@@ -284,11 +286,11 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
    if([...input].length>3000){notify('问题和文档摘录合计过长，请缩短问题。','error');return}
    value={...value,intent:'chat'}
   }
-  const chat=chats.find(c=>c.id===id),hasImage=!!(value.refs.length||value.selected||chat?.messages.some(m=>m.imageIds.length))
+  const chat=chats.find(c=>c.id===id),hasImage=!!(hasUpload(value)||value.selected||chat?.messages.some(m=>m.imageIds.length))
   if(imageStudio){
    value={...value,intent:studioIntent(value)}
   }else if(value.intent==='auto'){
-   const intent = routeMessage(value.text,hasImage,value.refs.length>0)
+   const intent = routeMessage(value.text,hasImage,hasUpload(value))
    value={...value,intent}
   }
   if(value.intent==='reference'){notify(tx('当前通道尚不支持参考图生成或修改，未发送请求。'),'error');return}
@@ -373,9 +375,10 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
    if(!sessionId){const created=await chatApi.create(imageStudio);sessionId=created.id;setChats(old=>[created,...old]);setActive(sessionId);submissions.current.set(sessionId,submission)}
    if(!mountedRef.current||submitSeq!==submitSeqRef.current||submissions.current.get(sessionId)!==submission)return
    const useBytes=value.intent==='vision'||value.intent==='edit'
-   const imported=value.refs.length&&!useBytes?await libraryApi.importImages(value.refs.map(r=>r.path),'reference',!PERSONAL_API):[];if(imported.length)imagesChanged()
+   const imported=value.refs.length&&!useBytes&&!attachmentIds?await libraryApi.importImages(value.refs.map(r=>r.path),'reference',!PERSONAL_API):[];if(imported.length)imagesChanged()
    if(!mountedRef.current||submitSeq!==submitSeqRef.current||submissions.current.get(sessionId)!==submission)return
    const input:ChatSend={quoteId,attachmentIds,sessionId,text,intent:value.intent as ChatSend['intent'],replacesMessageId:value.replacesMessageId,attachmentPaths:useBytes?value.refs.map(r=>r.path):[],imageIds:imported.map(i=>i.id),selectedImageId:useBytes?value.selected:undefined,constraints:value.constraints,vision:['vision','chat','edit'].includes(value.intent)?{confirmed:true,configToken:vision!.configToken}:undefined,generation:value.intent==='text'||(value.intent==='edit'&&vision?.configToken==='managed'&&cap)?{draftId:'',channelId:cap!.channelId,model:cap!.model,configToken:cap!.configToken,prompt:value.text,confirmed:true,options:{action:'generate_from_prompt',count:value.count,aspect:value.aspect,...((cap!.config?.protocol==='images'||cap!.configToken==='managed')?{quality:managedQuality}:{}),referenceIds:[],referencePaths:[],allowWithoutReferences:true,edit:value.intent==='edit'}}:null}
+   input.pastedImage = pastedImage(value.items, value.intent)
    if (managed && value.intent!=='local' && (!billing || (cloud && !quoteId))) return
    const sentOperation=billableOperation(input.intent)
    if(sentOperation) setLastOperation(sentOperation)
@@ -484,6 +487,9 @@ export default function ImageWorkbench({onSettings,imageStudio=false}:{onSetting
  {composer.intent==='auto'&&<small>{tx('请核对上方任务类型；若与意图不符，请在“发送方式”中明确选择后再发送。')}</small>}</>}
  <div className={imageStudio ? 'assistant-input' : 'assistant-input zs-chat-input'}>
  <AssistantComposer model={taskModel.composerModel} text={composer.text} onTextChange={text=>patch({text})}
+  mode={composer.intent === 'local' || composer.intent === 'reference' ? 'auto' : composer.intent}
+  hasImage={hasCurrentImage}
+  onModeChange={imageStudio || batch || composer.document ? undefined : intent => patch({intent})}
   placeholder={tx(imageStudio?(resolvedIntent==='edit'?'请描述需要修改的内容。':'描述你想生成的图片'):'发送消息')}
   inputAriaLabel={tx('发送消息')}
   submitLabel={tx('发送')}

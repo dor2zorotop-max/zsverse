@@ -48,6 +48,24 @@ it('conversation composer sends text generation up to six without a fee dialog a
  expect(calls('image_chat_send')[0]?.[1]).toMatchObject({input:{text:'白色背景产品照',intent:'text',generation:{options:{count:6,action:'generate_from_prompt',referencePaths:[],referenceIds:[]}}}})
  expect(screen.getAllByRole('button',{name:/查看大图 result/})).toHaveLength(6);fireEvent.click(screen.getAllByRole('button',{name:/查看大图 result/})[0]!);const dialog=await screen.findByRole('dialog');expect(dialog.querySelector('textarea')).not.toBeInTheDocument();await selectOption(within(dialog).getByLabelText('关联到草稿'),'产品介绍');fireEvent.click(within(dialog).getByRole('button',{name:'关联这张图片'}));await waitFor(()=>expect(images[0]?.draftIds).toEqual(['draft-a']))
 }, 15_000)
+it.each(['vision', 'edit'])('keeps a pasted image available to %s without a file path', async intent => {
+  await ready()
+  const file = new File(['clipboard-image'], 'paste.png', {type:'image/png'})
+  if (!file.arrayBuffer) Object.assign(file, {arrayBuffer: async () => new TextEncoder().encode('clipboard-image').buffer})
+  const text = screen.getByLabelText('发送消息')
+  fireEvent.paste(text, {clipboardData:{files:[file]}})
+  await screen.findByAltText('paste.png')
+  const mode = screen.getByLabelText('助手模式')
+  fireEvent.change(mode, {target:{value:intent}})
+  fireEvent.change(text, {target:{value:'测试图片'}})
+  fireEvent.click(screen.getByRole('button', {name:'发送'}))
+  await waitFor(() => expect(calls('image_chat_send')).toHaveLength(1))
+  expect(calls('image_chat_send')[0]?.[1]).toMatchObject({
+    input:{intent,pastedImage:btoa('clipboard-image'),attachmentPaths:[],imageIds:[]},
+  })
+  expect(calls('upload_chat_attachment')).toHaveLength(0)
+})
+
 it('uses a single attachment control and sends the selected document once with an icon-only send button', async () => {
   await ready()
   pickChatAttachments.mockResolvedValueOnce({files:[textFile('QA120-01.txt')]})

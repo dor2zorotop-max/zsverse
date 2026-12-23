@@ -32,8 +32,15 @@ export function chatSelection(items: UploadedAttachment[]) {
   return {items, refs, document: single?.document, selected: undefined, intent: 'auto' as const}
 }
 
-export function needsAttachmentIds(items: UploadedAttachment[]) {
-  return items.length > 1 || (items.length === 1 && !items[0]?.path && items[0]?.kind === 'image')
+export function hasSingleImage(items: UploadedAttachment[]) {
+  return items.length === 1 && items[0]?.kind === 'image'
+}
+
+export function pastedImage(items: UploadedAttachment[], intent: string) {
+  if (!hasSingleImage(items) || items[0]?.path || (intent !== 'vision' && intent !== 'edit')) return
+  const bytes = items[0]?.bytes
+  if (!bytes?.length) throw new Error('附件读取失败，请重新选择。')
+  return base64(bytes)
 }
 
 function base64(bytes: Uint8Array) {

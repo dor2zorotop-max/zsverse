@@ -136,7 +136,7 @@ pub fn resolve(
     if !chat.messages.iter().any(|m| m.image_ids.contains(&id)) {
         // A newly imported attachment can join this chat, but an arbitrary ID from another chat cannot.
         let other:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM chat_messages m,json_each(m.content,'$.imageIds') a WHERE m.session_id LIKE 'image-chat:%' AND m.session_id<>?1 AND json_valid(m.content) AND a.value=?2)",params![chat.id,id],|r|r.get(0))?;
-        if other && input.attachment_paths.is_empty() {
+        if other && input.attachment_paths.is_empty() && input.pasted_image.is_none() {
             return Err(vision::failure("VISION_IMAGE_FOREIGN"));
         }
     }

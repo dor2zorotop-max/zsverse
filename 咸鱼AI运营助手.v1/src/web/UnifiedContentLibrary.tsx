@@ -291,16 +291,22 @@ function LibraryView({ initialDraft, onDraftConsumed, backend, disk, account, op
 
 
   useEffect(() => {
-    if (!account || backend === disk || workspace.busy || assets.busy || workspace.error || assets.error) return
-    const key = 'zsverse-library-initialized:' + (backend === defaultWebBackend ? 'web:' : 'app:') + account
-    if (localStorage.getItem(key)) return
-    if (allEntries.length || imageItems.length) {
-      localStorage.setItem(key, '1')
+    if (!account || workspace.busy || assets.busy || workspace.error || assets.error) return
+    const storage = backend === disk ? 'disk' : backend === defaultWebBackend ? 'web' : 'app'
+    const key = `zsverse-library-initialized:${storage}:${account}`
+    const marker = localStorage.getItem(key)
+    if (marker === '2') return
+    // Re-evaluate the old marker only when unrelated workspace rows could have caused it.
+    const previouslyEmpty = marker === '1' && !allEntries.length
+    // Both cloud and local stores retain deleted folders as tombstones.
+    const hasLibraryHistory = allEntries.some(entry => entry.kind !== 'chat' && entry.kind !== 'analytics')
+    if (previouslyEmpty || hasLibraryHistory || imageItems.length) {
+      localStorage.setItem(key, '2')
       return
     }
     void operation.run(async () => {
       await backend.saveWorkspace('folder', '00000000-0000-4000-8000-000000000101', 0, { name: '自定义新建文件夹' })
-      localStorage.setItem(key, '1')
+      localStorage.setItem(key, '2')
       await workspace.reload()
     })
   }, [account, backend, disk, workspace.busy, assets.busy, workspace.error, assets.error, allEntries, imageItems])

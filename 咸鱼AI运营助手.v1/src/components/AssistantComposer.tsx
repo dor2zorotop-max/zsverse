@@ -13,7 +13,12 @@ export type ComposerAttachment = {
   sizeBytes?: number
 }
 
+export type AssistantMode = 'auto' | 'chat' | 'text' | 'vision' | 'edit'
+
 type Props = {
+  mode?: AssistantMode
+  onModeChange?: (mode: AssistantMode) => void
+  hasImage?: boolean
   model: ReturnType<typeof useTaskModel>['composerModel']
   text: string
   placeholder: string
@@ -44,6 +49,9 @@ export function supportsComposer() {
 }
 
 export function AssistantComposer({
+  mode,
+  onModeChange,
+  hasImage,
   model,
   text,
   placeholder,
@@ -260,12 +268,27 @@ export function AssistantComposer({
             </>}
           </button>
 
+          {onModeChange && (
+            <select
+              className="zs-composer-select"
+              aria-label={copy(['助手模式', 'Assistant mode'])}
+              value={mode ?? 'auto'}
+              disabled={busy}
+              onChange={event => onModeChange(event.target.value as AssistantMode)}
+            >
+              <option value="auto">{copy(['自动', 'Auto'])}</option>
+              <option value="chat">{copy(['对话', 'Chat'])}</option>
+              <option value="text">{copy(['生图', 'Generate'])}</option>
+              {hasImage && <option value="vision">{copy(['识图', 'Analyze'])}</option>}
+              {hasImage && <option value="edit">{copy(['改图', 'Edit image'])}</option>}
+            </select>
+          )}
           {model.models.length > 0 && (
             <select
               className="zs-composer-select"
               aria-label={copy(['模型', 'Model'])}
               value={model.selectedModel}
-              disabled={busy}
+              disabled={busy || model.models.length === 1}
               onChange={event => model.onModelChange(event.target.value)}
             >
               {model.models.map(name => (

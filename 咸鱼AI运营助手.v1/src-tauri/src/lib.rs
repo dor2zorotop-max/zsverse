@@ -9,6 +9,7 @@ mod chat;
 mod chat_picker;
 mod local_library;
 mod commands;
+mod creator_prefill;
 mod credentials;
 mod daily_operations;
 mod database;
@@ -114,7 +115,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(|invoke| {
-            if !app_mode::current().command_allowed(invoke.message.command()) {
+            if invoke.message.webview_ref().label() != "main"
+                || !app_mode::current().command_allowed(invoke.message.command())
+            {
                 invoke.resolver.reject(app_mode::disabled());
                 return true;
             }
@@ -133,6 +136,7 @@ pub fn run() {
                 billing::client::billing_wallet_request,
                 billing::client::billing_open_nowpay,
                 billing::client::platform_request,
+                creator_prefill::prefill_publish_platform,
                 billing::client::workspace_list_drafts,
                 billing::client::workspace_list_all,
                 billing::client::workspace_save_entry,

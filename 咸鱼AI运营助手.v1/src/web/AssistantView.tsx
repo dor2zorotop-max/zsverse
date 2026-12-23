@@ -18,7 +18,7 @@ import { documentExtensions, documentPrompt } from '../components/DocumentAttach
 import { notify } from '../mvp/toast'
 import { ensureUploadedAttachmentIds, MAX_ATTACHMENTS, prepareChatBatch, releaseAttachments, type UploadedAttachment } from './attachments'
 import { ZsAssistantMenu } from '../components/ZsAssistantMenu'
-import { AssistantComposer } from '../components/AssistantComposer'
+import { AssistantComposer, type AssistantMode } from '../components/AssistantComposer'
 import { MessageCopy } from '../components/MessageCopy'
 import { BillingErrorNotice, blockedReasonMessage, normalizeBlockedReason, resolveBillingBlockReason } from '../components/BillingErrorNotice'
 import { accountApi, assetsApi, createTask, http, post, quoteTask, type AiTask } from './api'
@@ -163,9 +163,12 @@ export function AssistantView({ displayName }: { displayName?: string }) {
 
   const lastImageTask = conversation?.value.turns.slice().reverse().find(turn => imageTypes.includes(turn.operation))
   const lastReference = conversation?.value.turns.slice().reverse().find(turn => !!turn.assetId)?.assetId
-  const intent = batch || documentFile
-    ? 'chat'
-    : routeMessage(prompt, !!(file || assetId || lastImageTask || lastReference), !!(file || assetId))
+  const [mode, setMode] = useState<AssistantMode>('auto')
+  const hasImage = !!(file || assetId || lastImageTask || lastReference)
+  const needsImage = mode === 'edit' || mode === 'vision'
+  const activeMode = batch || documentFile || (needsImage && !hasImage) ? 'auto' : mode
+  const routed = batch || documentFile ? 'chat' : routeMessage(prompt, hasImage, !!(file || assetId))
+  const intent = activeMode === 'auto' ? routed : activeMode
   const kind = ({ chat: 'text_chat', text: 'image_generation', vision: 'vision', edit: 'image_edit', local: 'text_chat', reference: 'vision' } as const)[intent]
 
   const pricing = wallet.value?.catalog.pricing.find(rule => rule.operation === kind)
@@ -322,6 +325,7 @@ export function AssistantView({ displayName }: { displayName?: string }) {
     setPollError('')
     setHistoryOpen(false)
     setPrompt('')
+    setMode('auto')
     setAttachments([])
     setAssetId('')
     pending.current = null
@@ -336,6 +340,7 @@ export function AssistantView({ displayName }: { displayName?: string }) {
     setTask(undefined)
     setTurnTasks({})
     setPrompt('')
+    setMode('auto')
     setAttachments([])
     setAssetId('')
     setPollError('')
@@ -389,6 +394,7 @@ export function AssistantView({ displayName }: { displayName?: string }) {
     setTurnTasks(prev => ({ ...prev, [result.id]: result }))
     if (latestQuoteSigRef.current === submittedQuoteSig) {
       setPrompt('')
+      setMode('auto')
       setAttachments([])
       setAssetId('')
     }
@@ -552,6 +558,7 @@ export function AssistantView({ displayName }: { displayName?: string }) {
                         aria-label={copy(['编辑消息', 'Edit message'])} title={copy(['编辑消息', 'Edit message'])}
                         onClick={() => {
                           setPrompt(turn.prompt)
+                          setMode('auto')
                           document.querySelector<HTMLTextAreaElement>('main textarea')?.focus()
                         }}><Pencil size={14} /></button>
                     </div></div>
@@ -633,6 +640,9 @@ export function AssistantView({ displayName }: { displayName?: string }) {
             accept={`image/png,image/jpeg,image/webp,${documentExtensions}`}
             attachLabel={copy(['添加图片或文档', 'Add image or document'])}
             model={composerModel}
+            mode={activeMode}
+            hasImage={hasImage}
+            onModeChange={batch || documentFile ? undefined : setMode}
             text={prompt}
             onTextChange={setPrompt}
             maxLength={8000}

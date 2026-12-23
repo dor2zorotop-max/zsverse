@@ -1,8 +1,9 @@
 import { Button } from '../../components/GlassControls'
 import { label as uiLabel, useSiteLanguage } from '../../web/siteLocale'
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { ArrowDown, ArrowUp, ClipboardCopy, ExternalLink, Settings, Share2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ClipboardCopy, Download, ExternalLink, Settings, Share2 } from 'lucide-react'
 import { copyTransfer, prepareTransfer, type PublishTransfer } from './publishTransfer'
+import { downloadCreatorExtension, prefillCreator } from './creatorHandoff'
 import './publish.css'
 import { Alert, Checkbox, Empty, Tag } from 'antd'
 import { mvpApi, type Draft } from '../../mvp/api'
@@ -70,6 +71,8 @@ export default function PublishCenter({
   const key = useRef(crypto.randomUUID())
 
   const targetAccess = platformAccess.getState(platform)
+  const desktop = storage === desktopStorage
+  const canPrefill = desktop || document.documentElement.dataset.zsverseCreator === '1'
   const recordAccess = record ? platformAccess.getState(record.document.platform) : null
 
   async function loadRecords() {
@@ -493,6 +496,30 @@ export default function PublishCenter({
           <Button disabled={!bundle} onClick={() => void a.run(() => libraryApi.openFolder(bundle!.directory))}>
             {uiLabel('打开发布包')}
           </Button>
+          {transfer && canPrefill && (
+            <Button
+              type="primary"
+              data-zsverse-prefill="1"
+              icon={<ExternalLink size={15} />}
+              disabled={a.busy || !checked || !targetAccess.allowed}
+              onClick={() => void a.run(async () => {
+                assertTargetPlatformAllowed(platform)
+                const revision = key.current
+                const result = await prefillCreator(platform, transfer, fields.price, desktop)
+                if (revision !== key.current) return
+                a.setNotice(result === false
+                  ? copy(['预填未完成，请在官方创作页核对登录状态和缺失内容。', 'Check sign-in and incomplete fields on the creator page.'])
+                  : copy(['请在官方创作页核对图文和上传结果，手动确认发布。', 'Review the draft and uploads on the creator page before publishing manually.']))
+              })}
+            >
+              {copy(['打开并预填图文', 'Open and prefill'])}
+            </Button>
+          )}
+          {!canPrefill && (
+            <Button icon={<Download size={15} />} onClick={downloadCreatorExtension}>
+              {copy(['下载图文预填扩展', 'Download prefill extension'])}
+            </Button>
+          )}
           {transfer && typeof navigator.share === 'function' && navigator.canShare?.(transfer) && (
             <Button
               icon={<Share2 size={15} />}
