@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="ZSVerse Desktop App Icon Dark">
+  <defs>
+    <linearGradient id="sq-dark-bg" x1="15%" y1="5%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#1A1D24"/>
+      <stop offset="100%" stop-color="#090A0E"/>
+    </linearGradient>
+    <linearGradient id="sq-dark-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.20"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.12"/>
+    </linearGradient>
+  </defs>
+  <rect x="40" y="40" width="944" height="944" rx="216" fill="url(#sq-dark-bg)" stroke="url(#sq-dark-rim)" stroke-width="6"/>
+  <g transform="translate(174.08,174.08) scale(1.32)">
+    <path d="M112.48,52.0 L395.36,52.0 L330.88,127.89 L48.0,127.89 Z M399.52,460.0 L116.64,460.0 L181.12,384.11 L464.0,384.11 Z M420.74,58.53 L464.0,127.89 L306.75,317.2 L306.75,193.17 Z M91.26,453.47 L48.0,384.11 L205.25,194.8 L205.25,318.83 Z M48.0,149.1 L152.83,149.1 L95.42,215.2 Z M464.0,362.9 L359.17,362.9 L416.58,296.8 Z" fill="#FFFFFF"/>
+    <circle cx="256.0" cy="256.0" r="33" fill="#2563EB"/>
+  </g>
+</svg>

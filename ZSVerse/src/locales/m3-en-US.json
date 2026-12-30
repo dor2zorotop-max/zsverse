@@ -1,0 +1,54 @@
+{
+  "m3": {
+    "ai": { "contentTab": "Product content", "imageTab": "Image generation" },
+    "providers": {
+      "title": "AI channel", "subtitle": "Manage conversation, web access and image capabilities with secure credentials.", "copyCustom": "Copy as custom", "copyCustomSuccess": "Copied as a custom channel", "builtInPreset": "Built-in preset", "presetLockedHint": "Contract fields for built-in presets are managed by the app. Copy this channel as custom to edit its URL or model.", "apiProtocol": "API protocol", "authHeaderName": "Auth header name", "responseMode": "Image response mode", "outputFormat": "Output format",
+      "defaultText": "Default text channel", "defaultImage": "Default image channel", "default": "Default", "defaultSaved": "Default channel updated",
+      "addChannel": "Add provider channel", "addHint": "Start from a defined template, then configure its non-sensitive connection settings.", "create": "Create channel",
+      "editChannel": "Edit channel", "displayName": "Display name", "role": "Channel role", "baseUrl": "Base URL",
+      "textEndpoint": "Responses endpoint", "imageEndpoint": "Image generation endpoint", "imageEditEndpoint": "Image edit endpoint (optional)",
+      "defaultModel": "Default model", "hostedHostModel": "Hosted host model", "imageToolModel": "Hosted image tool model", "hostedImageEndpoint": "Hosted Responses endpoint", "advancedModel": "Advanced reasoning model", "testPath": "Lightweight connection-test endpoint", "authType": "Authentication",
+      "enabled": "Enable channel", "enabledHint": "Disabled channels are hidden from generation workflows.", "defaultCannotDisable": "Switch the default channel before disabling this one.",
+      "channelSaved": "Channel settings saved", "channelDeleted": "Channel deleted", "connectionSuccess": "Channel connection verified",
+      "validateImageConfig": "Validate configuration", "configurationValid": "The image channel configuration is valid. No real image generation test has been run.",
+      "realImageTest": "Run real image test (may incur charges)", "realImageTestSuccess": "The real image test succeeded and the upstream returned one test image.", "requestId": "request id",
+      "daseinImageGuideTitle": "DaseinAI image channel", "daseinImageGuide": "- Default Direct route: gpt-image-2 + /images/generations\n- Use Base URL https://api.daseinai.xyz without /v1\n- A Direct failure never creates a second paid request automatically\n- The Hosted route uses gpt-5.6-terra + /responses + the gpt-image-2 image_generation tool and runs only after explicit user confirmation\n- Timeouts, network failures, authentication errors, and rate limits never trigger Hosted\n- Local post-processing can enforce final dimensions",
+      "daseinTextGuideTitle": "DaseinAI text channel", "daseinTextGuide": "Enter only https://api.daseinai.xyz as the Base URL and use /v1/responses as the text endpoint.",
+      "keyPlaceholder": "Enter a new API key for this channel", "keySaved": "Channel credential stored securely", "keyDeleted": "Channel credential deleted",
+      "securityNote": "Each API key is stored under its immutable channel ID in Windows Credential Manager. The frontend cannot read the full secret.",
+      "deleteTitle": "Delete provider channel", "deleteConfirm": "Delete “{{name}}”? Existing generation history and assets will be retained.", "deleteCredential": "Also delete this channel's Windows Credential Manager entry",
+      "roles": { "research": "Research", "text": "Text", "image": "Image" },
+      "verification": { "verified": "Verified", "verified_contract": "Contract verified", "experimental": "Experimental", "template_only": "Template only" },
+      "imageVerification": { "configuration": "Configuration", "configured": "Complete", "notConfigured": "Incomplete", "recent": "Recent verification", "verified": "Verified", "failed": "Failed", "notReverified": "Not re-verified in this round", "verifiedAt": "Last verification time", "route": "Verification route", "direct": "Direct", "hosted": "Hosted / Reference", "upstreamUnavailable": "Upstream access unavailable", "reason": "Reason", "technical": "Technical details", "http": "HTTP", "errorCode": "Error code", "requestId": "Request ID" },
+      "capabilities": { "structuredText": "Structured text", "strictJson": "Strict JSON Schema", "imageGeneration": "Image generation" },
+      "templates": { "openaiResearch": "OpenAI Official · Research", "daseinResearch": "DaseinAI · Research", "compatibleResearch": "OpenAI-Compatible · Research",
+        "openaiText": "OpenAI official text channel", "openaiImage": "OpenAI official image channel", "daseinText": "DaseinAI Responses text channel",
+        "daseinImage": "DaseinAI image channel", "compatibleText": "Custom OpenAI-compatible text channel",
+        "compatibleImage": "Custom OpenAI-compatible image channel", "geminiText": "Experimental Gemini official template"
+      }
+    },
+    "image": {
+      "formTitle": "Image generation parameters", "formHint": "Call the selected image channel and manage outputs in the generated folder and asset library.", "channel": "Image channel",
+      "prompt": "Prompt", "avoid": "Elements to avoid (optional)", "size": "Target size", "quality": "Quality", "outputFormat": "Output format", "count": "Image count",
+      "postProcess": "Local post-processing", "enforceSize": "Enforce the target output size", "fitMode": "Fit mode", "upscale": "Allow smaller source images to be upscaled",
+      "generate": "Generate image", "generating": "Generating…", "costWarning": "The upstream API is called only after a click and may incur charges.",
+      "keyRequired": "No API key is configured for the selected image channel", "keyHint": "Store a separate credential for this channel in Settings.", "promptRequired": "Enter an image prompt of at least 3 characters.",
+      "generationSuccess": "Image generated and added to the asset library", "results": "Generated results", "noResults": "Waiting for an image", "noResultHint": "Results show real files, pixel dimensions, provider, and model metadata.",
+      "actualSize": "Upstream size", "finalSize": "Final output size", "fileSize": "File size", "postprocessedNote": "The final dimensions were produced by local post-processing.",
+      "history": "Image generation history", "historyHint": "Review a record or run the same parameters again without overwriting old images.", "noHistory": "No image generations yet.", "generateAgain": "Generate again with the same parameters",
+      "fromImageBrief": "Generate from ImageBrief", "status": { "running": "Running", "completed": "Completed", "failed": "Failed" }
+    },
+    "errors": {
+      "providerNotConfigured": "No usable default AI channel is configured.", "capabilityNotSupported": "This channel does not support the capabilities required by the current workflow.",
+      "defaultChannelDeleteForbidden": "Switch the default channel before deleting this one.", "invalidProviderChannel": "The provider channel configuration is invalid.",
+      "invalidApiKey": "The API key is invalid or unauthorized. Check the relay key for this channel.", "upstreamAccessForbidden": "Upstream access was forbidden (HTTP 502). This usually means the image model is unavailable to the account, the upstream route is temporarily unavailable, or the relay was denied upstream access. Check the channel configuration and send the failure time, model, and request id to the relay administrator if it persists.",
+      "daseinUpstreamAccessForbidden": "The upstream service for the current image channel is temporarily unavailable. Try again later or choose another image channel.",
+      "upstreamTemporarilyUnavailable": "The image provider upstream is temporarily unavailable (HTTP 502/503). Retry manually later. The app does not automatically resend image requests to avoid duplicate charges.",
+      "daseinUpstreamTemporarilyUnavailable": "The current DaseinAI route is temporarily unavailable. The app will not switch routes or retry automatically. Retry manually later and send the failure time and request id to the provider if it persists.",
+      "imageModelNotFound": "The current image model is unavailable on this channel. Check the model name or upstream permissions.", "imageNetworkError": "The request timed out or the provider could not be reached. Try again later.",
+      "imageDownloadFailed": "The image returned by the upstream service could not be downloaded.", "invalidResponseFormat": "The image provider returned an unrecognized response.", "imageDecodeFailed": "The response is not a valid PNG, JPEG, or WebP image.",
+      "sizeMismatch": "The upstream image dimensions differ from the requested size. Local post-processing can still continue.", "postProcessFailed": "Local image post-processing failed.", "imageValidationFailed": "The image generation parameters are invalid.",
+      "imageGenerationNotFound": "Image generation record not found.", "assetNotFound": "Image asset not found.", "assetPathInvalid": "The asset is outside the current business data folder.", "assetPreviewTooLarge": "The image is too large to preview in the app."
+    }
+  }
+}

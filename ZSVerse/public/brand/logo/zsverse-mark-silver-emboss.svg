@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="ZSVerse Mark ZS Card Silver Emboss">
+  <title>ZSVerse Mark ZS Card Silver Emboss</title>
+  <defs>
+    <linearGradient id="zs-silver-grad" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="32%" stop-color="#CBD5E1"/>
+      <stop offset="68%" stop-color="#94A3B8"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="zs-cobalt-gloss" x1="20%" y1="15%" x2="80%" y2="85%">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="50%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <path d="M112.48,52.0 L395.36,52.0 L330.88,127.89 L48.0,127.89 Z M399.52,460.0 L116.64,460.0 L181.12,384.11 L464.0,384.11 Z M420.74,58.53 L464.0,127.89 L306.75,317.2 L306.75,193.17 Z M91.26,453.47 L48.0,384.11 L205.25,194.8 L205.25,318.83 Z M48.0,149.1 L152.83,149.1 L95.42,215.2 Z M464.0,362.9 L359.17,362.9 L416.58,296.8 Z" fill="url(#zs-silver-grad)"/>
+  <circle cx="256.0" cy="256.0" r="29.95" fill="url(#zs-cobalt-gloss)"/>
+</svg>

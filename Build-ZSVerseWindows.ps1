@@ -5,7 +5,7 @@
 )
 
 $ErrorActionPreference = 'Stop'
-$app = Join-Path $PSScriptRoot '咸鱼AI运营助手.v1'
+$app = Join-Path $PSScriptRoot 'ZSVerse'
 $config = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $app 'src-tauri/tauri.conf.json') | ConvertFrom-Json
 $product = $config.productName
 $package = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $app 'package.json') | ConvertFrom-Json

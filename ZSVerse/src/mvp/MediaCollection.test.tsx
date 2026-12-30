@@ -1,0 +1,26 @@
+import {fireEvent,render,screen,waitFor,within} from '@testing-library/react'
+import {beforeEach,expect,it,vi} from 'vitest'
+import {open,save} from '@tauri-apps/plugin-dialog'
+import {libraryApi,type LibraryImage} from './libraryApi'
+import {mvpApi} from './api'
+import MediaCollection from './MediaCollection'
+import ImageLibrary from './ImageLibrary'
+import Toast from './ToastViewport'
+import {dismissToast} from './toast'
+vi.mock('@tauri-apps/plugin-dialog',()=>({open:vi.fn(),save:vi.fn()}))
+vi.mock('./api',()=>({mvpApi:{list:vi.fn()}}))
+vi.mock('./libraryApi',async()=>{const actual=await vi.importActual<typeof import('./libraryApi')>('./libraryApi');return {...actual,libraryApi:{images:vi.fn(),preview:vi.fn(),renameImage:vi.fn(),link:vi.fn(),deleteImage:vi.fn(),downloadName:vi.fn(),downloadImage:vi.fn(),downloadImages:vi.fn()}}})
+let images:LibraryImage[]
+beforeEach(()=>{vi.clearAllMocks();dismissToast();images=['a','b'].map(id=>({id,name:id+'.png',createdAt:'2026-10-26',sizeBytes:10,missing:false,draftIds:['draft-a','draft-b'],metadata:{source:'imported',purpose:'reference',prompt:''}}));vi.mocked(libraryApi.images).mockImplementation(async()=>structuredClone(images));vi.mocked(libraryApi.preview).mockResolvedValue('data:image/png;base64,AA==');vi.mocked(mvpApi.list).mockResolvedValue([]);vi.mocked(libraryApi.renameImage).mockImplementation(async(id,name)=>{images=images.map(i=>i.id===id?{...i,name}:i)});vi.mocked(libraryApi.link).mockImplementation(async(id,draft)=>{images=images.map(i=>i.id===id?{...i,draftIds:i.draftIds.filter(d=>d!==draft)}:i)});vi.mocked(libraryApi.deleteImage).mockImplementation(async id=>{images=images.filter(i=>i.id!==id)});vi.mocked(libraryApi.downloadName).mockImplementation(async id=>id+'.png');vi.mocked(save).mockResolvedValue('D:\\downloads\\b.png')})
+it('switches the selected image with thumbnails and arrows; rename/download/delete target the selected ID',async()=>{
+ render(<><MediaCollection images={images} draftId="draft-a" compact/><Toast/></>);fireEvent.click(screen.getByRole('button',{name:'查看大图 a.png'}));const dialog=within(await screen.findByRole('dialog',{name:'图片预览'}));fireEvent.click(dialog.getByRole('button',{name:'切换至 b.png'}));await waitFor(()=>expect(libraryApi.preview).toHaveBeenCalledWith('b',false));
+ fireEvent.click(dialog.getByRole('button',{name:'重命名 b.png'}));fireEvent.change(dialog.getByLabelText('重命名图片'),{target:{value:'renamed'}});fireEvent.keyDown(dialog.getByLabelText('重命名图片'),{key:'Enter'});await dialog.findByRole('heading',{name:'renamed'});expect(libraryApi.renameImage).toHaveBeenCalledWith('b','renamed');expect(images[0]?.name).toBe('a.png')
+ fireEvent.click(dialog.getByRole('button',{name:'下载当前图片'}));await waitFor(()=>expect(libraryApi.downloadImage).toHaveBeenCalledWith('b','D:\\downloads\\b.png'));
+ fireEvent.click(dialog.getByRole('button',{name:'上一张'}));await dialog.findByRole('heading',{name:'a.png'});fireEvent.click(dialog.getByRole('button',{name:'下一张'}));await dialog.findByRole('heading',{name:'renamed'});fireEvent.click(dialog.getByRole('button',{name:'适应窗口'}));fireEvent.click(dialog.getByRole('button',{name:'删除图片'}));expect(libraryApi.deleteImage).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:'确认删除'}));await waitFor(()=>expect(libraryApi.deleteImage).toHaveBeenCalledWith('b'));expect(images[0]?.id).toBe('a')
+})
+it('return-to-library only removes the current draft link and keeps other draft links and files',async()=>{
+ render(<><ImageLibrary draftId="draft-a" compact/><Toast/></>);await screen.findByRole('heading',{name:'a.png'});fireEvent.click(within(screen.getByRole('heading',{name:'a.png'}).closest('article')!).getByRole('button',{name:'放回草稿库'}));await waitFor(()=>expect(images[0]?.draftIds).toEqual(['draft-b']));expect(libraryApi.deleteImage).not.toHaveBeenCalled();expect(images).toHaveLength(2);expect(screen.queryByRole('heading',{name:'a.png'})).not.toBeInTheDocument()
+})
+it('inline selection intersects filtered assets and handles cancellation and partial downloads without deleting anything',async()=>{
+ vi.mocked(open).mockResolvedValueOnce(null).mockResolvedValue('D:\\downloads');vi.mocked(libraryApi.downloadImages).mockResolvedValue({succeeded:0,failures:[{id:'b',code:'IMAGE_MISSING'}]});const view=render(<><MediaCollection images={images}/><Toast/></>);fireEvent.click(screen.getByRole('button',{name:'批量下载'}));expect(screen.queryByRole('dialog')).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'全选'}));expect(screen.getByText('已选择 2 张')).toBeInTheDocument();view.rerender(<><MediaCollection images={[images[1]!]}/><Toast/></>);expect(screen.getByText('已选择 1 张')).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'选择目录并下载'}));await waitFor(()=>expect(open).toHaveBeenCalledOnce());expect(libraryApi.downloadImages).not.toHaveBeenCalled();await waitFor(()=>expect(screen.getByRole('button',{name:'选择目录并下载'})).toBeEnabled());fireEvent.click(screen.getByRole('button',{name:'选择目录并下载'}));await waitFor(()=>expect(libraryApi.downloadImages).toHaveBeenCalledWith(['b'],'D:\\downloads'));await screen.findByText(/b.png:.*托管图片文件/);fireEvent.click(screen.getByRole('button',{name:'退出选择'}));expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();expect(libraryApi.deleteImage).not.toHaveBeenCalled()
+})

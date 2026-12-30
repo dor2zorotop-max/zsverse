@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="ZSVerse Favicon">
+  <style>
+    .zs-frame { fill: #09090B; }
+    .zs-dot { fill: #2563EB; }
+    @media (prefers-color-scheme: dark) {
+      .zs-frame { fill: #FFFFFF; }
+    }
+  </style>
+  <path class="zs-frame" d="M112.48,52.0 L395.36,52.0 L330.88,127.89 L48.0,127.89 Z M399.52,460.0 L116.64,460.0 L181.12,384.11 L464.0,384.11 Z M420.74,58.53 L464.0,127.89 L306.75,317.2 L306.75,193.17 Z M91.26,453.47 L48.0,384.11 L205.25,194.8 L205.25,318.83 Z M48.0,149.1 L152.83,149.1 L95.42,215.2 Z M464.0,362.9 L359.17,362.9 L416.58,296.8 Z"/>
+  <circle class="zs-dot" cx="256.0" cy="256.0" r="36.0"/>
+</svg>

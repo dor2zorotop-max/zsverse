@@ -1,0 +1,54 @@
+{
+  "m3": {
+    "ai": { "contentTab": "商品内容生成", "imageTab": "图片生成" },
+    "providers": {
+      "title": "AI 通道", "subtitle": "管理对话、联网和图片能力，以及各自的安全凭据。", "copyCustom": "复制为自定义", "copyCustomSuccess": "已复制为自定义通道", "builtInPreset": "内置预设", "presetLockedHint": "内置预设的契约字段由应用管理。如需修改 URL 或模型，请复制为自定义通道。", "apiProtocol": "API 协议", "authHeaderName": "认证请求头", "responseMode": "图片响应模式", "outputFormat": "输出格式",
+      "defaultText": "默认文本通道", "defaultImage": "默认图片通道", "default": "默认", "defaultSaved": "默认通道已更新",
+      "addChannel": "新建提供方通道", "addHint": "从经过定义的模板开始，再按实际服务配置非敏感参数。", "create": "新建通道",
+      "editChannel": "编辑通道", "displayName": "显示名称", "role": "通道角色", "baseUrl": "Base URL",
+      "textEndpoint": "Responses endpoint", "imageEndpoint": "图片生成 endpoint", "imageEditEndpoint": "图片编辑 endpoint（可选）",
+      "defaultModel": "默认模型", "hostedHostModel": "Hosted 主模型", "imageToolModel": "Hosted 图片工具模型", "hostedImageEndpoint": "Hosted Responses endpoint", "advancedModel": "高级推理模型", "testPath": "轻量连接测试 endpoint", "authType": "认证方式",
+      "enabled": "启用通道", "enabledHint": "停用后，该通道不会出现在生成工作流中。", "defaultCannotDisable": "默认通道不能停用，请先切换默认通道。",
+      "channelSaved": "通道设置已保存", "channelDeleted": "通道已删除", "connectionSuccess": "通道连接测试成功",
+      "validateImageConfig": "配置校验", "configurationValid": "图片通道配置已校验。尚未执行真实图片生成测试。",
+      "realImageTest": "执行真实生图测试（可能计费）", "realImageTestSuccess": "真实图片测试成功。上游已返回一张测试图片。", "requestId": "request id",
+      "daseinImageGuideTitle": "DaseinAI 图片通道说明", "daseinImageGuide": "- 默认直连：gpt-image-2 + /images/generations\n- Base URL 使用 https://api.daseinai.xyz，不添加 /v1\n- Direct 失败后不会自动产生第二次付费请求\n- Hosted 路线使用 gpt-5.6-terra + /responses + gpt-image-2 image_generation，仅在用户明确确认后重试\n- 超时、断网、鉴权或限流错误不会触发 Hosted\n- 最终尺寸可由本地后处理校正",
+      "daseinTextGuideTitle": "DaseinAI 文本通道说明", "daseinTextGuide": "Base URL 仅填写 https://api.daseinai.xyz，文本端点使用 /v1/responses。",
+      "keyPlaceholder": "输入该通道的新 API Key", "keySaved": "通道凭据已安全保存", "keyDeleted": "通道凭据已删除",
+      "securityNote": "每个通道的 API Key 按不可变 channel ID 独立保存在 Windows Credential Manager；前端无法读取完整密钥。",
+      "deleteTitle": "删除提供方通道", "deleteConfirm": "确认删除“{{name}}”？生成历史和已有素材不会被删除。", "deleteCredential": "同时删除该通道在 Windows Credential Manager 中的凭据",
+      "roles": { "research": "热点检索", "text": "文本", "image": "图片" },
+      "verification": { "verified": "已验证", "verified_contract": "契约已确认", "experimental": "实验性", "template_only": "仅模板" },
+      "imageVerification": { "configuration": "配置状态", "configured": "已完成", "notConfigured": "未完成", "recent": "最近验证", "verified": "已验证", "failed": "失败", "notReverified": "本轮未重新验证", "verifiedAt": "最近验证时间", "route": "验证路线", "direct": "Direct", "hosted": "Hosted / 参考图", "upstreamUnavailable": "上游访问不可用", "reason": "原因", "technical": "技术详情", "http": "HTTP", "errorCode": "错误码", "requestId": "Request ID" },
+      "capabilities": { "structuredText": "结构化文本", "strictJson": "严格 JSON Schema", "imageGeneration": "图片生成" },
+      "templates": { "openaiResearch": "OpenAI Official · Research", "daseinResearch": "DaseinAI · Research", "compatibleResearch": "OpenAI-Compatible · Research",
+        "openaiText": "OpenAI 官方文本通道", "openaiImage": "OpenAI 官方图片通道", "daseinText": "DaseinAI Responses 文本通道",
+        "daseinImage": "DaseinAI 图片生成通道", "compatibleText": "自定义 OpenAI-Compatible 文本通道",
+        "compatibleImage": "自定义 OpenAI-Compatible 图片通道", "geminiText": "Gemini 官方实验性模板"
+      }
+    },
+    "image": {
+      "formTitle": "图片生成参数", "formHint": "调用所选图片通道并将结果托管到 generated 目录与素材库。", "channel": "图片通道",
+      "prompt": "提示词", "avoid": "避免元素（可选）", "size": "目标尺寸", "quality": "质量", "outputFormat": "输出格式", "count": "生成数量",
+      "postProcess": "本地后处理", "enforceSize": "强制输出为目标尺寸", "fitMode": "适配方式", "upscale": "允许放大较小原图",
+      "generate": "生成图片", "generating": "正在生成…", "costWarning": "仅在点击后调用上游 API，可能产生费用。",
+      "keyRequired": "所选图片通道尚未配置 API Key", "keyHint": "请在设置中为这个通道单独保存凭据。", "promptRequired": "请填写至少 3 个字符的图片提示词。",
+      "generationSuccess": "图片已生成并加入素材库", "results": "生成结果", "noResults": "等待生成图片", "noResultHint": "生成结果会显示真实文件、像素尺寸、提供方与模型。",
+      "actualSize": "上游原始尺寸", "finalSize": "最终输出尺寸", "fileSize": "文件大小", "postprocessedNote": "最终尺寸由本地后处理得到。",
+      "history": "图片生成历史", "historyHint": "可查看记录或使用同一参数再次生成，不覆盖旧图。", "noHistory": "尚无图片生成记录。", "generateAgain": "使用同一参数再次生成",
+      "fromImageBrief": "从 ImageBrief 生成图片", "status": { "running": "生成中", "completed": "已完成", "failed": "失败" }
+    },
+    "errors": {
+      "providerNotConfigured": "尚未配置可用的默认 AI 通道。", "capabilityNotSupported": "该通道不支持当前工作流所需能力。",
+      "defaultChannelDeleteForbidden": "默认通道不能删除，请先切换默认通道。", "invalidProviderChannel": "提供方通道配置无效。",
+      "invalidApiKey": "API Key 无效或未授权，请检查当前通道的中转站 Key。", "upstreamAccessForbidden": "上游拒绝访问（HTTP 502）。这通常表示图片模型权限不足、上游线路暂时不可用，或中转站到上游的访问被拒绝。请检查当前通道配置；如持续失败，请将错误时间、模型名和 request id 提交给中转站管理员。",
+      "daseinUpstreamAccessForbidden": "当前图片通道的上游服务暂不可用，请稍后重试或选择其他图片通道。",
+      "upstreamTemporarilyUnavailable": "图片服务上游暂时不可用（HTTP 502/503）。请稍后手动重试；为避免重复计费，应用不会自动重发图片请求。",
+      "daseinUpstreamTemporarilyUnavailable": "DaseinAI 当前路线暂时不可用。应用不会自动切换路线或继续重试；请稍后手动重试，并在持续失败时将错误时间和 request id 提交给服务方。",
+      "imageModelNotFound": "当前图片模型在该通道不可用，请检查模型名或上游权限。", "imageNetworkError": "网络超时或无法连接提供方，请稍后重试。",
+      "imageDownloadFailed": "无法下载上游返回的图片。", "invalidResponseFormat": "图片服务返回了无法识别的响应。", "imageDecodeFailed": "返回内容不是有效的 PNG、JPEG 或 WebP 图片。",
+      "sizeMismatch": "上游返回的原始图片尺寸与请求尺寸不一致，系统可继续进行本地后处理。", "postProcessFailed": "本地图片后处理失败。", "imageValidationFailed": "图片生成参数无效。",
+      "imageGenerationNotFound": "未找到该图片生成记录。", "assetNotFound": "未找到该图片素材。", "assetPathInvalid": "素材路径不在当前业务数据目录内。", "assetPreviewTooLarge": "图片过大，无法在应用内预览。"
+    }
+  }
+}
