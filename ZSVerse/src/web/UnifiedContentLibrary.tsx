@@ -20,6 +20,7 @@ import {
   Upload,
 } from 'lucide-react'
 import { Button } from '../components/GlassControls'
+import { PlatformBadge, PlatformIcon } from '../components/PlatformIcon'
 import { GlassFolder } from '../byunie/glass-folder/GlassFolder'
 import { dissolveLibraryImage } from '../components/LibraryParticles'
 import Editor from '../mvp/DraftEditor'
@@ -897,7 +898,10 @@ function LibraryView({ initialDraft, onDraftConsumed, backend, disk, account, op
                           <Tag color={item.entryKind === 'post' ? 'geekblue' : item.entryKind === 'template' ? 'purple' : 'blue'}>
                             {item.entryKind === 'post' ? copy(['帖子', 'Post']) : item.entryKind === 'template' ? copy(['旧模板', 'Legacy Template']) : copy(['草稿', 'Draft'])}
                           </Tag>
-                          <Tag>{platformLabel(item.platform)}</Tag>
+                          <Tag className="zv-platform-tag">
+                            <PlatformIcon platform={item.platform} size={16} decorative />
+                            <span>{platformLabel(item.platform)}</span>
+                          </Tag>
                           {assignedFolder && <Tag color="cyan">{assignedFolder.name}</Tag>}
                           {item.assetIds.length > 0 ? (
                             <Tag icon={<ImageIcon size={11} style={{ verticalAlign: -1, marginRight: 3 }} />}>
@@ -1045,9 +1049,9 @@ function LibraryView({ initialDraft, onDraftConsumed, backend, disk, account, op
                   aria-label={uiLabel('发布平台')}
                   value={editing.draft.platform}
                   options={[
-                    { value: 'xiaohongshu', label: uiLabel('小红书') },
-                    { value: 'xianyu', label: uiLabel('闲鱼') },
-                    { value: 'douyin', label: uiLabel('抖音') },
+                    { value: 'xiaohongshu', label: <PlatformBadge platform="xiaohongshu" size={16} label={uiLabel('小红书')} /> },
+                    { value: 'xianyu', label: <PlatformBadge platform="xianyu" size={16} label={uiLabel('闲鱼')} /> },
+                    { value: 'douyin', label: <PlatformBadge platform="douyin" size={16} label={uiLabel('抖音')} /> },
                   ]}
                   onChange={p => setEditing({ ...editing, draft: { ...editing.draft, platform: p } })}
                 />

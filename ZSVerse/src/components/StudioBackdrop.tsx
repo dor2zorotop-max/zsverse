@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { PlatformIcon } from './PlatformIcon'
 import { useSiteLanguage } from '../web/siteLocale'
 import type { SampleCard } from '../web/samples'
 import './studio-backdrop.css'
@@ -32,10 +33,14 @@ export function StudioBackdrop({ samples, posts = false }: { samples: readonly S
                   const index = (row * 3 + column % columns) % samples.length
                   if (posts) {
                     const sample = samples[index]!
+                    const pid = index % 2 ? 'xiaohongshu' : 'douyin'
                     return <figure key={column} className="creation-sample">
                       <img src={sample.src} alt="" decoding="async" />
                       <figcaption>{copy(sample.title)}</figcaption>
-                      <small>{index % 2 ? copy(['小红书', 'RedNote']) : copy(['抖音', 'Douyin'])}</small>
+                      <small className="zv-platform-badge">
+                        <PlatformIcon platform={pid} size={16} decorative />
+                        <span>{pid === 'xiaohongshu' ? copy(['小红书', 'Xiaohongshu']) : copy(['抖音', 'Douyin'])}</span>
+                      </small>
                     </figure>
                   }
                   return <img key={column} src={samples[index]!.src} alt="" decoding="async" />

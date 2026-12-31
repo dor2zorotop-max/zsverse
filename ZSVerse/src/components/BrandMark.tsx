@@ -2,6 +2,7 @@ import { useTheme } from '../theme/ThemeProvider'
 
 export type BrandMarkVariant =
   | 'mark'
+  | 'lockup-en'
   | 'lockup-horizontal'
   | 'lockup-stacked'
   | 'silver-emboss'
@@ -14,6 +15,10 @@ export const BRAND_LOGO_ASSETS = {
   mark: {
     light: '/brand/logo/zsverse-mark-light.svg',
     dark: '/brand/logo/zsverse-mark-dark.svg',
+  },
+  'lockup-en': {
+    light: '/brand/logo/zsverse-lockup-en-light.svg',
+    dark: '/brand/logo/zsverse-lockup-en-dark.svg',
   },
   'lockup-horizontal': {
     light: '/brand/logo/zsverse-lockup-horizontal-light.svg',
@@ -38,6 +43,7 @@ export const BRAND_LOGO_ASSETS = {
 } as const satisfies Record<BrandMarkVariant, { light: string; dark: string }>
 
 const HORIZONTAL_LOCKUP_RATIO = 1392 / 512
+const EN_LOCKUP_RATIO = 2012 / 440
 
 export function resolveBrandLogoSrc(variant: BrandMarkVariant, resolvedTheme: 'light' | 'dark'): string {
   return BRAND_LOGO_ASSETS[variant][resolvedTheme]
@@ -62,8 +68,9 @@ export function BrandMark({
     ? (resolved === 'dark' || domDark ? 'dark' : 'light')
     : tone
   const src = resolveBrandLogoSrc(variant, effectiveTheme)
-  const isHorizontal = variant === 'lockup-horizontal'
-  const width = isHorizontal ? Math.round(size * HORIZONTAL_LOCKUP_RATIO) : size
+  const isWide = variant === 'lockup-en' || variant === 'lockup-horizontal'
+  const ratio = variant === 'lockup-en' ? EN_LOCKUP_RATIO : HORIZONTAL_LOCKUP_RATIO
+  const width = isWide ? Math.round(size * ratio) : size
   const height = size
 
   return (
@@ -76,7 +83,7 @@ export function BrandMark({
       decoding="async"
       data-brand-variant={variant}
       data-brand-tone={effectiveTheme}
-      style={isHorizontal ? { height: `${size}px`, width: 'auto' } : undefined}
+      style={isWide ? { width: 'auto' } : undefined}
     />
   )
 }

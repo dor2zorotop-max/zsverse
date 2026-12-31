@@ -12,6 +12,7 @@ import { Alert, Avatar, ConfigProvider, Drawer, Dropdown, theme as antdTheme } f
 import zhCN from 'antd/locale/zh_CN'
 import enUS from 'antd/locale/en_US'
 import { Download, FileText, Image, Menu, MessageSquare, ScanSearch, Settings, ShoppingBag, Sparkles, Wallet } from 'lucide-react'
+import { PlatformBadge, PlatformIcon, type SupportedPlatformId } from '../components/PlatformIcon'
 import { PlatformSelector } from '../features/platform/PlatformSelector'
 import { LibraryAccount } from '../components/LibraryFolders'
 import '../i18n'
@@ -134,6 +135,9 @@ function Nav({ selected, onSelect }: { selected: Route; onSelect: (page: Route) 
           {group.items.map(({ label, icon: Icon, views }) => {
             const active = views.some(view => view.id === selected)
             const id = views[0].id
+            const navPlatform: SupportedPlatformId | null = id === 'xiaohongshu'
+              ? (selected === 'xianyu' || selected === 'douyin' || selected === 'xiaohongshu' ? selected : 'xiaohongshu')
+              : null
             return (
               <ActionLink
                 key={id}
@@ -145,7 +149,7 @@ function Nav({ selected, onSelect }: { selected: Route; onSelect: (page: Route) 
                   onSelect(id)
                 }}
               >
-                <Icon size={17} aria-hidden="true" />
+                {navPlatform ? <PlatformIcon platform={navPlatform} size={20} decorative /> : <Icon size={17} aria-hidden="true" />}
                 <span>{labelFor(label)}</span>
               </ActionLink>
             )
@@ -186,8 +190,9 @@ function PlatformWorkspace({
             { value: 'publish', label: uiLabel('智能发布') },
           ]}
         />
-        <span className="zv-muted" style={{ fontSize: 12.5 }}>
-          {copy(['选题、创作与智能发布一体化协同', 'Topics, copywriting, and smart publishing in one flow'])}
+        <span className="zv-muted zv-platform-badge" style={{ fontSize: 12.5 }}>
+          <PlatformBadge platform={platform} size={20} />
+          <span>· {copy(['选题、创作与智能发布一体化协同', 'Topics, copywriting, and smart publishing in one flow'])}</span>
         </span>
       </div>
       {view === 'topics' && (
@@ -276,7 +281,7 @@ function Workbench({ user, wallet, onAccount, onSignedOut }: { wallet: ReturnTyp
     <div className="zv-app mvp-shell">
       <aside className="zv-sidebar">
         <a href="/" className="zv-brand" aria-label={uiLabel('智枢万象') + ' ZSVerse'}>
-          <BrandMark variant="lockup-horizontal" size={32} alt={uiLabel('智枢万象') + ' ZSVerse'} />
+          <BrandMark variant="lockup-en" size={30} alt="ZSVerse" />
         </a>
         {!user.mustChangePassword && <Nav selected={selected} onSelect={go} />}
         <ActionLink className="zv-side-link" href="/download/">
@@ -290,7 +295,7 @@ function Workbench({ user, wallet, onAccount, onSignedOut }: { wallet: ReturnTyp
         width={268}
         open={navigation}
         onClose={() => setNavigation(false)}
-        title={<span className="zv-brand"><BrandMark variant="lockup-horizontal" size={28} alt={uiLabel('智枢万象') + ' ZSVerse'} /></span>}
+        title={<span className="zv-brand"><BrandMark variant="lockup-en" size={28} alt="ZSVerse" /></span>}
       >
         {!user.mustChangePassword && <Nav selected={selected} onSelect={go} />}
         <ActionLink className="zv-side-link" href="/download/"><Download size={16} />{copy(['Windows 下载', 'Download for Windows'])}</ActionLink>

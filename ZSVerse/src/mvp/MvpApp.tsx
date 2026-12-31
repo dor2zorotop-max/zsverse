@@ -56,15 +56,17 @@ import { notify, dismissToast } from './toast'
 import { useTranslation } from 'react-i18next'
 import { useWorkspaceMotion } from '../components/workspaceMotion'
 import { revealDesktop } from '../components/desktopStartup'
-import { BookOpen, Compass, FileText, FolderKanban, Image as ImageIcon, Info, MessageSquare, ScanSearch, Send, Settings, ShoppingBag, Sparkles, Wallet } from 'lucide-react'
+import { Compass, FileText, FolderKanban, Image as ImageIcon, Info, MessageSquare, ScanSearch, Send, Settings, Sparkles, Wallet } from 'lucide-react'
+import { PlatformIcon } from '../components/PlatformIcon'
+import { platformLabel } from '../features/platform/api'
 
 type Page = '闲鱼运营' | '小红书运营' | '抖音运营' | '智能发布中心' | '深度检索' | '内容创作' | '选题采集' | '草稿库' | '素材模板库' | '智枢 AI 助手' | 'Image Studio' | '订阅与 AI 额度' | '关于我们' | '设置'
 type Confirmation = { title: string; body: string; action: string; run: () => Promise<void> }
 const emptyConfig: ConfigInput = { name: '', baseUrl: '', model: '', family: 'compatible', protocol: 'chat_completions', apiKey: '' }
 const pageIcons: Record<Page, ReactNode> = {
-  '闲鱼运营': <ShoppingBag size={17} />,
-  '小红书运营': <BookOpen size={17} />,
-  '抖音运营': <Sparkles size={17} />,
+  '闲鱼运营': <PlatformIcon platform="xianyu" size={20} decorative />,
+  '小红书运营': <PlatformIcon platform="xiaohongshu" size={20} decorative />,
+  '抖音运营': <PlatformIcon platform="douyin" size={20} decorative />,
   'Image Studio': <ImageIcon size={17} />,
   '智能发布中心': <Send size={17} />,
   '深度检索': <ScanSearch size={17} />,
@@ -323,12 +325,13 @@ function MvpWorkspace({initialPage, billing}:{initialPage:Page; billing: ReturnT
     `${draft.title} ${draft.topic} ${draft.body}`.toLowerCase().includes(search.toLowerCase()))
   return <Layout className="mvp-shell mvp-antd-shell">
     {authenticated && <Layout.Sider width={232} theme="light" className="mvp-sider">
-      <div className="mvp-brand" aria-label={uiLabel("智枢万象 ZSVerse")}><BrandMark variant="lockup-horizontal" size={30} className="mvp-brand-lockup" alt="智枢万象 ZSVerse" /><BrandMark variant="mark" size={28} className="mvp-brand-mark" alt="智枢万象 ZSVerse" /></div>
+      <div className="mvp-brand" aria-label={uiLabel("智枢万象 ZSVerse")}><BrandMark variant="lockup-en" size={30} className="mvp-brand-lockup" alt="ZSVerse" /><BrandMark variant="mark" size={30} className="mvp-brand-mark" alt="ZSVerse" /></div>
       <nav aria-label={tx("主导航")}>{navigation.map(item => {
         const first = item.pages[0]!
         const label = destinationLabel(item)
         const active = item === destination
-        return <Button key={first} title={label} aria-label={label} type="text" block icon={pageIcons[first]}
+        const iconKey: Page = active && (page === '闲鱼运营' || page === '小红书运营' || page === '抖音运营') ? page : first
+        return <Button key={first} title={label} aria-label={label} type="text" block icon={pageIcons[iconKey]}
           className={`mvp-nav-button ${active ? 'active' : ''}`} aria-current={active ? 'page' : undefined}
           disabled={busy || !authenticated} onClick={() => navigate(first)}>{label}</Button>
       })}</nav>
@@ -441,7 +444,7 @@ function MvpWorkspace({initialPage, billing}:{initialPage:Page; billing: ReturnT
             return <article key={draft.id}>
               <UIButton onClick={() => setSelected({...draft})}>{draft.title}</UIButton>
               {draftFolders.move(draft.id, draft.title)}
-              <p>{draft.platform === 'xiaohongshu' ? tx('小红书') : tx('闲鱼')} · {draft.topic}</p>
+              <p className="zv-platform-badge"><PlatformIcon platform={draft.platform} size={16} decorative /><span>{platformLabel(draft.platform)} · {draft.topic}</span></p>
               <small>{tx('最近修改：')}{displayDate(draft.updatedAt)}</small>
               <p>{tx('配图数量：{{count}}',{count:linked.length})}
                 {linked.some(image => image.metadata?.source === 'ai') && <Tag>{tx('AI生成')}</Tag>}
@@ -464,7 +467,7 @@ function MvpWorkspace({initialPage, billing}:{initialPage:Page; billing: ReturnT
       {page === '深度检索' && <ResearchCenter />}
       {page === '设置' && <section className="mvp-settings"><section className="workflow-general-settings"><h2>{tx("界面与语言")}</h2><div className="mvp-options"><ThemePicker /><UISelect aria-label={tx('界面语言')} value={i18n.resolvedLanguage} onChange={e => { dismissToast(); selectLanguage(e.target.value as SiteLanguage) }}><option value="zh-CN">简体中文</option><option value="en-US">English</option></UISelect></div></section><section className="workflow-general-settings"><h2>{language === 'en-US' ? 'Social Platform Sign-In' : '自媒体平台登录管理'}</h2><PlatformLoginSettingsPanel /></section>{PERSONAL_API ? <><ChannelImageSettings key={`${config?.name}-${config?.model}-${config?.baseUrl}`}/><p>{tx("保存配置不会发起 API 请求。")}</p><label>{tx("通道类型")}<UISelect aria-label={tx("通道类型")} value={form.family} onChange={e => { const family = e.target.value; setForm(old => ({ ...old, family, ...(family === 'openai' ? { baseUrl: 'https://api.openai.com', protocol: 'responses' } : family === 'dasein' ? { baseUrl: 'https://api.daseinai.xyz', protocol: 'responses' } : {}) })) }}><option value="dasein">DaseinAI</option><option value="openai">{tx("OpenAI 官方")}</option><option value="compatible">{tx("OpenAI 兼容中转站")}</option><option value="custom">{tx("自定义")}</option></UISelect></label><label>{tx("通道名称")}<UIInput aria-label={tx("通道名称")} maxLength={80} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label><label>{tx("接口地址")}<UIInput aria-label={tx("接口地址")} placeholder={tx("https://api.example.com 或 https://api.example.com/v1")} value={form.baseUrl} onChange={e => setForm({ ...form, baseUrl: e.target.value })} /></label><label>{tx("API 密钥")}<UIInput aria-label={tx("API 密钥")} type="password" autoComplete="new-password" placeholder={config?.configured ? tx("已安全保存；留空保留当前密钥") : tx("输入 API 密钥")} value={form.apiKey} onChange={e => setForm({ ...form, apiKey: e.target.value })} /></label><label>{tx("模型名称")}<UIInput aria-label={tx("模型名称")} maxLength={128} placeholder={tx("从服务商控制台复制一个准确模型 ID")} value={form.model} onChange={e => setForm({ ...form, model: e.target.value })} /></label><details><summary>{tx("高级选项")}</summary><label>{tx("兼容协议")}<UISelect aria-label={tx("兼容协议")} value={form.protocol} onChange={e => setForm({ ...form, protocol: e.target.value })}><option value="chat_completions">{tx("聊天补全（Chat Completions）")}</option><option value="responses">{tx("响应接口（Responses）")}</option></UISelect></label></details><div className="mvp-actions"><UIButton className="primary" disabled={busy || !ready || !form.name.trim() || !form.baseUrl.trim() || !form.model.trim()} onClick={() => void run(async () => { applyConfig(await mvpApi.saveConfig(form)); setNotice(tx("配置已保存，尚未验证文本 API。")) })}>{tx("保存配置")}</UIButton><UIButton disabled={busy || !config?.configured} onClick={() => setConfirmation({ title: tx("测试文本 API？"), body: tx("使用已保存的 {{v0}} / {{v1}} 发送一次简短文本请求，可能产生费用。不重试，不切换通道。未保存的改动不会用于此次测试。", {v0: config?.name, v1: config?.model}), action: tx("确认测试"), run: async () => { try { const output = await mvpApi.testText(); setNotice(tx("文本 API 已返回内容：{{v0}}", {v0: output})) } finally { const latest = await mvpApi.status(); setConfig(latest) } } })}>{tx("测试文本 API")}</UIButton></div><p>{tx("配置：")}{config?.configured ? tx("已完成") : tx("未完成")}<br />{tx("最近测试：")}{config?.lastTest ? config.lastTest.replace('成功', tx('成功')).replace('失败', tx('失败')) : tx('尚未测试')}</p><details className="studio-help"><summary>{tx("使用说明")}</summary><p>{tx("密钥仅保存到 Windows 安全凭据存储，不进入草稿数据库。主题与文案会发送到你配置的文本服务；草稿保存在本机。选题采集仅将主题发送至所选平台，并在独立浏览器中读取公开搜索结果；不读取密码或导出 Cookie。不自动调用联网或图片 API，不自动发布。")}</p></details></> : <section className="account-service-settings"><h2>{uiLabel("隐私与服务")}</h2><details><summary>{uiLabel("AI 使用与 Credits")}</summary><p>{uiLabel("生成任务会将本次请求和选定的参考资料发给 AI 服务处理。余额与实际消耗可在 Credits 钱包查看。")}</p></details><details><summary>{uiLabel("素材与账户帮助")}</summary><p>{uiLabel("可在内容库管理已保存的资料。订单、退款和账户注销可通过「关于我们」联系客户服务。")}</p></details></section>}<UIButton disabled={busy} onClick={() => void run(() => mvpApi.openFolder())}>{tx("打开数据文件夹")}</UIButton></section>}
       </div>
-    </Layout.Content></>} {!authenticated && <div className="workspace-welcome"><BrandMark variant="mark" size={88}/><strong>{uiLabel("智枢万象")}</strong><span>ZSVerse</span></div>}</Layout>{archiveCopyDraft && <SaveToCloudFolderModal open={!!archiveCopyDraft} onClose={() => setArchiveCopyDraft(null)} backend={localLibrary} initialTitle={archiveCopyDraft.title} initialText={archiveCopyDraft.body} initialPlatform={archiveCopyDraft.platform} initialTags={archiveCopyDraft.tags} />}{confirmation && <UIDialog title={confirmation.title} onClose={() => setConfirmation(null)}><p>{confirmation.body}</p><div className="mvp-actions"><UIButton autoFocus onClick={() => setConfirmation(null)}>{tx("取消")}</UIButton><UIButton className="primary" disabled={busy} onClick={() => { const action = confirmation.run; setConfirmation(null); void run(action) }}>{confirmation.action}</UIButton></div></UIDialog>}
+    </Layout.Content></>} {!authenticated && <div className="workspace-welcome"><BrandMark variant="mark" size={72}/><strong>{uiLabel("智枢万象")}</strong><span>ZSVerse</span></div>}</Layout>{archiveCopyDraft && <SaveToCloudFolderModal open={!!archiveCopyDraft} onClose={() => setArchiveCopyDraft(null)} backend={localLibrary} initialTitle={archiveCopyDraft.title} initialText={archiveCopyDraft.body} initialPlatform={archiveCopyDraft.platform} initialTags={archiveCopyDraft.tags} />}{confirmation && <UIDialog title={confirmation.title} onClose={() => setConfirmation(null)}><p>{confirmation.body}</p><div className="mvp-actions"><UIButton autoFocus onClick={() => setConfirmation(null)}>{tx("取消")}</UIButton><UIButton className="primary" disabled={busy} onClick={() => { const action = confirmation.run; setConfirmation(null); void run(action) }}>{confirmation.action}</UIButton></div></UIDialog>}
   </Layout>
 }
 

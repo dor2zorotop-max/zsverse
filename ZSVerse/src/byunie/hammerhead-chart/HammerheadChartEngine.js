@@ -5,8 +5,8 @@ function createSurface(target, config, options) {
   if (options.pointerOnly) {
     return mountSurface(target, {
       width: 156, height: 90,
-      markup: '<div class="hh-demo"><canvas class="hh-canvas"></canvas></div>',
-      css: '.hh-canvas{display:block;width:156px;height:90px}',
+      markup: '<div class="hh-demo"><canvas class="hh-canvas" aria-hidden="true"></canvas></div>',
+      css: '.hh-demo,.hh-canvas{pointer-events:none;user-select:none;-webkit-user-select:none}.hh-canvas{display:block;width:156px;height:90px}',
     }, options);
   }
   return mountSurface(target, config, options);
@@ -50,15 +50,41 @@ const gauss = (x, m, s) => Math.exp(-.5 * ((x - m) / s) ** 2);
 const put = (c, ch, x, y, color) => { c.fillStyle = color; c.fillText(ch, x, y); };
 if (options.pointerOnly) {
   const ratio = Math.min(2, window.devicePixelRatio || 1);
+  const ownerDoc = target.ownerDocument || document;
   canvas.width = 156 * ratio;
   canvas.height = 90 * ratio;
   ctx.scale(ratio, ratio);
   ctx.font = `10px ${MONO}`;
   ctx.textBaseline = "top";
   let frame = 0;
+  let destroyed = false;
+  function clearCanvas() {
+    ctx.save();
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, 156, 90);
+    ctx.restore();
+  }
+  function isActive() {
+    return !destroyed
+      && target.isConnected
+      && Boolean(target.closest('[data-swimming]'))
+      && !media.matches
+      && !ownerDoc.hidden;
+  }
+  function stop() {
+    if (frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+    clearCanvas();
+  }
   function swim(now) {
     frame = 0;
-    if (!target.closest('[data-swimming]') || media.matches) return;
+    if (!isActive()) {
+      clearCanvas();
+      return;
+    }
     ctx.clearRect(0, 0, 156, 90);
     const ink = getComputedStyle(target).color;
     for (let y = 0; y < 90; y += CH) {
@@ -70,13 +96,28 @@ if (options.pointerOnly) {
         put(ctx, f.eye ? '@' : f.spine ? '#' : RAMP[1 + Math.floor(lum * 8.99)], x, y, f.eye ? '#c15a21' : ink);
       }
     }
+    ctx.globalAlpha = 1;
     frame = requestAnimationFrame(swim);
   }
-  const observer = new MutationObserver(() => {
-    if (!frame) frame = requestAnimationFrame(swim);
+  function sync() {
+    if (isActive()) {
+      if (!frame) frame = requestAnimationFrame(swim);
+    } else {
+      stop();
+    }
+  }
+  const observer = new MutationObserver(sync);
+  if (target.parentElement) {
+    observer.observe(target.parentElement, { attributes: true, attributeFilter: ['data-swimming'] });
+  }
+  media.addEventListener('change', sync);
+  scope.on(ownerDoc, 'visibilitychange', sync);
+  scope.addCleanup(() => {
+    destroyed = true;
+    stop();
+    observer.disconnect();
   });
-  observer.observe(target.parentElement, { attributes: true, attributeFilter: ['data-swimming'] });
-  scope.addCleanup(() => observer.disconnect());
+  sync();
   return;
 }
 

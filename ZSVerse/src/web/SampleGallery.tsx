@@ -2,6 +2,7 @@ import { Button, ActionButton } from '../components/GlassControls'
 import { useEffect, useState } from 'react'
 import { Modal } from 'antd'
 import { Download, Sparkles } from 'lucide-react'
+import { PlatformIcon, normalizePlatformId } from '../components/PlatformIcon'
 import { resolveImageExt } from '../components/PokerImageDeck'
 import { notify } from '../mvp/toast'
 import { downloadFile } from './api'
@@ -62,18 +63,22 @@ export function SampleGallery({ samples, onApply, marquee = false }: {
           <p>{copy(['零积分免费下载高清样图，或一键填入同款提示词快速创作。', 'Download watermark-free samples at 0 Credits or reuse any prompt with one click.'])}</p>
         </div>
         <div className="zv-category-pills" role="tablist" aria-label={copy(['样例分类', 'Sample categories'])}>
-          {categories.map(cat => (
-            <ActionButton
-              key={cat.id}
-              type="button"
-              role="tab"
-              aria-selected={category === cat.id}
-              className={category === cat.id ? 'active' : undefined}
-              onClick={() => { setCategory(cat.id); setLimit(8) }}
-            >
-              {copy(cat.label)}
-            </ActionButton>
-          ))}
+          {categories.map(cat => {
+            const catPlatform = normalizePlatformId(cat.id)
+            return (
+              <ActionButton
+                key={cat.id}
+                type="button"
+                role="tab"
+                aria-selected={category === cat.id}
+                className={category === cat.id ? 'active' : undefined}
+                onClick={() => { setCategory(cat.id); setLimit(8) }}
+              >
+                {catPlatform && <PlatformIcon platform={catPlatform} size={16} decorative />}
+                <span>{copy(cat.label)}</span>
+              </ActionButton>
+            )
+          })}
         </div>
       </div>
 
@@ -89,7 +94,12 @@ export function SampleGallery({ samples, onApply, marquee = false }: {
                 <img crossOrigin="anonymous" src={sample.src} alt={copy(sample.title)} loading="lazy" decoding="async" />
                 <span className="zv-sample-free-tag">0 Credits{sample.targetTier ? ` · ${sample.targetTier}` : ''}</span>
                 <div className="zv-marquee-overlay">
-                  <span className="zv-sample-cat">{copy(sample.categoryLabel)}</span>
+                  <span className="zv-sample-cat zv-platform-badge">
+                    {normalizePlatformId(sample.category) && (
+                      <PlatformIcon platform={normalizePlatformId(sample.category)!} size={16} decorative />
+                    )}
+                    <span>{copy(sample.categoryLabel)}</span>
+                  </span>
                   <strong>{copy(sample.title)}</strong>
                 </div>
               </article>
@@ -106,9 +116,14 @@ export function SampleGallery({ samples, onApply, marquee = false }: {
               <span className="zv-sample-free-tag">0 Credits{sample.targetTier ? ` · ${sample.targetTier}` : ''}</span>
             </ActionButton>
             <div className="zv-sample-info">
-              <span className="zv-sample-cat">
-                {copy(sample.categoryLabel)} · {copy([`原图 ${sample.ratio}`, `Source ${sample.ratio}`])}
-                {sample.targetRatio && sample.targetRatio !== sample.ratio ? copy([` · 同款建议 ${sample.targetRatio}`, ` · Gen ${sample.targetRatio}`]) : ''}
+              <span className="zv-sample-cat zv-platform-badge">
+                {normalizePlatformId(sample.category) && (
+                  <PlatformIcon platform={normalizePlatformId(sample.category)!} size={16} decorative />
+                )}
+                <span>
+                  {copy(sample.categoryLabel)} · {copy([`原图 ${sample.ratio}`, `Source ${sample.ratio}`])}
+                  {sample.targetRatio && sample.targetRatio !== sample.ratio ? copy([` · 同款建议 ${sample.targetRatio}`, ` · Gen ${sample.targetRatio}`]) : ''}
+                </span>
               </span>
               <h4>{copy(sample.title)}</h4>
               <div className="zv-sample-tile-actions">

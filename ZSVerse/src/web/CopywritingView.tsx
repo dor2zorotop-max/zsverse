@@ -2,6 +2,7 @@ import { AiGenerationState } from '../components/AiGenerationState'
 import { VoiceInput } from '../components/VoiceInput'
 import { AssistantComposer, type ComposerAttachment } from '../components/AssistantComposer'
 import { Button, ActionButton } from '../components/GlassControls'
+import { PlatformBadge } from '../components/PlatformIcon'
 import { useTaskModel } from '../features/billing/TaskModel'
 import { quoteChanged, unresolved } from '../features/billing/taskQuote'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -339,9 +340,9 @@ export function CopywritingView({
                   <Select
                     value={channel}
                     options={[
-                      { value: 'xiaohongshu', label: uiLabel('小红书') },
-                      { value: 'xianyu', label: uiLabel('闲鱼') },
-                      { value: 'douyin', label: uiLabel('抖音') },
+                      { value: 'xiaohongshu', label: <PlatformBadge platform="xiaohongshu" size={16} label={uiLabel('小红书')} /> },
+                      { value: 'xianyu', label: <PlatformBadge platform="xianyu" size={16} label={uiLabel('闲鱼')} /> },
+                      { value: 'douyin', label: <PlatformBadge platform="douyin" size={16} label={uiLabel('抖音')} /> },
                     ]}
                     onChange={setChannel}
                   />

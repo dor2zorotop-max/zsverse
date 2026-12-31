@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { Alert, Tag } from 'antd'
 import { CheckCircle2, ExternalLink, Lock, RefreshCw, RotateCcw, Settings, ShieldAlert } from 'lucide-react'
 import { Button } from '../../components/GlassControls'
+import { PlatformIcon } from '../../components/PlatformIcon'
 import { useSiteLanguage } from '../../web/siteLocale'
 import './publish.css'
 import {
@@ -378,6 +379,7 @@ function PublishSignIns({ access }: { access: ReturnType<typeof usePlatformAcces
         const confirmable = item.serverConnected === null && item.openedAt && !item.allowed && access.scope
         return (
           <div key={item.platform} className="publish-signin">
+            <PlatformIcon platform={item.platform} size={20} decorative />
             <strong>{name}</strong>
             {item.allowed && <CheckCircle2 size={16} aria-label={copy(['已确认', 'Confirmed'])} />}
             <Button
@@ -445,8 +447,9 @@ export function PlatformAccessGate({
       aria-label={copy([`${name}登录前置拦截`, `${name} sign-in required`])}
     >
       {publishLogin && <PublishSignIns access={access} />}
-      <div className="zv-ops-gate-icon" aria-hidden="true">
-        {isRevoked || isExpired ? <ShieldAlert size={26} /> : <Lock size={26} />}
+      <div className="zv-ops-gate-icon" aria-hidden="true" style={{ display: 'inline-flex', gap: 8, width: 'auto', padding: '0 10px' }}>
+        <PlatformIcon platform={platform} size={32} decorative />
+        {isRevoked || isExpired ? <ShieldAlert size={22} /> : <Lock size={22} />}
       </div>
       <h3>
         {isRevoked
@@ -502,6 +505,7 @@ export function PlatformLoginSettingsPanel() {
           return (
             <article key={item.platform} className="zv-platform-setting-row">
               <div className="zv-platform-setting-head">
+                <PlatformIcon platform={item.platform} size={32} decorative />
                 <strong>{name}</strong>
                 {item.status === 'authorized' && (
                   <Tag color="green" icon={<CheckCircle2 size={12} style={{ verticalAlign: -2, marginRight: 4 }} />}>

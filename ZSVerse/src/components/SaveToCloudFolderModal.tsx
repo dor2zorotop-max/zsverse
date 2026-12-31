@@ -3,6 +3,7 @@ import { Checkbox, Input, Modal, Select } from 'antd'
 import { FolderPlus } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 import { Button } from './GlassControls'
+import { PlatformBadge } from './PlatformIcon'
 import { notify } from '../mvp/toast'
 import type { Draft } from '../mvp/api'
 import { assetsApi, workspaceApi, type Asset, type WorkspaceEntry, type WorkspaceKind } from '../web/api'
@@ -342,9 +343,9 @@ export function SaveToCloudFolderModal({
               aria-label={uiLabel('发布平台')}
               value={platform}
               options={[
-                { value: 'xiaohongshu', label: uiLabel('小红书') },
-                { value: 'xianyu', label: uiLabel('闲鱼') },
-                { value: 'douyin', label: uiLabel('抖音') },
+                { value: 'xiaohongshu', label: <PlatformBadge platform="xiaohongshu" size={16} label={uiLabel('小红书')} /> },
+                { value: 'xianyu', label: <PlatformBadge platform="xianyu" size={16} label={uiLabel('闲鱼')} /> },
+                { value: 'douyin', label: <PlatformBadge platform="douyin" size={16} label={uiLabel('抖音')} /> },
               ]}
               onChange={v => setPlatform(v)}
             />

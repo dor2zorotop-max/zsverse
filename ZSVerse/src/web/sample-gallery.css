@@ -58,7 +58,7 @@
   border: 1px solid var(--zv-border);
   flex-shrink: 0;
 }
-.zv-marquee-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.zv-marquee-card > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .zv-marquee-overlay {
   position: absolute;
   inset: auto 0 0;

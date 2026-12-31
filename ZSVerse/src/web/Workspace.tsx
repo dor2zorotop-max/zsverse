@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Checkbox, Input, Modal, Select } from 'antd'
 import { Copy, FilePlus, Plus, Trash2 } from 'lucide-react'
 import Editor from '../mvp/DraftEditor'
+import { PlatformBadge, PlatformIcon } from '../components/PlatformIcon'
+import { platformLabel } from '../features/platform/api'
 import type { Draft } from '../mvp/api'
 import type { Template } from '../mvp/libraryApi'
 import { assetsApi, WebApiError, workspaceApi, type WorkspaceEntry } from './api'
@@ -178,7 +180,7 @@ export function Workspace({tab, platform, initialDraft}: {
               {batchAvailable && <Checkbox aria-label={`选择${item.name || item.title}`} checked={selected.includes(row.id)}
                 disabled={operation.busy || (selected.length>=20 && !selected.includes(row.id))}
                 onChange={e=>setSelected(value=>e.target.checked ? [...value,row.id] : value.filter(id=>id!==row.id))}/>}
-              <ActionButton type="button" aria-pressed={row.id === editing?.id} onClick={()=>choose(row)}><strong>{item.name || item.title}</strong><span>{item.platform === 'xianyu' ? uiLabel("闲鱼") : uiLabel("小红书")} · {new Date(row.updatedAt).toLocaleDateString('zh-CN')}</span></ActionButton>
+              <ActionButton type="button" aria-pressed={row.id === editing?.id} onClick={()=>choose(row)}><strong>{item.name || item.title}</strong><span className="zv-platform-badge"><PlatformIcon platform={item.platform} size={16} decorative /><span>{platformLabel(item.platform)} · {new Date(row.updatedAt).toLocaleDateString('zh-CN')}</span></span></ActionButton>
               {folders.move(row.id,item.name || item.title)}
             </li>
           })}</ul> : <EmptyData text={search ? '未找到匹配记录' : uiLabel("暂无记录")}/>)}</LoadState>
@@ -197,7 +199,7 @@ export function Workspace({tab, platform, initialDraft}: {
               loading={assets.busy} disabled={!!assets.error}
               options={assets.value?.entries.map(asset=>({value:asset.id,label:asset.name})) ?? []}
               onChange={cloudAssetIds=>setEditing({...editing,cloudAssetIds})}/></label>
-            {!platform && <label>{uiLabel("发布平台")}<Select value={editing.platform} options={[{value:'xiaohongshu',label:uiLabel("小红书")},{value:'xianyu',label:uiLabel("闲鱼")}]} onChange={p=>setEditing({...editing,platform:p})}/></label>}
+            {!platform && <label>{uiLabel("发布平台")}<Select value={editing.platform} options={[{value:'xiaohongshu',label:<PlatformBadge platform="xiaohongshu" size={16} label={uiLabel("小红书")} />},{value:'xianyu',label:<PlatformBadge platform="xianyu" size={16} label={uiLabel("闲鱼")} />},{value:'douyin',label:<PlatformBadge platform="douyin" size={16} label={uiLabel("抖音")} />}]} onChange={p=>setEditing({...editing,platform:p})}/></label>}
             {tab === 'template' && <>
               <label>{uiLabel("模板名称")}<Input maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label>
               <label>{uiLabel("分类")}<Input maxLength={100} value={category} onChange={e=>setCategory(e.target.value)}/></label>

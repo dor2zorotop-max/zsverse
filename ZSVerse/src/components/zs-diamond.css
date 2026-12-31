@@ -1,5 +1,15 @@
 .zv-zs-card .zv-zs-card-crystal {
+  width: 54px;
+  height: 54px;
+  right: 18px;
+  top: 16px;
   filter: drop-shadow(0 6px 16px rgba(2, 6, 23, 0.52)) drop-shadow(0 0 10px rgba(148, 163, 184, 0.28));
+}
+.zv-zs-card-stage.is-compact .zv-zs-card .zv-zs-card-crystal {
+  width: 48px;
+  height: 48px;
+  right: 16px;
+  top: 14px;
 }
 .zs-diamond-cut {
   position: absolute;

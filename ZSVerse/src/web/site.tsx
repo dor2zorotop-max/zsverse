@@ -145,7 +145,7 @@ function Downloads() {
   return (
     <main className="zv-launch-download">
       <div className="zv-download-card">
-        <BrandMark variant="app-icon" tone="dark" size={68} className="zv-download-app-icon" alt="智枢万象 ZSVerse" />
+        <BrandMark variant="app-icon" tone="dark" size={72} className="zv-download-app-icon" alt="智枢万象 ZSVerse" />
         <h1>{copy(['ZSVerse Windows 客户端', 'ZSVerse for Windows'])}</h1>
         <p>{copy(['同一账户，云端与桌面端无缝衔接，随时继续你的 AI 创作。', 'Pick up your work seamlessly on the desktop with the same account.'])}</p>
         <DownloadLinks />
@@ -222,8 +222,86 @@ function EmailLink({ link, signedIn, login, close }: {
   )
 }
 
-function SiteInner() {
+export function SiteTopbar({
+  page,
+  scrolled = false,
+  user,
+  avatar,
+  onSignIn,
+}: {
+  page: string
+  scrolled?: boolean
+  user?: Account
+  avatar?: string
+  onSignIn: () => void
+}) {
   const { language, copy } = useSiteLanguage()
+  const menu = [
+    { key: 'product', label: <a href="/#product" aria-current={page === '' ? 'page' : undefined}>{copy(['产品', 'Product'])}</a> },
+    { key: 'plan', label: <a href="/plan" aria-current={page === '/plan' ? 'page' : undefined}>ZS Plan</a> },
+    { key: 'docs', label: <a href="/docs/" aria-current={page === '/docs' ? 'page' : undefined}>Docs</a> },
+  ]
+  const mobileMenu = [
+    ...menu,
+    { key: 'github', label: <a href={repository} target="_blank" rel="noopener noreferrer">GitHub</a> },
+  ]
+
+  return (
+    <header className={`zv-launch-header${scrolled ? ' is-scrolled' : ''}${page === '' ? ' is-home' : ''}`}>
+      <div className="zv-header-left">
+        <a className="zv-wordmark" href="/" aria-label="智枢万象 ZSVerse">
+          <BrandMark variant="lockup-en" size={page === '/docs' ? 32 : 34} className="zv-brand-lockup" alt="ZSVerse" />
+          <BrandMark variant="mark" size={28} className="zv-brand-mark-compact" alt="ZSVerse" />
+        </a>
+        <nav aria-label={copy(['网站导航', 'Site navigation'])}>
+          {menu.map(item => <span key={item.key}>{item.label}</span>)}
+        </nav>
+      </div>
+      <div className="zv-launch-actions">
+        <Dropdown menu={{ items: mobileMenu }} trigger={['click']}>
+          <button className="zv-launch-menu" aria-label={copy(['导航菜单', 'Navigation menu'])}><Menu size={20} /></button>
+        </Dropdown>
+        <GitHubStarPill />
+        <WaveThemeToggle />
+        <button
+          className="zv-language-switch"
+          aria-label={copy(['切换为英文', 'Switch to Chinese'])}
+          onClick={() => selectLanguage(language === 'zh-CN' ? 'en-US' : 'zh-CN')}
+        >
+          {language === 'zh-CN' ? 'EN' : '中文'}
+        </button>
+        {user ? (
+          <Dropdown trigger={['click']} menu={{
+            items: [
+              { key: 'app', label: copy(['进入工作台', 'Open workspace']) },
+              { key: 'profile', label: copy(['账户资料', 'Account settings']) },
+              { key: 'logout', label: copy(['退出登录', 'Sign out']) },
+            ],
+            onClick: ({ key }) => {
+              if (key === 'logout') {
+                void accountApi.logout().then(returnToSite).catch(() => window.alert(copy(['退出登录失败，请检查网络后重试。','Sign-out failed. Check your connection and try again.'])))
+              } else {
+                location.assign(key === 'profile' ? '/app/#settings' : '/app/')
+              }
+            },
+          }}>
+            <Button type="text" className="zv-user-pill">
+              <Avatar size={26} src={avatar}>{(user.displayName || user.email).slice(0, 1).toUpperCase()}</Avatar>
+              <span className="zv-username">{user.displayName || user.email}</span>
+            </Button>
+          </Dropdown>
+        ) : (
+          <button className="zv-launch-sign-in" onClick={onSignIn}>
+            {copy(['登录', 'Sign in'])}
+          </button>
+        )}
+      </div>
+    </header>
+  )
+}
+
+function SiteInner() {
+  const { language } = useSiteLanguage()
   const { resolved } = useTheme()
   const [auth, setAuth] = useState<'login' | 'register' | undefined>(() =>
     new URLSearchParams(location.search).get('action') === 'register' ? 'register' : undefined)
@@ -292,15 +370,6 @@ function SiteInner() {
   }
 
   const page = location.pathname.replace(/\/$/, '')
-  const menu = [
-    { key: 'product', label: <a href="/#product" aria-current={page === '' ? 'page' : undefined}>{copy(['产品', 'Product'])}</a> },
-    { key: 'plan', label: <a href="/plan" aria-current={page === '/plan' ? 'page' : undefined}>ZS Plan</a> },
-    { key: 'docs', label: <a href="/docs/" aria-current={page === '/docs' ? 'page' : undefined}>Docs</a> },
-  ]
-  const mobileMenu = [
-    ...menu,
-    { key: 'github', label: <a href={repository} target="_blank" rel="noopener noreferrer">GitHub</a> },
-  ]
 
   return (
     <ConfigProvider
@@ -315,55 +384,14 @@ function SiteInner() {
       }}
     >
       <div className={`zv-launch${page === '/plan' ? ' zv-launch-plan' : ''}${page === '/docs' ? ' zv-launch-docs' : ''}`}>
-        {['', '/plan', '/docs', '/download', '/privacy', '/terms'].includes(page) && <ZsHammerhead />}
-        <header className={`zv-launch-header${scrolled ? ' is-scrolled' : ''}${page === '' ? ' is-home' : ''}`}>
-          <a className="zv-wordmark" href="/" aria-label="智枢万象 ZSVerse">
-            <BrandMark variant="lockup-horizontal" size={30} className="zv-brand-lockup" alt="智枢万象 ZSVerse" />
-            <BrandMark variant="mark" size={26} className="zv-brand-mark-compact" alt="智枢万象 ZSVerse" />
-          </a>
-          <nav aria-label={copy(['网站导航', 'Site navigation'])}>
-            {menu.map(item => <span key={item.key}>{item.label}</span>)}
-          </nav>
-          <div className="zv-launch-actions">
-            <Dropdown menu={{ items: mobileMenu }} trigger={['click']}>
-              <button className="zv-launch-menu" aria-label={copy(['导航菜单', 'Navigation menu'])}><Menu size={20} /></button>
-            </Dropdown>
-            <GitHubStarPill />
-            <WaveThemeToggle />
-            <button
-              className="zv-language-switch"
-              aria-label={copy(['切换为英文', 'Switch to Chinese'])}
-              onClick={() => selectLanguage(language === 'zh-CN' ? 'en-US' : 'zh-CN')}
-            >
-              {language === 'zh-CN' ? 'EN' : '中文'}
-            </button>
-            {user ? (
-              <Dropdown trigger={['click']} menu={{
-                items: [
-                  { key: 'app', label: copy(['进入工作台', 'Open workspace']) },
-                  { key: 'profile', label: copy(['账户资料', 'Account settings']) },
-                  { key: 'logout', label: copy(['退出登录', 'Sign out']) },
-                ],
-                onClick: ({ key }) => {
-                  if (key === 'logout') {
-                    void accountApi.logout().then(returnToSite).catch(() => window.alert(copy(['退出登录失败，请检查网络后重试。','Sign-out failed. Check your connection and try again.'])))
-                  } else {
-                    location.assign(key === 'profile' ? '/app/#settings' : '/app/')
-                  }
-                },
-              }}>
-                <Button type="text" className="zv-user-pill">
-                  <Avatar size={26} src={avatar}>{(user.displayName || user.email).slice(0, 1).toUpperCase()}</Avatar>
-                  <span className="zv-username">{user.displayName || user.email}</span>
-                </Button>
-              </Dropdown>
-            ) : (
-              <button className="zv-launch-sign-in" onClick={() => { setCheckoutSku(undefined); setPostLoginTarget(undefined); setAuth('login') }}>
-                {copy(['登录', 'Sign in'])}
-              </button>
-            )}
-          </div>
-        </header>
+        {['/plan', '/docs', '/download', '/privacy', '/terms'].includes(page) && <ZsHammerhead />}
+        <SiteTopbar
+          page={page}
+          scrolled={scrolled}
+          user={user}
+          avatar={avatar}
+          onSignIn={() => { setCheckoutSku(undefined); setPostLoginTarget(undefined); setAuth('login') }}
+        />
 
         {page === '/privacy' || page === '/terms' ? (
           <PublicLegal privacy={page === '/privacy'} />
@@ -453,4 +481,9 @@ function Site() {
   )
 }
 
-void loadRegionalLanguage().then(() => createRoot(document.getElementById('root')!).render(<StrictMode><Site /></StrictMode>))
+if (typeof document !== 'undefined') {
+  const rootEl = document.getElementById('root')
+  if (rootEl) {
+    void loadRegionalLanguage().then(() => createRoot(rootEl).render(<StrictMode><Site /></StrictMode>))
+  }
+}

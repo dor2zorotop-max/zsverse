@@ -1,4 +1,5 @@
 import { Button } from '../../components/GlassControls'
+import { PlatformIcon } from '../../components/PlatformIcon'
 import { label as uiLabel, useSiteLanguage } from '../../web/siteLocale'
 import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { ArrowDown, ArrowUp, ClipboardCopy, Download, ExternalLink, Settings, Share2 } from 'lucide-react'
@@ -339,7 +340,10 @@ export default function PublishCenter({
           )}
         </section>
         <section>
-          <h2>{uiLabel('{platform}内容预览').replace('{platform}', platformLabel(platform))}</h2>
+          <h2 className="zv-platform-badge is-size-24">
+            <PlatformIcon platform={platform} size={24} decorative />
+            <span>{uiLabel('{platform}内容预览').replace('{platform}', platformLabel(platform))}</span>
+          </h2>
           {draft && (
             <>
               <h3>{draft.title}</h3>
@@ -564,8 +568,11 @@ export default function PublishCenter({
           </Button>
         </div>
         {bundle && (
-          <p role="status">
-            {platformLabel(platform)} · {bundle.imageCount} 张图片 · {copy(['等待你在官方平台确认发布', 'Awaiting confirmation on the official platform'])}
+          <p role="status" className="zv-platform-badge">
+            <PlatformIcon platform={platform} size={16} decorative />
+            <span>
+              {platformLabel(platform)} · {bundle.imageCount} 张图片 · {copy(['等待你在官方平台确认发布', 'Awaiting confirmation on the official platform'])}
+            </span>
             <small>{bundle.directory}</small>
           </p>
         )}
@@ -578,7 +585,10 @@ export default function PublishCenter({
           return (
             <article key={r.id}>
               <h3>{r.document.title}</h3>
-              <Tag>{platformLabel(r.document.platform)}</Tag>
+              <Tag className="zv-platform-tag">
+                <PlatformIcon platform={r.document.platform} size={16} decorative />
+                <span>{platformLabel(r.document.platform)}</span>
+              </Tag>
               <Tag>{publishLabels[r.state]}</Tag>
               {!rAccess.allowed && <Tag color="gold">未确认平台（已拦截变更）</Tag>}
               <small>

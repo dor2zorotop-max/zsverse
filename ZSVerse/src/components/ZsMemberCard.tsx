@@ -25,8 +25,8 @@ function SilverEmbossEmblem() {
     <img
       className="zv-zs-card-crystal"
       src="/brand/logo/zsverse-mark-silver-emboss.svg"
-      width={88}
-      height={88}
+      width={54}
+      height={54}
       alt=""
       aria-hidden="true"
       decoding="async"

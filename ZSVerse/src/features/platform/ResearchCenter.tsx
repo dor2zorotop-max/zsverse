@@ -1,4 +1,5 @@
 import { Button } from '../../components/GlassControls'
+import { PlatformIcon } from '../../components/PlatformIcon'
 import { label as uiLabel, useSiteLanguage } from '../../web/siteLocale'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Empty, Tag } from 'antd'
@@ -257,9 +258,9 @@ export default function ResearchCenter() {
           <Button loading={a.busy} disabled={a.busy} type="primary" onClick={() => void a.run(search)}>
             {uiLabel('检索已录入帖子')}
           </Button>
-          <Button onClick={() => void a.run(() => openSource('https://www.xiaohongshu.com/explore'))}>{uiLabel('打开小红书')}</Button>
-          <Button onClick={() => void a.run(() => openSource('https://www.goofish.com/'))}>{uiLabel('打开闲鱼')}</Button>
-          <Button onClick={() => void a.run(() => openSource('https://www.douyin.com/'))}>{copy(['打开抖音', 'Open Douyin'])}</Button>
+          <Button icon={<PlatformIcon platform="xiaohongshu" size={16} decorative />} onClick={() => void a.run(() => openSource('https://www.xiaohongshu.com/explore'))}>{uiLabel('打开小红书')}</Button>
+          <Button icon={<PlatformIcon platform="xianyu" size={16} decorative />} onClick={() => void a.run(() => openSource('https://www.goofish.com/'))}>{uiLabel('打开闲鱼')}</Button>
+          <Button icon={<PlatformIcon platform="douyin" size={16} decorative />} onClick={() => void a.run(() => openSource('https://www.douyin.com/'))}>{copy(['打开抖音', 'Open Douyin'])}</Button>
         </div>
 
         <details>
@@ -360,7 +361,10 @@ export default function ResearchCenter() {
                   <td>
                     <strong>{p.title}</strong>
                     <p>{p.summary}</p>
-                    <Tag>{platformLabel(p.platform)}</Tag>
+                    <Tag className="zv-platform-tag">
+                      <PlatformIcon platform={p.platform} size={16} decorative />
+                      <span>{platformLabel(p.platform)}</span>
+                    </Tag>
                     <Tag>人工录入 · {p.authorization}</Tag>
                     <small>采集 {date(p.acquiredAt)} · {p.keyword}</small>
                   </td>
@@ -439,7 +443,10 @@ function PostDetail({ post, back }: { post: Post; back: () => void }) {
       {a.feedback}
       <Button onClick={back}>{uiLabel('返回检索')}</Button>
       <section>
-        <Tag>{platformLabel(post.platform)} · 人工录入</Tag>
+        <Tag className="zv-platform-tag">
+          <PlatformIcon platform={post.platform} size={16} decorative />
+          <span>{platformLabel(post.platform)} · 人工录入</span>
+        </Tag>
         <h2>{post.title}</h2>
         <p>{post.summary}</p>
         <Button onClick={() => void a.run(() => openSource(post.url))}>{uiLabel('打开原帖')}</Button>

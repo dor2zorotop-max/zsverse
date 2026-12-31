@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ZsSailingOutline } from './ZsSailingOutline'
 import { ArrowRight, BookOpen, CheckCircle2, HelpCircle, Search, Sparkles } from 'lucide-react'
+import { PlatformBadge, SUPPORTED_PLATFORM_IDS } from '../components/PlatformIcon'
 import { useSiteLanguage, type Translation } from './siteLocale'
 import { releases, userManual } from './publicRelease'
 
@@ -210,6 +211,15 @@ export function ProductDocs() {
         <span className="zv-docs-crumb">{copy(chapter.group)}</span>
         <h1>{copy(chapter.title)}</h1>
         <p className="zv-docs-lead">{copy(chapter.summary)}</p>
+        {['overview', 'copy', 'research', 'images'].includes(chapter.id) && (
+          <div className="zv-docs-platforms" aria-label={copy(['支持的自媒体平台', 'Supported social platforms'])} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: '0 0 18px' }}>
+            {SUPPORTED_PLATFORM_IDS.map(pid => (
+              <span key={pid} className={`zv-platform-pill ${pid}`}>
+                <PlatformBadge platform={pid} size={16} />
+              </span>
+            ))}
+          </div>
+        )}
 
         <section id="steps" className="zv-docs-section">
           <h2><CheckCircle2 size={18} />{copy(['操作步骤', 'Step-by-Step Guide'])}</h2>

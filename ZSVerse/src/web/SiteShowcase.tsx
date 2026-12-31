@@ -1,13 +1,16 @@
 import { useSamples } from './samples'
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import {
-  ArrowRight, Bell, BookOpen, Check, CheckCircle2, ChevronLeft, ChevronRight,
-  Clapperboard, FolderOpen, Heart, Image as ImageIcon, MessageSquare,
+  ArrowRight, Bell, Check, CheckCircle2, ChevronLeft, ChevronRight,
+  FolderOpen, Image as ImageIcon, MessageSquare,
   Pause, Play, Plus, RefreshCw, RotateCcw, ScanSearch, Search, Send,
-  Settings, ShoppingBag, Sparkles, Tag, TrendingUp, Wallet,
+  Settings, Sparkles, TrendingUp, Wallet,
 } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
+import { PlatformIcon, normalizePlatformId, type SupportedPlatformId } from '../components/PlatformIcon'
 import { ZsMemberCard } from '../components/ZsMemberCard'
+import { HeroSilkSpiral } from './HeroSilkSpiral'
+import { ZsHammerhead } from './ZsHammerhead'
 import { useSiteLanguage, type Translation } from './siteLocale'
 import { repository, windowsRelease } from './publicRelease'
 import { WelcomeOffer } from './WelcomeOffer'
@@ -22,7 +25,7 @@ const typewriterPrompts: readonly Translation[] = [
 const heroHotPills: ReadonlyArray<{
   id: string
   slot: 'left-top' | 'left-bottom' | 'right-top' | 'right-bottom'
-  icon: 'heart' | 'tag' | 'trend' | 'video'
+  platform?: SupportedPlatformId
   label: Translation
   metric?: string
   prompt: Translation
@@ -31,7 +34,7 @@ const heroHotPills: ReadonlyArray<{
   {
     id: 'xhs',
     slot: 'left-top',
-    icon: 'heart',
+    platform: 'xiaohongshu',
     label: ['小红书热帖', 'Xiaohongshu Hot'],
     metric: '12.4k赞',
     prompt: ['调研小红书秋冬轻奢女包爆款选题，提炼高互动封面与标题', 'Research trending Xiaohongshu commuter bag topics and high-CTR titles'],
@@ -40,7 +43,7 @@ const heroHotPills: ReadonlyArray<{
   {
     id: 'xy',
     slot: 'left-bottom',
-    icon: 'tag',
+    platform: 'xianyu',
     label: ['闲鱼热评', 'Xianyu Reviews'],
     metric: '98%好评',
     prompt: ['帮我写 3 篇高转化闲鱼商品文案，突出成色实拍与验货保障', 'Draft 3 high-converting Xianyu listings highlighting mint condition'],
@@ -49,7 +52,6 @@ const heroHotPills: ReadonlyArray<{
   {
     id: 'trend',
     slot: 'right-top',
-    icon: 'trend',
     label: ['热搜趋势', 'Trending Now'],
     metric: '+186%',
     prompt: ['分析近期全网热搜趋势，整理 5 个高转化内容选题清单', 'Analyze current trending topics and build a 5-angle content brief'],
@@ -58,7 +60,7 @@ const heroHotPills: ReadonlyArray<{
   {
     id: 'douyin',
     slot: 'right-bottom',
-    icon: 'video',
+    platform: 'douyin',
     label: ['抖音爆款封面', 'Douyin Viral Cover'],
     prompt: ['设计一组高点击率抖音爆款视频封面与 3 秒开场脚本', 'Design high-CTR Douyin covers with a 3-second video hook'],
     depth: 0.8,
@@ -79,6 +81,7 @@ type TheaterScene = {
   signals: ReadonlyArray<{
     id: string
     platform: Translation
+    platformId?: SupportedPlatformId
     color: string
     time: Translation
     title: Translation
@@ -90,8 +93,9 @@ type TheaterScene = {
     id: string
     name: Translation
     sub: Translation
+    platformId?: SupportedPlatformId
     color: string
-    badge: string
+    badge?: string
   }>
 }
 
@@ -111,14 +115,14 @@ const theaterScenes: readonly TheaterScene[] = [
       { k: ['配图规格', 'Visuals'], v: ['3:4 商业主图', '3:4 Studio'] },
     ],
     signals: [
-      { id: 's1', platform: ['小红书热帖', 'Xiaohongshu'], color: '#ef4444', time: ['2小时前', '2h ago'], title: ['早秋轻奢通勤包实测清单', 'Autumn commuter bag review'], excerpt: ['高频痛点：自重轻、能装电脑、不撞款设计…', 'Top needs: lightweight, laptop-ready, minimalist…'], stat: '12.4k 赞 · 3.8k 藏', sampleIdx: 0 },
-      { id: 's2', platform: ['闲鱼热卖', 'Xianyu'], color: '#f59e0b', time: ['1小时前', '1h ago'], title: ['99新通勤托特包 附验货保障', 'Like-new leather tote w/ proof'], excerpt: ['买家热评关注成色细节图与顺丰当日发…', 'Buyers ask for close-up details & same-day shipping…'], stat: '342 想要 · 98% 好评', sampleIdx: 1 },
-      { id: 's3', platform: ['抖音热点', 'Douyin'], color: '#111827', time: ['35分钟前', '35m ago'], title: ['极简开箱封面点击率 +42%', 'Minimal unboxing CTR +42%'], excerpt: ['前 3 秒特写对比 + 高反差留白标题条…', '3-sec detail close-up + crisp contrast title…'], stat: '热搜 +186%', sampleIdx: 2 },
+      { id: 's1', platform: ['小红书热帖', 'Xiaohongshu'], platformId: 'xiaohongshu', color: '#ef4444', time: ['2小时前', '2h ago'], title: ['早秋轻奢通勤包实测清单', 'Autumn commuter bag review'], excerpt: ['高频痛点：自重轻、能装电脑、不撞款设计…', 'Top needs: lightweight, laptop-ready, minimalist…'], stat: '12.4k 赞 · 3.8k 藏', sampleIdx: 0 },
+      { id: 's2', platform: ['闲鱼热卖', 'Xianyu'], platformId: 'xianyu', color: '#f59e0b', time: ['1小时前', '1h ago'], title: ['99新通勤托特包 附验货保障', 'Like-new leather tote w/ proof'], excerpt: ['买家热评关注成色细节图与顺丰当日发…', 'Buyers ask for close-up details & same-day shipping…'], stat: '342 想要 · 98% 好评', sampleIdx: 1 },
+      { id: 's3', platform: ['抖音热点', 'Douyin'], platformId: 'douyin', color: '#111827', time: ['35分钟前', '35m ago'], title: ['极简开箱封面点击率 +42%', 'Minimal unboxing CTR +42%'], excerpt: ['前 3 秒特写对比 + 高反差留白标题条…', '3-sec detail close-up + crisp contrast title…'], stat: '热搜 +186%', sampleIdx: 2 },
     ],
     targets: [
-      { id: 't1', name: ['小红书', 'Xiaohongshu'], sub: ['图文种草笔记', 'Visual Note'], color: '#ef4444', badge: '红' },
-      { id: 't2', name: ['闲鱼', 'Xianyu'], sub: ['高转化商品页', 'Listing Copy'], color: '#f59e0b', badge: '闲' },
-      { id: 't3', name: ['抖音', 'Douyin'], sub: ['封面 + 口播稿', 'Cover & Script'], color: '#18181b', badge: '抖' },
+      { id: 't1', name: ['小红书', 'Xiaohongshu'], sub: ['图文种草笔记', 'Visual Note'], platformId: 'xiaohongshu', color: '#ef4444' },
+      { id: 't2', name: ['闲鱼', 'Xianyu'], sub: ['高转化商品页', 'Listing Copy'], platformId: 'xianyu', color: '#f59e0b' },
+      { id: 't3', name: ['抖音', 'Douyin'], sub: ['封面 + 口播稿', 'Cover & Script'], platformId: 'douyin', color: '#18181b' },
       { id: 't4', name: ['内容库', 'Library'], sub: ['云端草稿归档', 'Cloud Archive'], color: '#2563eb', badge: '库' },
     ],
   },
@@ -142,8 +146,8 @@ const theaterScenes: readonly TheaterScene[] = [
       { id: 'r3', platform: ['竞品爆文', 'Competitor'], color: '#6366f1', time: ['今日', 'Today'], title: ['清单式正文 + 场景对比封面', 'Checklist copy + split cover'], excerpt: ['平均收藏赞比 0.41，复购话题集中…', 'Save-to-like ratio 0.41 across top notes…'], stat: '互动率 8.7%', sampleIdx: 0 },
     ],
     targets: [
-      { id: 'rt1', name: ['小红书选题', 'XHS Topics'], sub: ['12 条高潜选题', '12 High-CTR Topics'], color: '#ef4444', badge: '红' },
-      { id: 'rt2', name: ['闲鱼卖点', 'Xianyu Hooks'], sub: ['信任背书清单', 'Trust Checklist'], color: '#f59e0b', badge: '闲' },
+      { id: 'rt1', name: ['小红书选题', 'XHS Topics'], sub: ['12 条高潜选题', '12 High-CTR Topics'], platformId: 'xiaohongshu', color: '#ef4444' },
+      { id: 'rt2', name: ['闲鱼卖点', 'Xianyu Hooks'], sub: ['信任背书清单', 'Trust Checklist'], platformId: 'xianyu', color: '#f59e0b' },
       { id: 'rt3', name: ['内容创作', 'Copywriting'], sub: ['一键带入写作', 'Send to Draft'], color: '#2563eb', badge: '写' },
       { id: 'rt4', name: ['研究档案', 'Archive'], sub: ['可复用模板库', 'Reusable Brief'], color: '#10b981', badge: '档' },
     ],
@@ -191,12 +195,12 @@ const theaterScenes: readonly TheaterScene[] = [
     signals: [
       { id: 'st1', platform: ['电商主图', 'E-Commerce'], color: '#2563eb', time: ['精选', 'Featured'], title: ['水波折射冰银香水棚拍', 'Glacial perfume studio hero'], excerpt: ['柔和晨曦高光，突出瓶身通透与商业质感…', 'Soft morning highlight & glass clarity…'], stat: '3:4 · 0 Credits', sampleIdx: 0 },
       { id: 'st2', platform: ['时尚人像', 'Editorial'], color: '#6366f1', time: ['精选', 'Featured'], title: ['都市轻奢极简通勤大片', 'Urban minimalist fashion'], excerpt: ['自然窗光 + 珍珠白建筑留白排版…', 'Soft daylight + clean architectural space…'], stat: '3:4 · 0 Credits', sampleIdx: 1 },
-      { id: 'st3', platform: ['抖音封面', 'Douyin Cover'], color: '#18181b', time: ['精选', 'Featured'], title: ['3D 透明磨砂冰蓝耳机视觉', '3D frosted audio cover'], excerpt: ['高点击率主体构图，预留安全字幕区…', 'High-CTR framing with safe title margin…'], stat: '9:16 · 0 Credits', sampleIdx: 2 },
+      { id: 'st3', platform: ['抖音封面', 'Douyin Cover'], platformId: 'douyin', color: '#18181b', time: ['精选', 'Featured'], title: ['3D 透明磨砂冰蓝耳机视觉', '3D frosted audio cover'], excerpt: ['高点击率主体构图，预留安全字幕区…', 'High-CTR framing with safe title margin…'], stat: '9:16 · 0 Credits', sampleIdx: 2 },
     ],
     targets: [
-      { id: 'stt1', name: ['小红书主图', 'XHS Cover'], sub: ['3:4 高清裁切', '3:4 Crisp Fit'], color: '#ef4444', badge: '红' },
-      { id: 'stt2', name: ['闲鱼实拍风', 'Xianyu Hero'], sub: ['商品首图适配', 'Listing Ready'], color: '#f59e0b', badge: '闲' },
-      { id: 'stt3', name: ['抖音封面', 'Douyin 9:16'], sub: ['竖屏吸睛首帧', 'Vertical Cover'], color: '#18181b', badge: '抖' },
+      { id: 'stt1', name: ['小红书主图', 'XHS Cover'], sub: ['3:4 高清裁切', '3:4 Crisp Fit'], platformId: 'xiaohongshu', color: '#ef4444' },
+      { id: 'stt2', name: ['闲鱼实拍风', 'Xianyu Hero'], sub: ['商品首图适配', 'Listing Ready'], platformId: 'xianyu', color: '#f59e0b' },
+      { id: 'stt3', name: ['抖音封面', 'Douyin 9:16'], sub: ['竖屏吸睛首帧', 'Vertical Cover'], platformId: 'douyin', color: '#18181b' },
       { id: 'stt4', name: ['改图续作', 'Image Edit'], sub: ['一键局部微调', 'Iterative Edit'], color: '#2563eb', badge: '改' },
     ],
   },
@@ -220,9 +224,9 @@ const theaterScenes: readonly TheaterScene[] = [
       { id: 'l3', platform: ['Excel 归档', 'Archive'], color: '#6366f1', time: ['便携导出', 'Portable'], title: ['图文素材离线迁移归档包', 'Portable image & copy archive'], excerpt: ['完整保留原图二进制与文件夹目录结构…', 'Preserves lossless images & folder tree…'], stat: '零损耗', sampleIdx: 5 },
     ],
     targets: [
-      { id: 'lt1', name: ['小红书发布', 'XHS Publish'], sub: ['人工确认材料包', 'Manual Confirm'], color: '#ef4444', badge: '红' },
-      { id: 'lt2', name: ['闲鱼上架', 'Xianyu List'], sub: ['价格规格已核对', 'Specs Checked'], color: '#f59e0b', badge: '闲' },
-      { id: 'lt3', name: ['抖音草稿', 'Douyin Kit'], sub: ['封面脚本成套', 'Cover + Script'], color: '#18181b', badge: '抖' },
+      { id: 'lt1', name: ['小红书发布', 'XHS Publish'], sub: ['人工确认材料包', 'Manual Confirm'], platformId: 'xiaohongshu', color: '#ef4444' },
+      { id: 'lt2', name: ['闲鱼上架', 'Xianyu List'], sub: ['价格规格已核对', 'Specs Checked'], platformId: 'xianyu', color: '#f59e0b' },
+      { id: 'lt3', name: ['抖音草稿', 'Douyin Kit'], sub: ['封面脚本成套', 'Cover + Script'], platformId: 'douyin', color: '#18181b' },
       { id: 'lt4', name: ['团队分享', 'Export'], sub: ['本地安全导出', 'Local Export'], color: '#2563eb', badge: '导' },
     ],
   },
@@ -230,12 +234,13 @@ const theaterScenes: readonly TheaterScene[] = [
 
 const tenIndependentModules: ReadonlyArray<{
   id: string
-  icon: typeof ShoppingBag
+  platformId?: SupportedPlatformId
+  icon?: typeof ScanSearch
   accent: string
   label: Translation
 }> = [
-  { id: 'xianyu', icon: ShoppingBag, accent: '#f59e0b', label: ['闲鱼运营', 'Xianyu Ops'] },
-  { id: 'xiaohongshu', icon: BookOpen, accent: '#ef4444', label: ['小红书运营', 'Xiaohongshu Ops'] },
+  { id: 'xianyu', platformId: 'xianyu', accent: '#f59e0b', label: ['闲鱼运营', 'Xianyu Ops'] },
+  { id: 'xiaohongshu', platformId: 'xiaohongshu', accent: '#ef4444', label: ['小红书运营', 'Xiaohongshu Ops'] },
   { id: 'research', icon: ScanSearch, accent: '#2563eb', label: ['市场研究', 'Market Research'] },
   { id: 'copy', icon: Sparkles, accent: '#6366f1', label: ['内容创作', 'Copywriting'] },
   { id: 'assistant', icon: MessageSquare, accent: '#0ea5e9', label: ['智枢AI助手', 'ZS AI Assistant'] },
@@ -246,11 +251,11 @@ const tenIndependentModules: ReadonlyArray<{
   { id: 'settings', icon: Settings, accent: '#64748b', label: ['账户设置', 'Account Settings'] },
 ]
 
-const folderTags: ReadonlyArray<{ id: string; label: Translation }> = [
+const folderTags: ReadonlyArray<{ id: string; platformId?: SupportedPlatformId; label: Translation }> = [
   { id: 'all', label: ['标签', 'Tags'] },
-  { id: 'douyin', label: ['抖音', 'Douyin'] },
-  { id: 'xhs', label: ['小红书', 'Xiaohongshu'] },
-  { id: 'xianyu', label: ['闲鱼', 'Xianyu'] },
+  { id: 'douyin', platformId: 'douyin', label: ['抖音', 'Douyin'] },
+  { id: 'xhs', platformId: 'xiaohongshu', label: ['小红书', 'Xiaohongshu'] },
+  { id: 'xianyu', platformId: 'xianyu', label: ['闲鱼', 'Xianyu'] },
 ]
 
 const dwell = 6000
@@ -272,59 +277,9 @@ function GitHubGlyph() {
   )
 }
 
-function HeroSilkWaves() {
-  return (
-    <div className="zv-hero-silk-wrap" aria-hidden="true">
-      <svg className="zv-hero-silk" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice" fill="none">
-        <defs>
-          <linearGradient id="zvSilkSilverA" x1="0%" y1="15%" x2="100%" y2="85%">
-            <stop offset="0%" stopColor="var(--zv-silk-silver)" stopOpacity="0.06" />
-            <stop offset="32%" stopColor="var(--zv-silk-silver)" stopOpacity="0.42" />
-            <stop offset="68%" stopColor="var(--zv-silk-ice)" stopOpacity="0.34" />
-            <stop offset="100%" stopColor="var(--zv-silk-silver)" stopOpacity="0.06" />
-          </linearGradient>
-          <linearGradient id="zvSilkSilverB" x1="100%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="var(--zv-silk-ice)" stopOpacity="0.08" />
-            <stop offset="45%" stopColor="var(--zv-silk-silver)" stopOpacity="0.36" />
-            <stop offset="80%" stopColor="var(--zv-silk-ice)" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="var(--zv-silk-silver)" stopOpacity="0.04" />
-          </linearGradient>
-          <linearGradient id="zvSilkPulse" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#93c5fd" stopOpacity="0" />
-            <stop offset="50%" stopColor="#60a5fa" stopOpacity="0.72" />
-            <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-
-        <g className="zv-silk-group zv-silk-drift-a">
-          <path d="M-90 570 C 190 420, 420 595, 760 405 C 1020 260, 1240 315, 1520 190" stroke="url(#zvSilkSilverA)" strokeWidth="1.5" />
-          <path d="M-80 592 C 210 444, 445 612, 780 422 C 1035 280, 1255 335, 1530 212" stroke="url(#zvSilkSilverA)" strokeWidth="1.15" />
-          <path d="M-70 614 C 230 468, 468 628, 800 440 C 1052 302, 1270 356, 1540 236" stroke="url(#zvSilkSilverA)" strokeWidth="0.9" />
-          <path d="M-110 546 C 170 398, 396 575, 738 386 C 1002 240, 1225 292, 1510 168" stroke="url(#zvSilkSilverA)" strokeWidth="1.2" />
-          <path className="zv-silk-spark s1" d="M-90 570 C 190 420, 420 595, 760 405 C 1020 260, 1240 315, 1520 190" stroke="url(#zvSilkPulse)" strokeWidth="2.2" />
-        </g>
-
-        <g className="zv-silk-group zv-silk-drift-b">
-          <path d="M-80 445 C 240 545, 520 355, 860 470 C 1110 554, 1295 450, 1530 355" stroke="url(#zvSilkSilverB)" strokeWidth="1.4" />
-          <path d="M-70 468 C 260 568, 535 382, 875 492 C 1126 574, 1310 472, 1540 378" stroke="url(#zvSilkSilverB)" strokeWidth="1.05" />
-          <path d="M-60 492 C 280 592, 550 408, 892 515 C 1142 594, 1324 494, 1550 404" stroke="url(#zvSilkSilverB)" strokeWidth="0.85" />
-          <path className="zv-silk-spark s2" d="M-80 445 C 240 545, 520 355, 860 470 C 1110 554, 1295 450, 1530 355" stroke="url(#zvSilkPulse)" strokeWidth="2" />
-        </g>
-
-        <circle className="zv-silk-node n1" cx="215" cy="485" r="3" fill="#93c5fd" />
-        <circle className="zv-silk-node n2" cx="1165" cy="300" r="3.2" fill="#93c5fd" />
-        <circle className="zv-silk-node n3" cx="1310" cy="456" r="2.6" fill="#cbd5e1" />
-        <circle className="zv-silk-node n4" cx="138" cy="542" r="2.4" fill="#cbd5e1" />
-      </svg>
-    </div>
-  )
-}
-
-function PillIcon({ kind }: { kind: 'heart' | 'tag' | 'trend' | 'video' }) {
-  if (kind === 'heart') return <Heart size={13} className="zv-hot-icon is-heart" aria-hidden="true" />
-  if (kind === 'tag') return <Tag size={13} className="zv-hot-icon is-tag" aria-hidden="true" />
-  if (kind === 'trend') return <TrendingUp size={13} className="zv-hot-icon is-trend" aria-hidden="true" />
-  return <Clapperboard size={13} className="zv-hot-icon is-video" aria-hidden="true" />
+function PillIcon({ platform }: { platform?: SupportedPlatformId }) {
+  if (platform) return <PlatformIcon platform={platform} size={16} decorative />
+  return <TrendingUp size={14} className="zv-hot-icon is-trend" aria-hidden="true" />
 }
 
 export function SiteShowcase({ openLogin }: { openLogin: (prompt?: string) => void }) {
@@ -480,7 +435,8 @@ export function SiteShowcase({ openLogin }: { openLogin: (prompt?: string) => vo
         onPointerMove={handleHeroPointerMove}
         onPointerLeave={handleHeroPointerLeave}
       >
-        <HeroSilkWaves />
+        <HeroSilkSpiral reduced={reduced} active={heroVisible && documentVisible} />
+        <ZsHammerhead variant="hero" />
 
         {/* 4 Interactive Depth-of-Field Floating Hot-Topic Pills (desktop >= 1024px) */}
         <div className="zv-hero-orbit-layer">
@@ -495,7 +451,7 @@ export function SiteShowcase({ openLogin }: { openLogin: (prompt?: string) => vo
               } as CSSProperties}
               onClick={() => handleHotPillClick(pill.prompt)}
             >
-              <PillIcon kind={pill.icon} />
+              <PillIcon platform={pill.platform} />
               <span className="zv-orbit-label">{copy(pill.label)}</span>
               {pill.metric && <strong className="zv-orbit-metric">{pill.metric}</strong>}
             </button>
@@ -504,7 +460,7 @@ export function SiteShowcase({ openLogin }: { openLogin: (prompt?: string) => vo
 
         <div className="zv-launch-hero-inner">
           <div className="zv-hero-badge zv-hero-reveal">
-            <BrandMark variant="mark" size={16} alt="" />
+            <BrandMark variant="mark" size={18} alt="" />
             <span>{copy(['智枢万象 ZSVerse · 多模态 AI 创作者引擎', 'ZSVerse · Multimodal AI Creator Engine'])}</span>
           </div>
 
@@ -573,7 +529,7 @@ export function SiteShowcase({ openLogin }: { openLogin: (prompt?: string) => vo
           >
             <div className="zv-hero-peek-bar">
               <div className="zv-hero-peek-nav">
-                <BrandMark variant="mark" size={18} alt="" />
+                <BrandMark variant="mark" size={22} alt="" />
                 <ChevronLeft size={14} />
                 <ChevronRight size={14} />
                 <RefreshCw size={13} />
@@ -698,7 +654,7 @@ export function SiteShowcase({ openLogin }: { openLogin: (prompt?: string) => vo
           <div className="zv-theater-chrome">
             <div className="zv-orca-dots"><span /><span /><span /></div>
             <div className="zv-theater-path">
-              <BrandMark variant="mark" size={16} alt="" />
+              <BrandMark variant="mark" size={18} alt="" />
               <span>ZSVerse / {copy(scene.workspacePath)}</span>
             </div>
             <div className="zv-theater-live">
@@ -723,7 +679,11 @@ export function SiteShowcase({ openLogin }: { openLogin: (prompt?: string) => vo
                     >
                       <div className="zv-t-signal-body">
                         <div className="zv-t-signal-meta">
-                          <span className="zv-t-dot" style={{ background: sig.color }} />
+                          {sig.platformId ? (
+                            <PlatformIcon platform={sig.platformId} size={16} decorative />
+                          ) : (
+                            <span className="zv-t-dot" style={{ background: sig.color }} />
+                          )}
                           <strong>{copy(sig.platform)}</strong>
                           <small>{copy(sig.time)}</small>
                         </div>
@@ -846,7 +806,11 @@ export function SiteShowcase({ openLogin }: { openLogin: (prompt?: string) => vo
                     className={`zv-t-target-row${publishFeedback ? ' is-confirmed' : ''}`}
                     style={{ '--target-delay': `${tIdx * 120}ms` } as CSSProperties}
                   >
-                    <span className="zv-t-target-badge" style={{ background: target.color }}>{target.badge}</span>
+                    {target.platformId ? (
+                      <PlatformIcon platform={target.platformId} size={20} decorative />
+                    ) : (
+                      <span className="zv-t-target-badge" style={{ background: target.color }}>{target.badge}</span>
+                    )}
                     <div className="zv-t-target-info">
                       <strong>{copy(target.name)}</strong>
                       <small>{copy(target.sub)}</small>
@@ -903,21 +867,27 @@ export function SiteShowcase({ openLogin }: { openLogin: (prompt?: string) => vo
               </button>
             </div>
             <div className="zv-bento-gallery">
-              {showcaseSamples.slice(0, 5).map(sample => (
-                <button
-                  key={sample.id}
-                  type="button"
-                  className="zv-bento-sample"
-                  onClick={() => openLogin(copy(sample.prompt))}
-                  title={copy(sample.title)}
-                >
-                  <img src={sample.src} alt={copy(sample.title)} loading="lazy" />
-                  <span className="zv-bento-sample-meta">
-                    <strong>{copy(sample.categoryLabel)}</strong>
-                    <small>{sample.ratio}</small>
-                  </span>
-                </button>
-              ))}
+              {showcaseSamples.slice(0, 5).map(sample => {
+                const samplePlatform = normalizePlatformId(sample.category)
+                return (
+                  <button
+                    key={sample.id}
+                    type="button"
+                    className="zv-bento-sample"
+                    onClick={() => openLogin(copy(sample.prompt))}
+                    title={copy(sample.title)}
+                  >
+                    <img src={sample.src} alt={copy(sample.title)} loading="lazy" />
+                    <span className="zv-bento-sample-meta">
+                      <strong>
+                        {samplePlatform && <PlatformIcon platform={samplePlatform} size={16} decorative />}
+                        <span>{copy(sample.categoryLabel)}</span>
+                      </strong>
+                      <small>{sample.ratio}</small>
+                    </span>
+                  </button>
+                )
+              })}
             </div>
           </article>
 
@@ -939,7 +909,8 @@ export function SiteShowcase({ openLogin }: { openLogin: (prompt?: string) => vo
                     aria-pressed={activeFolderTag === tag.id}
                     onClick={() => setActiveFolderTag(tag.id)}
                   >
-                    {copy(tag.label)}
+                    {tag.platformId && <PlatformIcon platform={tag.platformId} size={16} decorative />}
+                    <span>{copy(tag.label)}</span>
                   </button>
                 ))}
               </div>
@@ -987,9 +958,13 @@ export function SiteShowcase({ openLogin }: { openLogin: (prompt?: string) => vo
                 const Icon = mod.icon
                 return (
                   <li key={mod.id} className="zv-module-pill">
-                    <span className="zv-module-pill-icon" style={{ color: mod.accent }}>
-                      <Icon size={15} aria-hidden="true" />
-                    </span>
+                    {mod.platformId ? (
+                      <PlatformIcon platform={mod.platformId} size={20} decorative />
+                    ) : (
+                      <span className="zv-module-pill-icon" style={{ color: mod.accent }}>
+                        {Icon && <Icon size={15} aria-hidden="true" />}
+                      </span>
+                    )}
                     <span>{copy(mod.label)}</span>
                   </li>
                 )

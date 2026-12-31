@@ -3,6 +3,8 @@ import {useRef,useState} from 'react'
 import ImageThumbnail from './ImageThumbnail'
 import {libraryApi,libraryError,type LibraryImage} from './libraryApi'
 import type {Draft,Platform} from './api'
+import { PlatformIcon } from '../components/PlatformIcon'
+import { platformLabel } from '../features/platform/api'
 import {UIButton,UISelect,UIDialog,UITextArea,UIInput} from './ui'
 import {tx} from './locale'
 import {notify} from './toast'
@@ -21,6 +23,6 @@ export default function PublishDraft({draft,onSave}:{draft:Draft;onSave:()=>Prom
  <UIButton disabled={busy} onClick={()=>void run(async()=>{await onSave();setBundle(await libraryApi.exportPackage(draft.id,platform,images.map(i=>i.id)));notify(tx('待发布包已生成，尚未发布'))})}>{busy?tx('正在准备发布包…'):tx('保存并生成待发布包')}</UIButton>
  {bundle&&<><p>{tx('图片数量：{{count}}',{count:bundle.imageCount})}</p><div className="mvp-actions"><UIButton disabled={busy} onClick={()=>void run(async()=>{await navigator.clipboard.writeText(bundle.text);notify(tx('文案已复制'))})}>{tx('一键复制文案')}</UIButton><UIButton disabled={busy} onClick={()=>void run(async()=>{await libraryApi.openFolder(bundle.directory);notify(tx('图片目录已打开'))})}>{tx('打开图片目录')}</UIButton></div></>}
  <p role="status">{bundle?'已准备发布包，等待你在目标平台确认':'尚未准备发布包'}</p><UIButton disabled={busy||!bundle} onClick={()=>void run(async()=>{await libraryApi.openPlatform(platform);notify(tx('平台页面已打开，请自行确认发布'))})}>{tx('打开目标平台页面')}</UIButton>
- <section aria-label={uiLabel("发布结果记录")}><h3>{uiLabel("发布结果记录")}</h3><p>{uiLabel("仅记录你的人工确认，不代表已通过平台接口验证。")}</p><label>{uiLabel("发布链接（可选）")}<UIInput aria-label="发布链接" value={url} maxLength={2000} disabled={busy} onChange={e=>setUrl(e.target.value)}/></label><div className="mvp-actions"><UIButton disabled={busy||!bundle} onClick={()=>void run(async()=>{setRecords(await libraryApi.publicationRecords(draft.id,{platform,status:'published',url}));notify('已记录人工确认的发布结果')})}>{uiLabel("我已在平台完成发布")}</UIButton><UIButton disabled={busy||!bundle} onClick={()=>void run(async()=>{setRecords(await libraryApi.publicationRecords(draft.id,{platform,status:'failed',url}));notify('已记录发布未完成')})}>{uiLabel("记录发布未完成")}</UIButton></div>{records.map(record=><p key={record.id}>{record.recordedAt} · {record.platform==='xianyu'?uiLabel("闲鱼"):uiLabel("小红书")} · {record.status==='published'?'人工确认已发布':'发布未完成'} {record.url}</p>)}</section>
+ <section aria-label={uiLabel("发布结果记录")}><h3>{uiLabel("发布结果记录")}</h3><p>{uiLabel("仅记录你的人工确认，不代表已通过平台接口验证。")}</p><label>{uiLabel("发布链接（可选）")}<UIInput aria-label="发布链接" value={url} maxLength={2000} disabled={busy} onChange={e=>setUrl(e.target.value)}/></label><div className="mvp-actions"><UIButton disabled={busy||!bundle} onClick={()=>void run(async()=>{setRecords(await libraryApi.publicationRecords(draft.id,{platform,status:'published',url}));notify('已记录人工确认的发布结果')})}>{uiLabel("我已在平台完成发布")}</UIButton><UIButton disabled={busy||!bundle} onClick={()=>void run(async()=>{setRecords(await libraryApi.publicationRecords(draft.id,{platform,status:'failed',url}));notify('已记录发布未完成')})}>{uiLabel("记录发布未完成")}</UIButton></div>{records.map(record=><p key={record.id} className="zv-platform-badge"><span>{record.recordedAt} ·</span><PlatformIcon platform={record.platform} size={16} decorative /><span>{platformLabel(record.platform)} · {record.status==='published'?'人工确认已发布':'发布未完成'} {record.url}</span></p>)}</section>
  </UIDialog>}</>
 }

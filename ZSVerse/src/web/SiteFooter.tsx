@@ -34,7 +34,7 @@ export function SiteFooter({policeRegistration}: {policeRegistration?: {number:s
     <div className="zv-site-footer-main">
       <div className="zv-site-footer-brand">
         <a href="/" className="zv-site-footer-mark" aria-label="智枢万象 ZSVerse">
-          <BrandMark variant="lockup-horizontal" size={32} alt="智枢万象 ZSVerse" />
+          <BrandMark variant="lockup-en" size={32} alt="ZSVerse" />
         </a>
       </div>
       <nav className="zv-site-footer-links" aria-label={copy(['网站页脚导航', 'Footer navigation'])}>

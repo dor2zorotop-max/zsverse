@@ -1,17 +1,50 @@
+.zs-hammerhead,
+.zs-hammerhead * {
+  pointer-events: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
 .zs-hammerhead {
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 30;
+  z-index: 10;
   margin: 0;
-  pointer-events: none;
-  user-select: none;
-  opacity: 0;
-  color: var(--zv-accent);
   width: 124px;
-  transition: transform .24s ease-out, opacity .18s;
+  opacity: 0;
+  visibility: hidden;
+  color: var(--zv-hammerhead-ink, rgba(37, 99, 235, 0.72));
+  transition: transform .22s ease-out, opacity .18s ease-out;
+  will-change: transform, opacity;
 }
-.zs-hammerhead[data-swimming] { opacity: .85; }
-@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
-  .zs-hammerhead { display: none; }
+
+/* Homepage hero layer: strictly above 4-layer silk spiral (z-index: 0), below orbit pills (2) & hero text/search/buttons (3) */
+.zs-hammerhead.is-hero {
+  z-index: 1;
+}
+
+.zs-hammerhead[data-swimming] {
+  opacity: 0.42;
+  visibility: visible;
+}
+
+[data-theme="dark"] .zs-hammerhead {
+  color: var(--zv-hammerhead-ink-dark, rgba(147, 197, 253, 0.85));
+}
+
+[data-theme="dark"] .zs-hammerhead[data-swimming] {
+  opacity: 0.48;
+}
+
+.zs-hammerhead[data-fading] {
+  opacity: 0 !important;
+}
+
+@media (max-width: 767px), (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .zs-hammerhead {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+  }
 }

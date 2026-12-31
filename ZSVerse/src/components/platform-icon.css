@@ -1,0 +1,100 @@
+.zv-platform-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  flex-shrink: 0;
+  aspect-ratio: 1 / 1;
+  border-radius: 22%;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: transparent;
+  vertical-align: middle;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.zv-platform-icon.is-xianyu {
+  background: #ffe60f;
+}
+
+.zv-platform-icon.is-xiaohongshu {
+  background: #ff2442;
+}
+
+.zv-platform-icon.is-douyin {
+  background: #0d0c11;
+}
+
+/* Dark mode: preserve original colors, add crisp anti-sink subtle border */
+[data-theme="dark"] .zv-platform-icon {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.zv-platform-icon > img {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1 / 1;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  object-fit: cover;
+  filter: none !important;
+}
+
+.zv-platform-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  vertical-align: middle;
+}
+
+.zv-platform-badge.is-size-24 {
+  gap: 8px;
+}
+
+.zv-platform-badge.is-size-32 {
+  gap: 10px;
+}
+
+.zv-platform-tag {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+}
+
+.zv-platform-icon-trio {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.zv-platform-icon-trio .zv-platform-icon + .zv-platform-icon {
+  margin-left: -4px;
+}
+
+.zv-docs-platforms .zv-platform-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.zv-docs-platforms .zv-platform-pill.douyin {
+  background: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+}
+
+[data-theme="dark"] .zv-docs-platforms .zv-platform-pill.douyin {
+  background: rgba(96, 165, 250, 0.16);
+  color: #93c5fd;
+}

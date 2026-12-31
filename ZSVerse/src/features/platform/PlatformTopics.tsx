@@ -2,6 +2,7 @@ import { Button } from '../../components/GlassControls'
 import { useEffect, useState } from 'react'
 import { Alert, Empty, Input, Tag } from 'antd'
 import { ExternalLink, RefreshCw, Search, Sparkles } from 'lucide-react'
+import { PlatformIcon } from '../../components/PlatformIcon'
 import { useSiteLanguage } from '../../web/siteLocale'
 import './platform-ops.css'
 import { defaultCriteria, openSource, platformLabel, platformRequest, type Platform, type Post, type Page } from './api'
@@ -67,7 +68,10 @@ export default function PlatformTopics({ platform, onCreate }: { platform: Platf
     <section className="platform-page zv-ops-topics" data-platform={platform}>
       <div className="zv-ops-head">
         <div>
-          <span className={`zv-platform-pill ${platform}`}>{workspaceBadge}</span>
+          <span className={`zv-platform-pill ${platform}`}>
+            <PlatformIcon platform={platform} size={16} decorative />
+            <span>{workspaceBadge}</span>
+          </span>
           <h2>{heading}</h2>
         </div>
         <div className="zv-ops-status-pill" role="status">
@@ -120,7 +124,10 @@ export default function PlatformTopics({ platform, onCreate }: { platform: Platf
           {rows.map(post => (
             <li key={post.id} className="zv-ops-topic-card">
               <div className="zv-ops-card-top">
-                <Tag color={tagColor}>{platformLabel(platform)}</Tag>
+                <Tag color={tagColor} className="zv-platform-tag">
+                  <PlatformIcon platform={platform} size={16} decorative />
+                  <span>{platformLabel(platform)}</span>
+                </Tag>
                 {post.keyword && <span className="zv-muted">#{post.keyword}</span>}
               </div>
               <strong>{post.title}</strong>

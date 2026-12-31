@@ -191,6 +191,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .zv-gate { display: grid; min-height: 100dvh; place-items: center; padding: 24px; background: var(--zv-bg); }
 .zv-gate .zv-auth-form { width:min(420px,100%); min-width:0; }
 .zv-gate .zv-auth-form > .zv-brand { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; }
+.zv-auth-form > img[data-brand-variant="mark"] { display:block; margin:0 auto; }
 .zv-gate .zv-auth-form h1 { text-align:center; font-size:18px; }
 .zv-auth-form {
   width: min(100%, 450px);
